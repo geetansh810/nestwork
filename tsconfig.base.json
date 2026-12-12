@@ -14,7 +14,10 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "isolatedModules": true,
-    "paths": { "@nestwork/*": ["./packages/*/src/index.ts"] },
-    "noEmit": true
+    "paths": {
+      "@nestwork/*": ["./packages/*/src/index.ts"]
+    },
+    "noEmit": true,
+    "jsx": "react-jsx"
   }
 }

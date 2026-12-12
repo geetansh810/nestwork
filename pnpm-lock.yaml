@@ -158,15 +158,30 @@ importers:
       '@nestwork/library':
         specifier: workspace:*
         version: link:../library
+      '@nestwork/tui':
+        specifier: workspace:*
+        version: link:../tui
       better-sqlite3:
         specifier: ^13.2.0
         version: 13.2.0
       commander:
         specifier: ^15.1.0
         version: 15.1.0
+      fuzzysort:
+        specifier: ^4.0.2
+        version: 4.0.2
+      ink:
+        specifier: ^8.0.0
+        version: 8.0.0(@types/react@19.3.3)(react@19.3.1)
+      ink-text-input:
+        specifier: ^6.0.0
+        version: 6.0.0(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       pidusage:
         specifier: ^4.1.0
         version: 4.1.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -264,6 +279,9 @@ importers:
       '@nestwork/core':
         specifier: workspace:*
         version: link:../core
+      '@nestwork/daemon':
+        specifier: workspace:*
+        version: link:../daemon
       fuzzysort:
         specifier: ^4.0.2
         version: 4.0.2

@@ -16,7 +16,8 @@
     "ink": "^8.0.0",
     "react": "^19.3.1",
     "ink-text-input": "^6.0.0",
-    "fuzzysort": "^4.0.2"
+    "fuzzysort": "^4.0.2",
+    "@nestwork/daemon": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

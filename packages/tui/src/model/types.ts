@@ -103,16 +103,25 @@ export interface StartPageVm {
 }
 
 export interface ViewModel {
+  /** `off` when no daemon answers; screens show "Daemon is off. Run owl up." */
+  daemon: "on" | "off";
   repo: { dir: string; branch: string; base: string; mode: string; user: string };
   counts: { running: number; needsYou: number; paused: number; queued: number; doneToday: number };
-  resources: { cpu: { value: number; cap: number }; ramGb: { value: number; cap: number } };
+  /** `total` is the machine's RAM, so the cap marker sits where the cap falls on the bar. */
+  resources: {
+    cpu: { value: number; cap: number };
+    ramGb: { value: number; cap: number; total?: number };
+  };
   /** `percent` is null until claude has reported plan utilisation. */
   usage: { percent: number | null; estimate: boolean; pacing: string; pauseAt: number };
-  tokensToday: { total: number; savedVsAllOpusPercent: number; savedTokens: number };
+  /** Savings need model routing (phase 2); until then they are null and the meter says so. */
+  tokensToday: { total: number; savedVsAllOpusPercent: number | null; savedTokens: number | null };
   tasks: TaskVm[];
   agents: AgentVm[];
   needsYou: NeedsYouVm[];
-  approvalExample: ApprovalVm | null;
+  approvals: ApprovalVm[];
+  /** Latest output lines per agent, newest last. */
+  output: Record<string, { text: string; ok?: boolean }[]>;
   queue: { title: string; waitsFor: string }[];
   queueMore: number;
   mergeQueue: { branch: string; status: string }[];

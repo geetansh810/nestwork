@@ -35,6 +35,7 @@ export function Panel({
   return (
     <Box
       flexDirection="column"
+      flexShrink={0}
       borderStyle={theme.border}
       {...(borderColor && { borderColor })}
       paddingX={1}

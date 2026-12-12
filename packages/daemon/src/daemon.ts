@@ -4,7 +4,7 @@ import { NESTWORK_DIR, loadConfig, type Config, type Mode } from "@nestwork/core
 import { GitManager, PortAllocator } from "@nestwork/git";
 import { EventStore } from "@nestwork/store";
 import type { DaemonContext, DaemonService, ServiceFactory } from "./context.js";
-import { buildMethods, taskViews } from "./methods.js";
+import { buildMethods, repoFacts, startOfToday, taskViews, tokensSince } from "./methods.js";
 import { pidPath, socketPath, stateDbPath } from "./paths.js";
 import { recover, isAlive, type RecoveryReport } from "./recover.js";
 import { isDaemonUp } from "./rpc-client.js";
@@ -138,7 +138,9 @@ export class Daemon {
       }
       methods["overview"] = async (params, connection) => ({
         status: await methods["status"]?.(params, connection),
-        tasks: taskViews(store),
+        tasks: taskViews(store, repoRoot),
+        tokensToday: tokensSince(store, startOfToday()),
+        repo: repoFacts(repoRoot),
       });
       this.server = new RpcServer(methods, (error) => log(`rpc error: ${String(error)}`));
       await this.server.listen(this.socket);

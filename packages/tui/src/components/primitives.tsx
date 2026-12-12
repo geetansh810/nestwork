@@ -31,7 +31,7 @@ export function T({ role, bg, bold, children, ...rest }: TProps) {
 /** A key chip like `enter` or `a`, then its label. */
 export function KeyHint({ k, label, tone }: { k: string; label?: string; tone?: Tone }) {
   return (
-    <Box marginRight={2}>
+    <Box marginRight={1} flexShrink={0}>
       <T role={tone ?? "text"} bg="keyChip">{` ${k} `}</T>
       {label ? <T role="muted">{` ${label}`}</T> : null}
     </Box>

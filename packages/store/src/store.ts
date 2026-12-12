@@ -20,6 +20,8 @@ export interface AppendInput {
 
 export interface EventQuery {
   afterSeq?: number;
+  /** The newest `limit` matches instead of the oldest, still returned oldest first. */
+  tail?: boolean;
   taskId?: number;
   types?: EventType[];
   limit?: number;
@@ -114,9 +116,11 @@ export class EventStore {
       params.push(...query.types);
     }
     const limit = query.limit ? ` LIMIT ${Math.trunc(query.limit)}` : "";
+    const order = query.tail ? "DESC" : "ASC";
     const rows = this.db
-      .prepare(`SELECT * FROM events WHERE ${where.join(" AND ")} ORDER BY seq${limit}`)
+      .prepare(`SELECT * FROM events WHERE ${where.join(" AND ")} ORDER BY seq ${order}${limit}`)
       .all(...params) as EventRow[];
+    if (query.tail) rows.reverse();
     return rows.map(toEvent);
   }
 

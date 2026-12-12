@@ -157,9 +157,25 @@ export function buildProgram(): Command {
   program
     .command("dash")
     .description("Open the terminal dashboard")
-    .action(() =>
-      execute(false, () => {
-        throw new CliError("The dashboard is not built yet.");
+    .option("--demo", "draw the sample story from the designs, without a daemon")
+    .option("--ascii", "use plain ASCII symbols and borders")
+    .option("--no-mascot", "no Owlly animation")
+    .option("--theme <name>", "dark, light, contrast or auto")
+    .action((o: { demo?: boolean; ascii?: boolean; mascot?: boolean; theme?: string }) =>
+      execute(false, async () => {
+        const theme = o.theme ?? "auto";
+        if (!["dark", "light", "contrast", "auto"].includes(theme))
+          throw new CliError("--theme must be dark, light, contrast or auto");
+        // Loaded on demand: the other commands should not pay for React and Ink.
+        const { runDash } = await import("@nestwork/tui");
+        await runDash({
+          cwd: cwd(),
+          theme: theme as "dark" | "light" | "contrast" | "auto",
+          ...(o.demo && { demo: true }),
+          ...(o.ascii && { ascii: true }),
+          ...(o.mascot === false && { noMascot: true }),
+        });
+        return ok("", {});
       }),
     );
 

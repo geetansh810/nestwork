@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import { parseDocument } from "yaml";
@@ -19,6 +20,7 @@ import type { DaemonContext } from "./context.js";
 import { ERR, RpcFailure, appError } from "./rpc-protocol.js";
 import type { RpcMethods } from "./rpc-server.js";
 import { uniqueSlug } from "./slug.js";
+import { loadPipeline } from "./pipeline/load.js";
 
 export const DEFAULT_LOG_LIMIT = 200;
 export const MAX_LOG_LIMIT = 1000;
@@ -63,8 +65,9 @@ const schemas = {
       kinds: z.array(z.enum(LOG_KINDS)).optional(),
       types: z.array(z.enum(EVENT_TYPES)).optional(),
       limit: z.number().int().positive().max(MAX_LOG_LIMIT).default(DEFAULT_LOG_LIMIT),
+      tail: z.boolean().default(false),
     })
-    .default({ limit: DEFAULT_LOG_LIMIT }),
+    .default({ limit: DEFAULT_LOG_LIMIT, tail: false }),
 };
 
 function parse<T extends z.ZodType>(schema: T, params: unknown): z.output<T> {
@@ -99,6 +102,17 @@ function backlog(context: DaemonContext, afterSeq: number): NestworkEvent[] {
 }
 
 export interface TaskView extends Task {
+  /** Step numbers the task's pipeline has; the dashboard draws the rest as skipped. */
+  pipelineSteps: { n: number; name: string; role: string | null; model: string | null }[];
+  lastRun: {
+    agent: string;
+    role: string;
+    model: string;
+    tokensIn: number;
+    tokensOut: number;
+    startedAt: number;
+    endedAt: number | null;
+  } | null;
   step: { n: number; name: string; status: string } | null;
   /** The run in progress, if any. */
   run: {
@@ -116,7 +130,27 @@ export interface TaskView extends Task {
 }
 
 /** Each task with what a dashboard row needs: its current step, live run and pending approval. */
-export function taskViews(store: DaemonContext["store"]): TaskView[] {
+export function taskViews(store: DaemonContext["store"], repoRoot?: string): TaskView[] {
+  const stepsOf = new Map<string, TaskView["pipelineSteps"]>();
+  const pipelineSteps = (name: string): TaskView["pipelineSteps"] => {
+    if (!repoRoot) return [];
+    if (!stepsOf.has(name)) {
+      try {
+        stepsOf.set(
+          name,
+          loadPipeline(repoRoot, name).steps.map((s) => ({
+            n: s.n,
+            name: s.name,
+            role: s.role ?? null,
+            model: s.model ?? null,
+          })),
+        );
+      } catch {
+        stepsOf.set(name, []);
+      }
+    }
+    return stepsOf.get(name) ?? [];
+  };
   const active = new Map(
     store
       .runs()
@@ -127,8 +161,21 @@ export function taskViews(store: DaemonContext["store"]): TaskView[] {
     const step = store.steps(task.id).find((s) => s.n === task.currentStep);
     const run = active.get(task.id);
     const approval = store.approvals({ taskId: task.id, pending: true })[0];
+    const last = store.runs(task.id).at(-1);
     return {
       ...task,
+      pipelineSteps: pipelineSteps(task.pipeline),
+      lastRun: last
+        ? {
+            agent: last.agent,
+            role: last.role,
+            model: last.model,
+            tokensIn: last.tokensIn,
+            tokensOut: last.tokensOut,
+            startedAt: last.startedAt,
+            endedAt: last.endedAt ?? null,
+          }
+        : null,
       step: step ? { n: step.n, name: step.name, status: step.status } : null,
       run: run
         ? {
@@ -154,6 +201,59 @@ export function taskViews(store: DaemonContext["store"]): TaskView[] {
         : null,
     };
   });
+}
+
+export function startOfToday(now = new Date()): number {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+}
+
+/** Tokens used by runs that started since `since`. */
+export function tokensSince(
+  store: DaemonContext["store"],
+  since: number,
+): { in: number; out: number } {
+  let tokensIn = 0;
+  let tokensOut = 0;
+  for (const run of store.runs()) {
+    if (run.startedAt < since) continue;
+    tokensIn += run.tokensIn;
+    tokensOut += run.tokensOut;
+  }
+  return { in: tokensIn, out: tokensOut };
+}
+
+const REPO_FACTS_TTL_MS = 5000;
+let repoFactsCache:
+  { at: number; root: string; value: { root: string; branch: string; user: string } } | undefined;
+
+/** The checkout's branch and the developer's name, for the dashboard header. Cached for a few seconds. */
+export function repoFacts(root: string): { root: string; branch: string; user: string } {
+  const now = Date.now();
+  if (
+    repoFactsCache &&
+    repoFactsCache.root === root &&
+    now - repoFactsCache.at < REPO_FACTS_TTL_MS
+  ) {
+    return repoFactsCache.value;
+  }
+  const run = (args: string[]) => {
+    try {
+      return execFileSync("git", args, {
+        cwd: root,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      }).trim();
+    } catch {
+      return "";
+    }
+  };
+  const value = {
+    root,
+    branch: run(["branch", "--show-current"]) || "HEAD",
+    user: run(["config", "user.name"]),
+  };
+  repoFactsCache = { at: now, root, value };
+  return value;
 }
 
 export function buildMethods(
@@ -329,6 +429,7 @@ export function buildMethods(
         ...(query.taskId !== undefined && { taskId: query.taskId }),
         ...(types && { types }),
         limit: query.limit,
+        tail: query.tail,
       });
       return { events: events.map((event) => ({ ...event, kind: logKind(event.type) })) };
     },

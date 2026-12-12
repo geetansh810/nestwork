@@ -33,10 +33,11 @@ function scrub(value: unknown, repoDir?: string): string {
   if (repoDir) text = text.replaceAll(repoDir, "<repo>");
   return text
     .replace(/(pid[": ]+)\d+/g, "$1<pid>")
-    .replace(/"(startedAt|requestedAt|decidedAt|at|resetsAt|startedAt)": \d+/g, '"$1": <time>')
+    .replace(/"(startedAt|endedAt|requestedAt|decidedAt|at|resetsAt)": \d+/g, '"$1": <time>')
     .replace(/\b\d{2}:\d{2}:\d{2}\b/g, "<hh:mm:ss>")
     .replace(/r-[0-9a-f]{8}/g, "r-<id>")
     .replace(/"(port)": \d+/g, '"$1": <port>')
+    .replace(/"user": "[^"]*"/g, '"user": "<user>"')
     .replace(/@ [0-9a-f]{7}\b/g, "@ <sha>")
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, "<uuid>");
 }

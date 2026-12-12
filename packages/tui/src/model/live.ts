@@ -1,0 +1,413 @@
+import { homedir } from "node:os";
+import type { EventType, NestworkEvent } from "@nestwork/core";
+import type { AgentVm, ApprovalVm, ViewModel, VmState, WorkLogVm } from "./types.js";
+
+const ALL_STEPS = 17;
+const MINUTE_MS = 60_000;
+const MAX_WORK_LOG = 14;
+const MAX_PLAN_LINES = 8;
+
+// ---- what the daemon's `overview` RPC returns ----------------------------------------------
+
+export interface OverviewTask {
+  id: number;
+  slug: string;
+  title: string;
+  track: string;
+  pipeline: string;
+  state: "queued" | "running" | "needs_you" | "paused" | "done" | "failed";
+  currentStep: number;
+  base: string;
+  branch: string;
+  worktree: string;
+  dependsOn: number[];
+  night: boolean;
+  pipelineSteps: { n: number; name: string; role: string | null; model: string | null }[];
+  lastRun: {
+    agent: string;
+    role: string;
+    model: string;
+    tokensIn: number;
+    tokensOut: number;
+    startedAt: number;
+    endedAt: number | null;
+  } | null;
+  step: { n: number; name: string; status: string } | null;
+  run: { agent: string; port: number | null; startedAt: number } | null;
+  approval: { id: number; kind: string; step: number; summary: string; requestedAt: number } | null;
+}
+
+export interface Overview {
+  status: {
+    mode: string;
+    counts: Record<string, number>;
+    agents: number;
+    pendingApprovals: number;
+    blockedBy?: string | null;
+    resources?: { cpuAvgPercent: number; ramUsedGb: number; ramTotalGb: number };
+    pacer?: {
+      enabled: boolean;
+      state: string;
+      usagePercent: number | null;
+      nightShift?: { open: boolean };
+    };
+  };
+  tasks: OverviewTask[];
+  tokensToday: { in: number; out: number };
+  repo: { root: string; branch: string; user: string };
+}
+
+export interface LiveConfig {
+  base: string;
+  limits: { maxCpu: number; maxRamGb: number; maxAgents: number };
+  pacing: { enabled: boolean; pauseAt: number };
+}
+
+export interface BuildInput {
+  overview: Overview;
+  config: LiveConfig;
+  /** Recent events for the work log, oldest first. */
+  events: NestworkEvent[];
+  /** Number of `task.done` events since midnight. */
+  doneToday: number;
+  now?: number;
+  home?: string;
+}
+
+const STATE: Record<OverviewTask["state"], VmState> = {
+  queued: "queued",
+  running: "running",
+  needs_you: "needsYou",
+  paused: "paused",
+  done: "done",
+  failed: "failed",
+};
+
+/** The event types the work log shows, and nothing else. */
+export const WORK_LOG_TYPES: EventType[] = [
+  "gate.passed",
+  "gate.failed",
+  "approval.requested",
+  "approval.given",
+  "pacer.paused",
+  "pacer.resumed",
+  "git.fetched",
+  "git.checkpoint",
+  "git.drift",
+  "mode.changed",
+  "task.done",
+  "task.failed",
+];
+
+const clock = (at: number) => {
+  const d = new Date(at);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+
+/** One line of the work log, or undefined for events that are not worth a row. */
+export function toWorkLogRow(
+  event: NestworkEvent,
+  tasks: Map<number, OverviewTask>,
+): WorkLogVm | undefined {
+  const task = event.taskId === undefined ? undefined : tasks.get(event.taskId);
+  const d = event.data;
+  const base = {
+    time: clock(event.at),
+    agent: task?.lastRun?.agent ?? "owlly",
+    task: task ? `T-${task.id}` : null,
+    step: task?.currentStep ?? 0,
+    tokens: null,
+  };
+  switch (event.type) {
+    case "gate.passed":
+    case "gate.failed": {
+      const failed = event.type === "gate.failed";
+      const first = String(d["output"] ?? "")
+        .split("\n")
+        .find(Boolean);
+      return {
+        ...base,
+        kind: "test",
+        ok: !failed,
+        text: `${String(d["command"])}${failed && first ? ` · ${first}` : ""}`,
+      };
+    }
+    case "approval.requested":
+      return {
+        ...base,
+        kind: "gate",
+        waiting: true,
+        text: `${(d["approval"] as { kind: string }).kind} for ${task?.slug ?? "task"} waits for you`,
+      };
+    case "approval.given":
+      return {
+        ...base,
+        kind: "gate",
+        ok: d["decision"] === "approved",
+        text: `${String(d["decision"])} by ${String(d["by"] ?? "you")}`,
+      };
+    case "pacer.paused":
+      return {
+        ...base,
+        agent: "owlly",
+        kind: "gate",
+        paused: true,
+        text: `paused · ${String(d["reason"])}`,
+      };
+    case "pacer.resumed":
+      return { ...base, agent: "owlly", kind: "route", text: `resumed · ${String(d["reason"])}` };
+    case "git.fetched":
+      return {
+        ...base,
+        agent: "owlly",
+        kind: "git",
+        text: `fetched ${String(d["ref"])}${d["stale"] ? " · offline, stale" : ""}`,
+      };
+    case "git.checkpoint":
+      return { ...base, kind: "git", text: `checkpoint after step ${String(d["n"])}` };
+    case "git.drift":
+      return {
+        ...base,
+        kind: "git",
+        text: `base changed ${((d["files"] as string[]) ?? []).length} file(s) this task touches`,
+      };
+    case "mode.changed":
+      return {
+        ...base,
+        agent: "owlly",
+        kind: "route",
+        text: `mode ${String(d["previous"])} → ${String(d["mode"])}`,
+      };
+    case "task.done":
+      return { ...base, kind: "gate", ok: true, text: `${task?.slug ?? "task"} finished` };
+    case "task.failed":
+      return {
+        ...base,
+        kind: "gate",
+        ok: false,
+        text: `${task?.slug ?? "task"} failed · ${String(d["reason"] ?? "")}`,
+      };
+    default:
+      return undefined;
+  }
+}
+
+function waitsFor(task: OverviewTask, tasks: Map<number, OverviewTask>, o: Overview): string {
+  if (task.dependsOn.some((id) => tasks.get(id)?.state !== "done"))
+    return `task ${task.dependsOn.find((id) => tasks.get(id)?.state !== "done")}`;
+  if (o.status.pacer?.enabled && o.status.pacer.state !== "open") return "usage";
+  if (task.night && o.status.pacer?.nightShift && !o.status.pacer.nightShift.open) return "night";
+  if (o.status.blockedBy)
+    return o.status.blockedBy === "agents" ? "a free agent slot" : o.status.blockedBy;
+  return "a free slot";
+}
+
+function approvalVm(
+  task: OverviewTask,
+  index: number,
+  total: number,
+  mode: string,
+  now: number,
+): ApprovalVm {
+  const approval = task.approval as NonNullable<OverviewTask["approval"]>;
+  const last = task.lastRun;
+  const later = task.pipelineSteps.filter((s) => s.n > approval.step);
+  const lines = approval.summary
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, MAX_PLAN_LINES);
+  return {
+    kind: approval.kind,
+    task: task.id,
+    slug: task.slug,
+    agent: last?.agent ?? "owlly",
+    step: approval.step,
+    track: task.track,
+    mode,
+    model: last?.model ?? "",
+    tokens: (last?.tokensIn ?? 0) + (last?.tokensOut ?? 0),
+    minutes: last
+      ? Math.max(0, Math.round(((last.endedAt ?? now) - last.startedAt) / MINUTE_MS))
+      : 0,
+    files: 0,
+    modules: 0,
+    waiting: `${index + 1} of ${total}`,
+    plan: lines,
+    onApproval: later.map((s) => `step ${s.n}: ${s.name}${s.model ? ` (${s.model})` : ""}`),
+    feedbackDraft: "",
+  };
+}
+
+/** The dashboard's view of the daemon: counts, meters, tasks, agents, queues and the work log. */
+export function buildViewModel(input: BuildInput): ViewModel {
+  const { overview, config, events } = input;
+  const now = input.now ?? Date.now();
+  const home = input.home ?? homedir();
+  const tasks = new Map(overview.tasks.map((t) => [t.id, t]));
+  const active = overview.tasks.filter((t) => t.state !== "done" && t.state !== "failed");
+  const pacer = overview.status.pacer;
+  const res = overview.status.resources;
+
+  const taskVms = active
+    .filter((t) => t.state !== "queued")
+    .map((t) => {
+      const known = new Set(t.pipelineSteps.map((s) => s.n));
+      return {
+        id: t.id,
+        slug: t.slug,
+        track: t.track,
+        step: t.currentStep,
+        stepName: t.step?.name ?? t.pipelineSteps.find((s) => s.n === t.currentStep)?.name ?? "",
+        skipped: known.size
+          ? Array.from({ length: ALL_STEPS }, (_, n) => n).filter((n) => !known.has(n))
+          : [],
+        who: t.lastRun?.agent ?? "-",
+        state: STATE[t.state],
+        ...(t.state === "paused" && pacer && pacer.state !== "open"
+          ? { note: "usage pacing" }
+          : {}),
+      };
+    });
+
+  const agents: AgentVm[] = active.flatMap((t) => {
+    if (!t.lastRun || t.state === "queued") return [];
+    const state = STATE[t.state];
+    const text =
+      t.state === "needs_you"
+        ? `${t.approval?.kind ?? "step"} ready · needs you`
+        : t.state === "paused"
+          ? pacer && pacer.state !== "open"
+            ? "paused · usage pacing"
+            : "paused"
+          : t.title;
+    return [
+      {
+        name: t.lastRun.agent,
+        role: t.lastRun.role,
+        model: t.lastRun.model,
+        task: t.id,
+        text,
+        state,
+        tokens: t.lastRun.tokensIn + t.lastRun.tokensOut,
+        minutes:
+          t.state === "running"
+            ? Math.max(0, Math.round((now - t.lastRun.startedAt) / MINUTE_MS))
+            : null,
+        source: "built-in",
+        ...(t.worktree && { worktree: t.worktree }),
+        ...(t.branch && { branch: t.branch }),
+        ...(t.run?.port && { port: t.run.port }),
+      },
+    ];
+  });
+
+  const waiting = active.filter((t) => t.approval);
+  const queued = active.filter((t) => t.state === "queued");
+  const queue = queued
+    .slice(0, 3)
+    .map((t) => ({ title: t.title, waitsFor: waitsFor(t, tasks, overview) }));
+
+  const rows = events
+    .map((e) => toWorkLogRow(e, tasks))
+    .filter((r): r is WorkLogVm => r !== undefined)
+    .reverse()
+    .slice(0, MAX_WORK_LOG);
+
+  const dir = overview.repo.root.startsWith(home)
+    ? `~${overview.repo.root.slice(home.length)}`
+    : overview.repo.root;
+  const tokens = overview.tokensToday.in + overview.tokensToday.out;
+
+  return {
+    daemon: "on",
+    repo: {
+      dir,
+      branch: overview.repo.branch,
+      base: config.base,
+      mode: overview.status.mode,
+      user: overview.repo.user.split(" ")[0] ?? "",
+    },
+    counts: {
+      running: active.filter((t) => t.state === "running").length,
+      needsYou: waiting.length,
+      paused: active.filter((t) => t.state === "paused").length,
+      queued: queued.length,
+      doneToday: input.doneToday,
+    },
+    resources: {
+      cpu: { value: res?.cpuAvgPercent ?? 0, cap: config.limits.maxCpu },
+      ramGb: {
+        value: res?.ramUsedGb ?? 0,
+        cap: config.limits.maxRamGb,
+        total: res?.ramTotalGb ?? 0,
+      },
+    },
+    usage: {
+      percent: pacer?.usagePercent ?? null,
+      estimate: false,
+      pacing: config.pacing.enabled ? "on" : "off",
+      pauseAt: config.pacing.pauseAt,
+    },
+    tokensToday: { total: tokens, savedVsAllOpusPercent: null, savedTokens: null },
+    tasks: taskVms,
+    agents,
+    needsYou: waiting.map((t) => ({
+      agent: t.lastRun?.agent ?? "owlly",
+      kind: t.approval?.kind ?? "",
+      task: t.id,
+      label: `approve ${t.approval?.kind ?? "step"}`,
+      detail: `${t.slug} · step ${t.approval?.step ?? t.currentStep}`,
+    })),
+    approvals: waiting.map((t, i) => approvalVm(t, i, waiting.length, overview.status.mode, now)),
+    output: {},
+    queue,
+    queueMore: Math.max(0, queued.length - queue.length),
+    mergeQueue: waiting
+      .filter((t) => t.approval?.kind === "push")
+      .map((t) => ({ branch: t.branch, status: "✓ checks · push waits" })),
+    workLog: rows,
+    workLogTotals: {
+      eventsToday: events.length,
+      tasks: overview.tasks.length,
+      agents: agents.length,
+      matching: rows.length,
+    },
+    startPage: {
+      greeting: "",
+      sinceYouLeft: { at: "", done: 0, failed: 0, needYou: waiting.length },
+      status: "",
+      branchesReady: 0,
+      newFindings: 0,
+      waitingOnYou: [],
+      since: [],
+      suggested: [],
+      suggestedNote: "",
+      lastRequest: "",
+      owllyReply: "",
+    },
+    detailDiff: null,
+  };
+}
+
+/** An empty dashboard for when no daemon answers. */
+export function offlineModel(cwd: string): ViewModel {
+  return {
+    ...buildViewModel({
+      overview: {
+        status: { mode: "gated", counts: {}, agents: 0, pendingApprovals: 0 },
+        tasks: [],
+        tokensToday: { in: 0, out: 0 },
+        repo: { root: cwd, branch: "", user: "" },
+      },
+      config: {
+        base: "",
+        limits: { maxCpu: 75, maxRamGb: 12, maxAgents: 8 },
+        pacing: { enabled: true, pauseAt: 80 },
+      },
+      events: [],
+      doneToday: 0,
+    }),
+    daemon: "off",
+  };
+}

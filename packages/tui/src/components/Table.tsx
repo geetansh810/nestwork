@@ -29,6 +29,9 @@ export interface RowProps {
   gutter?: number;
 }
 
+/** Space after every fixed column; widths in the design tokens are the text, without it. */
+const COLUMN_GAP = 1;
+
 const isSpec = (cell: Cell): cell is CellSpec =>
   typeof cell === "object" && cell !== null && "text" in cell;
 
@@ -36,7 +39,10 @@ const isSpec = (cell: Cell): cell is CellSpec =>
 export const Row = memo(function Row({ columns, cells, selected, tone, gutter = 1 }: RowProps) {
   const theme = useTheme();
   return (
-    <Box {...(selected && theme.c("selection") && { backgroundColor: theme.c("selection") })}>
+    <Box
+      flexShrink={0}
+      {...(selected && theme.c("selection") && { backgroundColor: theme.c("selection") })}
+    >
       <Box width={gutter}>
         {selected ? <T role="focus">{theme.symbol("selEdge")}</T> : <T> </T>}
       </Box>
@@ -53,7 +59,7 @@ export const Row = memo(function Row({ columns, cells, selected, tone, gutter = 
             key={i}
             {...props}
             justifyContent={column.align === "right" ? "flex-end" : "flex-start"}
-            paddingRight={column.width === "flex" ? 0 : 1}
+            paddingRight={column.width === "flex" ? 0 : COLUMN_GAP}
           >
             {spec ? (
               <T
@@ -62,7 +68,7 @@ export const Row = memo(function Row({ columns, cells, selected, tone, gutter = 
                 wrap="truncate-end"
               >
                 {typeof column.width === "number"
-                  ? clip(spec.text, column.width - 1, theme.ascii)
+                  ? clip(spec.text, column.width, theme.ascii)
                   : spec.text}
               </T>
             ) : (

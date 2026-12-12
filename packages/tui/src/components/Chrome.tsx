@@ -139,6 +139,29 @@ export interface KeySpec {
   k: string;
   label: string;
   tone?: "needsYou";
+  /** Dropped, from the right, when the bar is too wide. */
+  optional?: boolean;
+}
+
+const KEY_GAP = 1;
+const FACE_WIDTH = 7;
+const BAR_PADDING = 2;
+
+/** The keys that fit: optional ones are dropped from the right until the rest, plus Owlly's face, fit. */
+export function fitKeys(keys: readonly KeySpec[], width: number, noteWidth = 0): KeySpec[] {
+  const cost = (key: KeySpec) =>
+    key.k.length + 2 + (key.label ? key.label.length + 1 : 0) + KEY_GAP;
+  const room = width - BAR_PADDING - FACE_WIDTH - noteWidth;
+  const kept = [...keys];
+  let total = kept.reduce((sum, key) => sum + cost(key), 0);
+  for (let i = kept.length - 1; i >= 0 && total > room; i--) {
+    const key = kept[i];
+    if (key?.optional) {
+      total -= cost(key);
+      kept.splice(i, 1);
+    }
+  }
+  return kept;
 }
 
 /** The bottom row: key chips, and Owlly's face at the right end. */
@@ -153,19 +176,22 @@ export function KeyBar({
 }) {
   const { width } = useLayout();
   const theme = useTheme();
+  const shown = fitKeys(keys, width, note ? note.length + 1 : 0);
   return (
     <Box
       width={width}
+      height={1}
+      flexShrink={0}
       justifyContent="space-between"
       {...(theme.c("surface") && { backgroundColor: theme.c("surface") })}
       paddingX={1}
     >
       <Box>
-        {keys.map((key) => (
+        {shown.map((key) => (
           <KeyHint key={key.k} k={key.k} label={key.label} {...(key.tone && { tone: key.tone })} />
         ))}
       </Box>
-      <Box>
+      <Box flexShrink={0}>
         <OwllyFace state={face} />
         {note ? <T role="needsYou">{` ${note}`}</T> : null}
       </Box>

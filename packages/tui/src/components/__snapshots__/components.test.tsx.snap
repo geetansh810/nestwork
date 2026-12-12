@@ -16,7 +16,7 @@ exports[`Header, TabBar and KeyBar > standard width (120) 1`] = `
 "nestwork  dir ~/code/shop-web  ⎇ main  mode gated         ● 4 running ◐ 2 need you ‖ 1 paused ○ 8 queued ✓ 11 done today
 1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
 ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  enter  open   a  approve   q  quit                                                                              (O,O)"
+  enter  open  a  approve  q  quit                                                                                (O,O)"
 `;
 
 exports[`Meter > compact form is one line 1`] = `"cpu ██████░░░░ 61%"`;

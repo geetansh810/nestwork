@@ -329,7 +329,16 @@ exports[`owl status > is calm when there is nothing to do 1`] = `
       "runs": []
     }
   },
-  "tasks": []
+  "tasks": [],
+  "tokensToday": {
+    "in": 0,
+    "out": 0
+  },
+  "repo": {
+    "root": "<repo>",
+    "branch": "main",
+    "user": "<user>"
+  }
 }",
   "text": "Nestwork · gated mode · daemon pid <pid>
 0/8 agents · cpu 0% · ram 3.0/16 GB
@@ -387,6 +396,53 @@ exports[`owl status > lists tasks and exits 2 while something waits on a person 
       "priority": 0,
       "night": false,
       "id": 1,
+      "pipelineSteps": [
+        {
+          "n": 4,
+          "name": "plan",
+          "role": "architect",
+          "model": "opus"
+        },
+        {
+          "n": 6,
+          "name": "fresh base",
+          "role": null,
+          "model": null
+        },
+        {
+          "n": 7,
+          "name": "build",
+          "role": "dev",
+          "model": "sonnet"
+        },
+        {
+          "n": 11,
+          "name": "run tests",
+          "role": null,
+          "model": null
+        },
+        {
+          "n": 15,
+          "name": "summary",
+          "role": "writer",
+          "model": "haiku"
+        },
+        {
+          "n": 16,
+          "name": "push",
+          "role": null,
+          "model": null
+        }
+      ],
+      "lastRun": {
+        "agent": "architect-1",
+        "role": "architect",
+        "model": "claude-haiku-5-5",
+        "tokensIn": 18023,
+        "tokensOut": 4,
+        "startedAt": <time>,
+        "endedAt": <time>
+      },
       "step": {
         "n": 4,
         "name": "plan",
@@ -401,7 +457,16 @@ exports[`owl status > lists tasks and exits 2 while something waits on a person 
         "requestedAt": <time>
       }
     }
-  ]
+  ],
+  "tokensToday": {
+    "in": 18023,
+    "out": 4
+  },
+  "repo": {
+    "root": "<repo>",
+    "branch": "main",
+    "user": "<user>"
+  }
 }",
   "text": "Nestwork · gated mode · daemon pid <pid>
 0/8 agents · cpu 0% · ram 3.0/16 GB

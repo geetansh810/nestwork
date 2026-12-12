@@ -18,7 +18,12 @@
     "@nestwork/daemon": "workspace:*",
     "better-sqlite3": "^13.2.0",
     "pidusage": "^4.1.0",
-    "@nestwork/library": "workspace:*"
+    "@nestwork/library": "workspace:*",
+    "@nestwork/tui": "workspace:*",
+    "ink": "^8.0.0",
+    "react": "^19.3.1",
+    "ink-text-input": "^6.0.0",
+    "fuzzysort": "^4.0.2"
   },
   "devDependencies": {
     "@nestwork/testkit": "workspace:*"
