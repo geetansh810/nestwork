@@ -9,6 +9,7 @@
 //   FAKE_CLAUDE_FIXTURES   fixture directory (default: newest next to this script)
 //   FAKE_CLAUDE_DELAY_MS   pause between lines (default 20)
 //   FAKE_CLAUDE_SLOW=1     long pauses, so a signal can arrive mid-run
+//   FAKE_CLAUDE_IGNORE_SIGINT=1  ignore SIGINT, so the caller has to escalate to SIGTERM
 //   FAKE_CLAUDE_CPU_MS     busy-loop this long per line, to simulate CPU load
 import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
@@ -116,7 +117,7 @@ const format = args.flags["--output-format"] ?? "text";
 
 let interrupted = false;
 process.on("SIGINT", () => {
-  interrupted = true;
+  if (process.env.FAKE_CLAUDE_IGNORE_SIGINT !== "1") interrupted = true;
 });
 process.on("SIGTERM", () => process.exit(SIGTERM_EXIT));
 

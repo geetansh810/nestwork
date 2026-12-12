@@ -10,6 +10,8 @@ export const EVENT_TYPES = [
   "step.blocked",
   "run.started",
   "run.tool",
+  "run.message",
+  "run.usage",
   "run.retry",
   "run.result",
   "run.exited",

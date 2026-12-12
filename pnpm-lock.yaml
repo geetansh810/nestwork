@@ -137,7 +137,15 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.8)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.27.7)(yaml@2.9.1))
 
-  packages/adapter-claude: {}
+  packages/adapter-claude:
+    dependencies:
+      '@nestwork/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@nestwork/testkit':
+        specifier: workspace:*
+        version: link:../testkit
 
   packages/cli:
     dependencies:

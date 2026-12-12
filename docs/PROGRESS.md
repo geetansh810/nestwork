@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P1.05 Claude adapter
+**Next step:** P1.06 Git manager: fetch, worktrees, ports, checkpoints
 
 ## Phase 1: scheduler and dashboard
 
@@ -10,7 +10,7 @@ Read this first in every session. Tick a step only when its "Done when" checks p
 - [x] P1.02 Core schemas and `owl init`
 - [x] P1.03 Event store
 - [x] P1.04 Claude Code CLI contract check and test fixtures
-- [ ] P1.05 Claude adapter
+- [x] P1.05 Claude adapter
 - [ ] P1.06 Git manager: fetch, worktrees, ports, checkpoints
 - [ ] P1.07 Daemon process and RPC
 - [ ] P1.08 Scheduler and resource caps
@@ -49,6 +49,7 @@ Plan section 9.
 | 2026-12-13 | P1.02 | zod schemas, config loader with line-numbered errors, `owl init`, testkit temp-repo helper | Workspace packages resolve to src through tsconfig paths and a vitest alias; cli bundles @nestwork/* with tsup noExternal. |
 | 2026-12-13 | P1.03 | SQLite event store: append, subscribe, queries, projections, snapshots, rebuild | Projections update in the same transaction as the append. Event payload shapes the reducer expects are in packages/store/src/reducer.ts (e.g. task.queued carries data.task, run.started carries data.run). |
 | 2026-12-13 | P1.04 | Recorded real claude 2.1.346 fixtures (plain, tool, denied, resume, SIGINT), synthetic retry/usage-limit/unknown, fake-claude, docs/CLAUDE-CLI-CONTRACT.md | Run claude with stdin closed. Real SIGINT: exit 0 and a result with terminal_reason aborted_streaming. rate_limit_event carries utilisation for the pacer. Use --setting-sources project for unattended runs. fake-claude: packages/testkit/bin/fake-claude.mjs, scenario via [fake:name] in the prompt. |
+| 2026-12-13 | P1.05 | Claude adapter: stream-json parser, ClaudeRunner with SIGINT/SIGTERM stop, pause and resume, raw logs; verified against fake-claude and one real haiku run | Adapter emits {type,data} drafts; the daemon adds taskId/runId. run.usage carries 5h and 7d utilisation for the pacer; run.result has usageLimit. Callers pass settingSources:'project' and permissionPrompts:'none' for unattended runs. |
 
 ## Decisions made during the build
 
