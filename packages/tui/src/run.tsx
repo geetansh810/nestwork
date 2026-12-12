@@ -16,6 +16,8 @@ export interface DashOptions {
   theme?: ThemeName | "auto";
   reducedMotion?: boolean;
   initialPage?: number;
+  /** Open on the start page instead of the dashboard. */
+  start?: boolean;
 }
 
 /** Runs the dashboard until the person quits. */
@@ -46,7 +48,7 @@ export async function runDash(options: DashOptions): Promise<void> {
       theme={theme}
       reducedMotion={reducedMotion}
       actions={source?.actions()}
-      {...(options.initialPage && { initialPage: options.initialPage })}
+      initialPage={options.start ? 0 : (options.initialPage ?? 1)}
     />,
     { exitOnCtrlC: true },
   );

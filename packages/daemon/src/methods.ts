@@ -110,6 +110,7 @@ export interface TaskView extends Task {
     role: string | null;
     model: string | null;
     writes: string | null;
+    gate: "none" | "person";
   }[];
   lastRun: {
     agent: string;
@@ -151,6 +152,7 @@ export function taskViews(store: DaemonContext["store"], repoRoot?: string): Tas
             role: s.role ?? null,
             model: s.model ?? null,
             writes: s.writes ?? null,
+            gate: s.gate,
           })),
         );
       } catch {

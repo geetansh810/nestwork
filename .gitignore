@@ -8,3 +8,4 @@ dist
 .nestwork/tasks/
 .nestwork/logs/
 .test-tmp
+.nestwork/home.json

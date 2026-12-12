@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import type { EventType, NestworkEvent } from "@nestwork/core";
+import { buildStartPage, emptyHome, suggest, type HomeState } from "./start.js";
 import type { AgentVm, ApprovalVm, DetailVm, ViewModel, VmState, WorkLogVm } from "./types.js";
 
 const ALL_STEPS = 17;
@@ -28,6 +29,7 @@ export interface OverviewTask {
     role: string | null;
     model: string | null;
     writes?: string | null;
+    gate?: "none" | "person";
   }[];
   lastRun: {
     agent: string;
@@ -80,6 +82,10 @@ export interface BuildInput {
   home?: string;
   /** What the agent screen shows, if one is open. */
   detail?: DetailVm | null;
+  /** What the start page remembers from last time. */
+  homeState?: HomeState;
+  /** Finished and failed events since the person last closed the dashboard. */
+  sinceEvents?: NestworkEvent[];
 }
 
 const STATE: Record<OverviewTask["state"], VmState> = {
@@ -400,21 +406,63 @@ export function buildViewModel(input: BuildInput): ViewModel {
       agents: agents.length,
       matching: rows.length,
     },
-    startPage: {
-      greeting: "",
-      sinceYouLeft: { at: "", done: 0, failed: 0, needYou: waiting.length },
-      status: "",
-      branchesReady: 0,
-      newFindings: 0,
-      waitingOnYou: [],
-      since: [],
-      suggested: [],
-      suggestedNote: "",
-      lastRequest: "",
-      owllyReply: "",
-    },
+    startPage: startPage(input, overview, tasks, waiting, queued, agents.length, now),
     detail: input.detail ?? null,
   };
+}
+
+function startPage(
+  input: BuildInput,
+  overview: Overview,
+  tasks: Map<number, OverviewTask>,
+  waiting: OverviewTask[],
+  queued: OverviewTask[],
+  agentCount: number,
+  now: number,
+) {
+  const home = input.homeState ?? emptyHome();
+  const events = (input.sinceEvents ?? []).filter((e) => e.at > home.lastSeen);
+  const name = (id: number | undefined) => (id === undefined ? undefined : tasks.get(id));
+  const doneEvents = events.filter((e) => e.type === "task.done");
+  const failedEvents = events.filter((e) => e.type === "task.failed");
+  const since = [
+    ...doneEvents.map((e) => ({ ok: true, text: name(e.taskId)?.slug ?? "task", note: "done" })),
+    ...failedEvents.map((e) => ({
+      ok: false,
+      text: name(e.taskId)?.slug ?? "task",
+      note: String(e.data["reason"] ?? "failed"),
+    })),
+  ].slice(0, 5);
+  const failed = overview.tasks.filter((t) => t.state === "failed");
+  const pacer = overview.status.pacer;
+  const percent = pacer?.usagePercent ?? null;
+  const blocked = overview.status.blockedBy ?? null;
+  return buildStartPage({
+    name: overview.repo.user.split(" ")[0] ?? "",
+    now,
+    home,
+    tasks: overview.tasks.map((t) => ({ title: t.title, slug: t.slug, state: t.state })),
+    doneSince: doneEvents.length,
+    failedSince: failedEvents.length,
+    waiting: waiting.map((t) => ({
+      text: `${t.approval?.kind ?? "step"} for ${t.slug}`,
+      agent: t.lastRun?.agent ?? "owlly",
+    })),
+    since,
+    status: `Claude usage ${percent === null ? "unknown" : `${percent}%`} · ${agentCount} agents running · ${blocked ? `new runs are held: ${blocked} cap` : "nothing is blocked on the machine."}`,
+    branchesReady: waiting.filter((t) => t.approval?.kind === "push").length,
+    suggestion: suggest({
+      approvals: waiting.map((t) => ({ task: t.id, kind: t.approval?.kind ?? "", slug: t.slug })),
+      failed: failed.map((t) => ({ title: t.title, slug: t.slug })),
+      queued: queued.length,
+      usage: {
+        percent,
+        pauseAt: input.config.pacing.pauseAt,
+        pacing: input.config.pacing.enabled ? "on" : "off",
+      },
+      blockedBy: blocked,
+    }),
+  });
 }
 
 /** An empty dashboard for when no daemon answers. */

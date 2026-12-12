@@ -11,7 +11,9 @@ import {
 import { runAttach } from "./commands/attach.js";
 import { runDaemonProcess, runDown, runUp, type UpOptions } from "./commands/daemon.js";
 import { runDoctor } from "./commands/doctor.js";
-import { formatInitReport, runInit } from "./commands/init.js";
+import { findRepoRoot, formatInitReport, runInit } from "./commands/init.js";
+import { existsSync } from "node:fs";
+import { configPath } from "@nestwork/core";
 import { runRun, type RunOptions } from "./commands/run.js";
 import { runStatus } from "./commands/status.js";
 import { CliError, EXIT, ok, type CommandResult } from "./result.js";
@@ -31,12 +33,64 @@ async function execute(json: boolean | undefined, fn: () => Promise<CommandResul
   }
 }
 
+async function openDash(
+  o: { demo?: boolean; ascii?: boolean; mascot?: boolean; theme?: string },
+  start: boolean,
+): Promise<void> {
+  const theme = o.theme ?? "auto";
+  if (!["dark", "light", "contrast", "auto"].includes(theme))
+    throw new CliError("--theme must be dark, light, contrast or auto");
+  // Loaded on demand: the other commands should not pay for React and Ink.
+  const { runDash } = await import("@nestwork/tui");
+  await runDash({
+    cwd: process.cwd(),
+    theme: theme as "dark" | "light" | "contrast" | "auto",
+    start,
+    ...(o.demo && { demo: true }),
+    ...(o.ascii && { ascii: true }),
+    ...(o.mascot === false && { noMascot: true }),
+  });
+}
+
 export function buildProgram(): Command {
   const program = new Command("owl")
     .description("Run many Claude Code agents in parallel on one machine")
     .version(pkg.version);
   const cwd = () => process.cwd();
   const jsonFlag = "print the answer as JSON, for scripts";
+
+  const dashOptions = (command: Command) =>
+    command
+      .option("--demo", "draw the sample story from the designs, without a daemon")
+      .option("--ascii", "use plain ASCII symbols and borders")
+      .option("--no-mascot", "no Owlly animation")
+      .option("--theme <name>", "dark, light, contrast or auto");
+
+  /** The start page, or what to do first when this repo is not set up. */
+  dashOptions(program).action(
+    (o: { demo?: boolean; ascii?: boolean; mascot?: boolean; theme?: string }) =>
+      execute(false, async () => {
+        if (!o.demo) {
+          const root = (() => {
+            try {
+              return findRepoRoot(cwd());
+            } catch {
+              throw new CliError("Run owl inside a git repo. Use owl --help to see every command.");
+            }
+          })();
+          if (!existsSync(configPath(root))) {
+            return ok(
+              "Nestwork is not set up in this repo yet.\nRun: owl init\nThen: owl up, and owl to come back here.",
+              { initialised: false },
+            );
+          }
+        }
+        if (!process.stdout.isTTY)
+          throw new CliError("The start page needs a terminal. Try owl status, or owl --help.");
+        await openDash(o, true);
+        return ok("", {});
+      }),
+  );
 
   program
     .command("init")
@@ -154,30 +208,13 @@ export function buildProgram(): Command {
     .option("--json", jsonFlag)
     .action((o: { json?: boolean }) => execute(o.json, () => runDoctor(cwd())));
 
-  program
-    .command("dash")
-    .description("Open the terminal dashboard")
-    .option("--demo", "draw the sample story from the designs, without a daemon")
-    .option("--ascii", "use plain ASCII symbols and borders")
-    .option("--no-mascot", "no Owlly animation")
-    .option("--theme <name>", "dark, light, contrast or auto")
-    .action((o: { demo?: boolean; ascii?: boolean; mascot?: boolean; theme?: string }) =>
+  dashOptions(program.command("dash").description("Open the terminal dashboard")).action(
+    (o: { demo?: boolean; ascii?: boolean; mascot?: boolean; theme?: string }) =>
       execute(false, async () => {
-        const theme = o.theme ?? "auto";
-        if (!["dark", "light", "contrast", "auto"].includes(theme))
-          throw new CliError("--theme must be dark, light, contrast or auto");
-        // Loaded on demand: the other commands should not pay for React and Ink.
-        const { runDash } = await import("@nestwork/tui");
-        await runDash({
-          cwd: cwd(),
-          theme: theme as "dark" | "light" | "contrast" | "auto",
-          ...(o.demo && { demo: true }),
-          ...(o.ascii && { ascii: true }),
-          ...(o.mascot === false && { noMascot: true }),
-        });
+        await openDash(o, false);
         return ok("", {});
       }),
-    );
+  );
 
   program
     .command("__daemon", { hidden: true })

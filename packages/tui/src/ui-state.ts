@@ -54,7 +54,7 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 export function uiReducer(state: UiState, action: UiAction): UiState {
   switch (action.type) {
     case "page":
-      return action.page >= 1 && action.page <= MAX_PAGE
+      return action.page >= 0 && action.page <= MAX_PAGE
         ? { ...state, page: action.page, detail: null }
         : state;
     case "move":

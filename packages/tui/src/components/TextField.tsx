@@ -11,6 +11,8 @@ export interface TextFieldProps {
   onChange(value: string): void;
   onSubmit?(value: string): void;
   width?: number;
+  /** The caller edits the text itself and only wants it drawn, with a cursor and the focus border. */
+  manual?: boolean;
 }
 
 /** A labelled, bordered input. While focused it takes every key until Enter or Esc. */
@@ -22,6 +24,7 @@ export function TextField({
   onChange,
   onSubmit,
   width,
+  manual,
 }: TextFieldProps) {
   const theme = useTheme();
   const border = theme.c(focused ? "focus" : "border");
@@ -29,7 +32,12 @@ export function TextField({
     <Box flexDirection="column" {...(width !== undefined && { width })}>
       {label ? <T role="muted">{label}</T> : null}
       <Box borderStyle={theme.border} {...(border && { borderColor: border })} paddingX={1}>
-        {focused ? (
+        {manual ? (
+          <Box>
+            {value ? <T>{value}</T> : <T role="muted">{placeholder ?? ""}</T>}
+            {focused ? <T role="focus">{theme.ascii ? "_" : "▍"}</T> : null}
+          </Box>
+        ) : focused ? (
           <TextInput
             value={value}
             onChange={onChange}

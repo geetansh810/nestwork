@@ -82,5 +82,14 @@ export function demoModel(): ViewModel {
   const tasks = base.tasks.map((t) =>
     t.id === 412 ? { ...t, next: "8 code review by arch-1" } : t,
   );
-  return { ...base, tasks, detail: demoDetail(base as never, detailDiff) };
+  const startPage = {
+    ...base.startPage,
+    // What 1 to 3 do for the suggestions drawn in the design.
+    suggestedCommands: [
+      { type: "retry" as const, title: "export CSV" },
+      { type: "approve" as const, task: 415 },
+      { type: "page" as const, page: 1 },
+    ],
+  };
+  return { ...base, startPage, tasks, detail: demoDetail(base as never, detailDiff) };
 }

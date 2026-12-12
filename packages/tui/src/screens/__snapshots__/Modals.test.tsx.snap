@@ -128,12 +128,12 @@ exports[`command palette (screen 4) > groups actions, recent and go to when the 
                         │   mode night                                                         │
                         │                                                                      │
                         │  go to                                                               │
+                        │   start page                                                      0  │
                         │   overview                                                        1  │
                         │   work log                                                      213  │
                         │   modules                                                         3  │
                         │   journal                                                         4  │
                         │   cost                                                            5  │
-                        │   settings                                                        6  │
                         │                                                                      │
                         │   ↑↓  select  enter  run  tab  fill  esc  close                      │
                         ╰──────────────────────────────────────────────────────────────────────╯

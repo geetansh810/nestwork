@@ -1,26 +1,29 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { Box, useApp, useInput, useWindowSize } from "ink";
-import { useCallback, useEffect, useMemo, useReducer } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { KeyBar } from "./components/Chrome.js";
 import { T } from "./components/primitives.js";
 import { LayoutProvider, makeLayout, useLayout } from "./layout.js";
 import { noActions, type Actions } from "./model/actions.js";
 import { useDashboard, type DashboardStore } from "./model/store.js";
 import type { ViewModel } from "./model/types.js";
+import type { Command } from "./model/command.js";
+import { describeReply } from "./model/start.js";
 import { ApprovalModal } from "./screens/ApprovalModal.js";
 import { DETAIL_KEYS, Detail } from "./screens/Detail.js";
 import { DETAIL_HELP, Help, NewTask, OVERVIEW_HELP } from "./screens/Overlays.js";
 import { Overview } from "./screens/Overview.js";
-import { Palette, buildPaletteItems, matchItems, type Command } from "./screens/Palette.js";
+import { Palette, buildPaletteItems, matchItems } from "./screens/Palette.js";
 import { Shell, faceFor } from "./screens/Shell.js";
+import { StartPage } from "./screens/StartPage.js";
 import { ThemeProvider, makeTheme, type ThemeOptions } from "./theme/theme.js";
 import { initialUi, uiReducer, type Modal } from "./ui-state.js";
 
 export { initialUi, uiReducer, MAX_PAGE, type UiAction, type UiState } from "./ui-state.js";
 
 const TOAST_MS = 3000;
-const PAGE_NAMES = ["", "overview", "work log", "modules", "journal", "cost", "settings"];
+const PAGE_NAMES = ["start", "overview", "work log", "modules", "journal", "cost", "settings"];
 
 export interface AppProps {
   store: DashboardStore;
@@ -63,13 +66,23 @@ function readFile(path: string | undefined): string | undefined {
 }
 
 /** The dashboard: pages, modals and keys. Screens only draw; this holds what the person is looking at and runs what they ask. */
-export function App({ store, actions = noActions, theme, size, initialPage = 1 }: AppProps) {
+export function App({
+  store,
+  actions = noActions,
+  theme,
+  size,
+  initialPage = 1,
+  reducedMotion = false,
+}: AppProps) {
   const { exit, suspendTerminal } = useApp();
   const window = useWindowSize();
   const columns = size?.columns ?? window.columns;
   const rows = size?.rows ?? window.rows;
   const [ui, dispatch] = useReducer(uiReducer, initialPage, initialUi);
   const vm = useDashboard(store);
+  const [typed, setTyped] = useState("");
+  const [thinking, setThinking] = useState(false);
+  const [sent, setSent] = useState<{ request: string; reply: string } | undefined>();
   const themeValue = useMemo(() => makeTheme(theme), [theme]);
 
   const say = useCallback((text: string) => {
@@ -84,7 +97,7 @@ export function App({ store, actions = noActions, theme, size, initialPage = 1 }
   }, [actions, watched]);
 
   const attempt = useCallback(
-    (work: Promise<void>, done?: string) => {
+    (work: Promise<unknown>, done?: string) => {
       work.then(
         () => done && say(done),
         (error: unknown) => say(error instanceof Error ? error.message : String(error)),
@@ -125,6 +138,9 @@ export function App({ store, actions = noActions, theme, size, initialPage = 1 }
           });
           break;
         }
+        case "retry":
+          attempt(actions.enqueue(command.title), "Queued again.");
+          break;
         case "pause":
           attempt(actions.pause(command.task), "Paused.");
           break;
@@ -156,6 +172,38 @@ export function App({ store, actions = noActions, theme, size, initialPage = 1 }
     },
     [actions, attempt, exit, nextApproval, vm.approvals],
   );
+
+  /** Sends a request to the architect: queues it, then shows Owlly's reply. */
+  const send = useCallback(
+    async (request: string) => {
+      const text = request.trim();
+      if (!text) return;
+      setTyped("");
+      setThinking(true);
+      try {
+        const reply = await actions.enqueue(text);
+        setSent({ request: text, reply: reply ? describeReply(reply) : "Queued." });
+      } catch (error) {
+        setSent({ request: text, reply: error instanceof Error ? error.message : String(error) });
+      } finally {
+        setThinking(false);
+      }
+    },
+    [actions],
+  );
+
+  const openApprovals = useCallback(() => {
+    if (!vm.approvals.length) return say("Nothing is waiting on you.");
+    const selectedTask = vm.agents[ui.selected]?.task;
+    const index = Math.max(
+      0,
+      vm.approvals.findIndex((a) => a.task === selectedTask),
+    );
+    dispatch({
+      type: "modal",
+      modal: { kind: "approval", index, typing: false, feedback: "", full: false },
+    });
+  }, [say, ui.selected, vm.agents, vm.approvals]);
 
   const editFile = useCallback(
     (path: string | undefined) => {
@@ -219,6 +267,28 @@ export function App({ store, actions = noActions, theme, size, initialPage = 1 }
       return;
     }
 
+    // The start page's box takes every key; commands work only while it is empty.
+    if (ui.page === 0 && !ui.detail) {
+      if (key.return) return void send(typed);
+      if (key.escape) return void setTyped("");
+      if (key.backspace || key.delete) return void setTyped((t) => t.slice(0, -1));
+      const global = input === ":" || input === "?" || input === "q";
+      if (typed === "") {
+        const suggestion = /^[1-3]$/.test(input)
+          ? vm.startPage.suggestedCommands?.[Number(input) - 1]
+          : undefined;
+        if (suggestion) return run(suggestion);
+        if (input === "d") return void dispatch({ type: "page", page: 1 });
+        if (input === "a") return openApprovals();
+        if (input === "l") return void dispatch({ type: "page", page: 2 });
+      }
+      if (!(typed === "" && global)) {
+        if (input && !key.ctrl && !key.meta && !key.tab && !key.upArrow && !key.downArrow)
+          setTyped((t) => t + input);
+        return;
+      }
+    }
+
     if (input === ":")
       return void dispatch({ type: "modal", modal: { kind: "palette", query: "", selected: 0 } });
     if (input === "?") return void dispatch({ type: "modal", modal: { kind: "help" } });
@@ -250,7 +320,7 @@ export function App({ store, actions = noActions, theme, size, initialPage = 1 }
       return;
     }
 
-    if (/^[1-6]$/.test(input)) dispatch({ type: "page", page: Number(input) });
+    if (/^[0-6]$/.test(input)) dispatch({ type: "page", page: Number(input) });
     else if (key.upArrow || input === "k")
       dispatch({ type: "move", delta: -1, count: vm.agents.length });
     else if (key.downArrow || input === "j")
@@ -258,19 +328,8 @@ export function App({ store, actions = noActions, theme, size, initialPage = 1 }
     else if (key.return || input === "d") {
       const agent = vm.agents[ui.selected];
       if (agent) dispatch({ type: "openDetail", agent: agent.name, tab: input === "d" ? 2 : 1 });
-    } else if (input === "a") {
-      if (vm.approvals.length) {
-        const selectedTask = vm.agents[ui.selected]?.task;
-        const index = Math.max(
-          0,
-          vm.approvals.findIndex((a) => a.task === selectedTask),
-        );
-        dispatch({
-          type: "modal",
-          modal: { kind: "approval", index, typing: false, feedback: "", full: false },
-        });
-      } else say("Nothing is waiting on you.");
-    } else if (input === "l") dispatch({ type: "page", page: 2 });
+    } else if (input === "a") openApprovals();
+    else if (input === "l") dispatch({ type: "page", page: 2 });
     else if (input === "n") run({ type: "newTask" });
     else if (input === "m") say("The merge queue arrives in phase 3.");
     else if (input === "p") {
@@ -335,6 +394,26 @@ export function App({ store, actions = noActions, theme, size, initialPage = 1 }
           />
         ) : ui.detail ? (
           <DetailScreen vm={vm} detail={ui.detail} toast={ui.toast} />
+        ) : ui.page === 0 ? (
+          <StartPage
+            vm={
+              sent
+                ? {
+                    ...vm,
+                    startPage: {
+                      ...vm.startPage,
+                      lastRequest: sent.request,
+                      owllyReply: sent.reply,
+                    },
+                  }
+                : vm
+            }
+            text={typed}
+            thinking={thinking}
+            reducedMotion={reducedMotion}
+            onText={setTyped}
+            onSubmit={(value) => void send(value)}
+          />
         ) : (
           <Shell vm={vm} page={ui.page} {...(ui.toast && { note: ui.toast })}>
             <PageBody page={ui.page} vm={vm} selected={ui.selected} />

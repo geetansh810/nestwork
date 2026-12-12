@@ -402,42 +402,48 @@ exports[`owl status > lists tasks and exits 2 while something waits on a person 
           "name": "plan",
           "role": "architect",
           "model": "opus",
-          "writes": "PLAN.md"
+          "writes": "PLAN.md",
+          "gate": "person"
         },
         {
           "n": 6,
           "name": "fresh base",
           "role": null,
           "model": null,
-          "writes": "BASE.md"
+          "writes": "BASE.md",
+          "gate": "none"
         },
         {
           "n": 7,
           "name": "build",
           "role": "dev",
           "model": "sonnet",
-          "writes": "BUILD.md"
+          "writes": "BUILD.md",
+          "gate": "none"
         },
         {
           "n": 11,
           "name": "run tests",
           "role": null,
           "model": null,
-          "writes": "GATES.md"
+          "writes": "GATES.md",
+          "gate": "none"
         },
         {
           "n": 15,
           "name": "summary",
           "role": "writer",
           "model": "haiku",
-          "writes": "SUMMARY.md"
+          "writes": "SUMMARY.md",
+          "gate": "none"
         },
         {
           "n": 16,
           "name": "push",
           "role": null,
           "model": null,
-          "writes": "PUSH.md"
+          "writes": "PUSH.md",
+          "gate": "person"
         }
       ],
       "lastRun": {

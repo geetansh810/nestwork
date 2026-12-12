@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { RpcClient, isDaemonUp, socketPath } from "@nestwork/daemon";
 import type { Actions } from "./actions.js";
 import type { DetailVm, DiffFileVm } from "./types.js";
+import { describeReply, emptyHome, readHome, writeHome, type HomeState } from "./start.js";
 import {
   WORK_LOG_TYPES,
   buildViewModel,
@@ -52,12 +53,14 @@ export class LiveSource {
   readonly repoRoot: string;
   /** The agent the detail screen shows, or null. */
   private watched: string | null = null;
+  private home: HomeState = emptyHome();
 
   constructor(
     cwd: string,
     private readonly store: DashboardStore,
   ) {
     this.repoRoot = repoRootOf(cwd);
+    this.home = readHome(this.repoRoot);
   }
 
   async start(): Promise<void> {
@@ -67,6 +70,8 @@ export class LiveSource {
 
   stop(): void {
     this.stopped = true;
+    // The next start page counts what happened from here.
+    writeHome(this.repoRoot, { ...this.home, lastSeen: Date.now() });
     if (this.timer) clearTimeout(this.timer);
     if (this.poll) clearInterval(this.poll);
     this.client?.close();
@@ -113,7 +118,7 @@ export class LiveSource {
     if (!client || this.refreshing) return;
     this.refreshing = true;
     try {
-      const [overview, config, log, done] = await Promise.all([
+      const [overview, config, log, done, failed] = await Promise.all([
         client.call<Overview>("overview"),
         client.call<LiveConfig>("config.get"),
         client.call<{ events: never[] }>("log.query", {
@@ -123,6 +128,11 @@ export class LiveSource {
         }),
         client.call<{ events: { at: number }[] }>("log.query", {
           types: ["task.done"],
+          tail: true,
+          limit: DONE_TAIL,
+        }),
+        client.call<{ events: never[] }>("log.query", {
+          types: ["task.failed"],
           tail: true,
           limit: DONE_TAIL,
         }),
@@ -136,6 +146,8 @@ export class LiveSource {
           events: log.events,
           doneToday: done.events.filter((e) => e.at >= midnight).length,
           detail,
+          homeState: this.home,
+          sinceEvents: [...(done.events as never[]), ...failed.events],
         }),
       );
     } catch {
@@ -221,7 +233,27 @@ export class LiveSource {
       reject: (target, feedback) => call("reject", { target, feedback }),
       pause: (target) => call("pause", { target }),
       resume: (target) => call("resume", { target }),
-      enqueue: (title) => call("run.enqueue", { title }),
+      enqueue: async (title) => {
+        const client = this.client;
+        if (!client) throw new Error("The daemon is not running. Start it with: owl up");
+        try {
+          const task = await client.call<{ id: number; slug: string; track: string }>(
+            "run.enqueue",
+            { title },
+          );
+          const overview = await client.call<Overview>("overview");
+          const steps = overview.tasks.find((t) => t.id === task.id)?.pipelineSteps ?? [];
+          const stops = steps
+            .filter((s) => s.gate === "person")
+            .map((s) => `step ${s.n} ${s.name}`);
+          const reply = { slug: task.slug, track: task.track, stops };
+          this.home = { ...this.home, lastRequest: title, reply: describeReply(reply) };
+          writeHome(this.repoRoot, this.home);
+          return reply;
+        } finally {
+          this.schedule();
+        }
+      },
       setMode: (mode) => call("mode.set", { mode }),
       setConfig: (path, value) => call("config.set", { path, value }),
       undo: (target) => call("tasks.undo", { target }),

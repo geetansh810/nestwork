@@ -3,22 +3,12 @@ import fuzzysort from "fuzzysort";
 import { Modal } from "../components/Modal.js";
 import { T, KeyHint } from "../components/primitives.js";
 import { TextField } from "../components/TextField.js";
+import type { Command } from "../model/command.js";
 import type { ViewModel } from "../model/types.js";
 import { PAGES } from "../components/Chrome.js";
 import { useLayout } from "../layout.js";
 
-export type Command =
-  | { type: "approve"; task: number }
-  | { type: "rejectOpen"; task: number }
-  | { type: "pause"; task: number }
-  | { type: "resume"; task: number }
-  | { type: "undo"; task: number }
-  | { type: "open"; agent: string }
-  | { type: "mode"; mode: "step" | "gated" | "night" }
-  | { type: "page"; page: number }
-  | { type: "newTask" }
-  | { type: "help" }
-  | { type: "quit" };
+export type { Command };
 
 export interface PaletteItem {
   id: string;
@@ -103,6 +93,13 @@ export function buildPaletteItems(vm: ViewModel, recent: readonly string[] = [])
   items.push({ id: "help", group: "actions", label: "help", hint: "?", command: { type: "help" } });
   items.push({ id: "quit", group: "actions", label: "quit", hint: "q", command: { type: "quit" } });
 
+  items.push({
+    id: "page-0",
+    group: "go to",
+    label: "start page",
+    hint: "0",
+    command: { type: "page", page: 0 },
+  });
   // The log page shows how many entries match; the others just their number.
   for (const page of PAGES) {
     const hint = page.id === 2 ? String(vm.workLogTotals.matching) : String(page.id);

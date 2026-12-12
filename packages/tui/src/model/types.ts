@@ -1,6 +1,8 @@
 // The shape of what the dashboard draws. design/sample-state.json is an example of it, and the
 // live adapter (live.ts) builds it from the daemon's `overview`.
 
+import type { Command } from "./command.js";
+
 export type VmState = "running" | "needsYou" | "paused" | "queued" | "done" | "failed";
 
 export interface TaskVm {
@@ -118,6 +120,8 @@ export interface StartPageVm {
   waitingOnYou: { text: string; agent: string }[];
   since: { ok: boolean; text: string; note: string }[];
   suggested: string[];
+  /** What pressing 1 to 3 does for each suggestion. */
+  suggestedCommands?: Command[];
   suggestedNote: string;
   lastRequest: string;
   owllyReply: string;
