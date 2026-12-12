@@ -1,0 +1,26 @@
+import type { Config, Mode } from "@nestwork/core";
+import type { GitManager, PortAllocator } from "@nestwork/git";
+import type { EventStore } from "@nestwork/store";
+
+/** What every service and RPC method can reach. */
+export interface DaemonContext {
+  readonly repoRoot: string;
+  readonly store: EventStore;
+  readonly git: GitManager;
+  readonly ports: PortAllocator;
+  /** Current config, including changes made through `config.set` and `owl up` flags. */
+  config(): Config;
+  /** The autonomy mode now in force: the last `mode.changed` event, else the config. */
+  mode(): Mode;
+  log(message: string): void;
+}
+
+/** A part of the daemon with its own lifecycle: scheduler, pacer, pipeline engine. */
+export interface DaemonService {
+  readonly name: string;
+  start(context: DaemonContext): void | Promise<void>;
+  /** Stop new work and pause running runs with SIGINT; never kill for resources. */
+  stop(): Promise<void>;
+}
+
+export type ServiceFactory = () => DaemonService;

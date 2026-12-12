@@ -152,6 +152,12 @@ importers:
       '@nestwork/core':
         specifier: workspace:*
         version: link:../core
+      '@nestwork/daemon':
+        specifier: workspace:*
+        version: link:../daemon
+      better-sqlite3:
+        specifier: ^13.2.0
+        version: 13.2.0
       commander:
         specifier: ^15.1.0
         version: 15.1.0
@@ -172,7 +178,36 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
-  packages/daemon: {}
+  packages/daemon:
+    dependencies:
+      '@nestwork/adapter-claude':
+        specifier: workspace:*
+        version: link:../adapter-claude
+      '@nestwork/core':
+        specifier: workspace:*
+        version: link:../core
+      '@nestwork/git':
+        specifier: workspace:*
+        version: link:../git
+      '@nestwork/store':
+        specifier: workspace:*
+        version: link:../store
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@nestwork/testkit':
+        specifier: workspace:*
+        version: link:../testkit
+      better-sqlite3:
+        specifier: ^13.2.0
+        version: 13.2.0
+      esbuild:
+        specifier: ^0.27.7
+        version: 0.27.7
 
   packages/git:
     dependencies:

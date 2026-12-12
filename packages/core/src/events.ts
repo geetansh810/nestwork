@@ -25,6 +25,7 @@ export const EVENT_TYPES = [
   "git.drift",
   "git.checkpoint",
   "mode.changed",
+  "config.changed",
   "daemon.started",
   "daemon.stopped",
 ] as const;
