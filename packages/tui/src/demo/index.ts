@@ -1,18 +1,86 @@
-import type { ViewModel } from "../model/types.js";
+import type { DetailVm, DiffLineVm, ViewModel } from "../model/types.js";
 import { SAMPLE_STATE } from "./sample-state.js";
+
+// The hunk drawn in the detail design (02-detail.png).
+const THEME_TOGGLE: DiffLineVm[] = [
+  { kind: " ", oldNo: 12, newNo: 12, text: "import { useTheme } from '../theme';" },
+  { kind: "-", oldNo: 13, text: "const [dark, setDark] = useState(false);" },
+  { kind: "+", newNo: 13, text: "const { theme, setTheme } = useTheme();" },
+  { kind: "+", newNo: 14, text: "const modes = ['light', 'dark', 'system'] as const;" },
+  { kind: " ", oldNo: 14, newNo: 15, text: "" },
+  { kind: " ", oldNo: 15, newNo: 16, text: "return (" },
+  { kind: "-", oldNo: 16, text: "  <Switch checked={dark} onChange={setDark} />" },
+  { kind: "+", newNo: 17, text: "  <Segmented value={theme} onChange={setTheme}>" },
+  { kind: "+", newNo: 18, text: "    {modes.map(m => <Segmented.Item key={m} value={m} />)}" },
+  { kind: "+", newNo: 19, text: "  </Segmented>" },
+  { kind: " ", oldNo: 17, newNo: 20, text: ");" },
+];
+
+function demoDetail(
+  vm: ViewModel & { detailDiff?: never },
+  raw: typeof SAMPLE_STATE.detailDiff,
+): DetailVm {
+  const named = raw.files.map((f) => ({ ...f }));
+  const extra = [
+    { name: "index.ts", add: 20, del: 0 },
+    { name: "tokens.test.ts", add: 10, del: 0 },
+    { name: "README.md", add: 7, del: 0 },
+  ];
+  const files = [
+    { ...named[0], path: raw.file, lines: THEME_TOGGLE },
+    ...named.slice(1),
+    ...extra,
+  ] as DetailVm["files"];
+  void vm;
+  return {
+    agent: raw.agent,
+    files,
+    totalAdd: raw.totalAdd,
+    totalDel: raw.totalDel,
+    checks: raw.checks.map((c) => ({
+      ok: c.ok,
+      text: c.text,
+      ...("note" in c && { note: c.note }),
+    })),
+    output: [{ text: "running vitest --changed" }, { text: "18 passed", ok: true }],
+    routedBecause: "feature work",
+  };
+}
 
 /** The story drawn in the designs, for `owl dash --demo` and snapshot tests. */
 export function demoModel(): ViewModel {
-  const { approvalExample, ...rest } = structuredClone(SAMPLE_STATE) as unknown as ViewModel & {
+  const { approvalExample, detailDiff, ...rest } = structuredClone(
+    SAMPLE_STATE,
+  ) as unknown as ViewModel & {
     approvalExample: ViewModel["approvals"][number];
+    detailDiff: typeof SAMPLE_STATE.detailDiff;
   };
-  return {
+  const base = {
     ...rest,
-    daemon: "on",
-    approvals: [approvalExample],
+    daemon: "on" as const,
+    approvals: [
+      approvalExample,
+      {
+        ...approvalExample,
+        kind: "push",
+        task: 410,
+        slug: "settings-tabs",
+        agent: "git-1",
+        step: 16,
+        plan: [
+          "Push feat/settings-tabs (6 files, +212 -14)",
+          "All checks passed",
+          "No secrets found",
+        ],
+        onApproval: [],
+        feedbackDraft: "",
+      },
+    ],
     // The narrow design (05) shows the selected agent's output; the sample state has none.
-    output: {
-      "fe-dev-1": [{ text: "running vitest --changed" }, { text: "18 passed", ok: true }],
-    },
+    output: { "fe-dev-1": [{ text: "running vitest --changed" }, { text: "18 passed", ok: true }] },
   };
+  const tasks = base.tasks.map((t) =>
+    t.id === 412 ? { ...t, next: "8 code review by arch-1" } : t,
+  );
+  return { ...base, tasks, detail: demoDetail(base as never, detailDiff) };
 }

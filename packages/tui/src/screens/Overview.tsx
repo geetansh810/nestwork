@@ -215,7 +215,7 @@ const AgentRow = memo(function AgentRow({
   );
 });
 
-const LOG_COLUMNS: Column[] = [{ width: 6 }, { width: 10 }, { width: "flex" }];
+const LOG_COLUMNS: Column[] = [{ width: 6 }, { width: 12 }, { width: "flex" }];
 
 export const LogLine = memo(function LogLine({ entry }: { entry: WorkLogVm }) {
   const theme = useTheme();

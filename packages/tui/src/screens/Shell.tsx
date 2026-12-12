@@ -48,11 +48,13 @@ export interface ShellProps {
   keys?: readonly KeySpec[];
   /** Replaces the header's repo line, e.g. on the agent screen. */
   location?: { dir: string; branch: string };
+  /** A short message at the right end of the key bar, e.g. "Approved." */
+  note?: string;
   children: ReactNode;
 }
 
 /** The parts every page shares: header, tab bar and key bar stay put while the page changes. */
-export function Shell({ vm, page, keys, location, children }: ShellProps) {
+export function Shell({ vm, page, keys, location, note, children }: ShellProps) {
   const { height, breakpoint, width } = useLayout();
   const narrow = breakpoint === "narrow" || breakpoint === "minimal";
   const bar = keys ?? (narrow ? NARROW_KEYS : STANDARD_KEYS);
@@ -63,7 +65,7 @@ export function Shell({ vm, page, keys, location, children }: ShellProps) {
       <Box flexDirection="column" flexGrow={1}>
         {children}
       </Box>
-      <KeyBar keys={bar} face={faceFor(vm)} />
+      <KeyBar keys={bar} face={faceFor(vm)} {...(note && { note })} />
     </Box>
   );
 }

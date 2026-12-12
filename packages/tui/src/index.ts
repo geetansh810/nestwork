@@ -21,3 +21,8 @@ export * from "./run.js";
 export { Overview as OverviewScreen, type OverviewProps } from "./screens/Overview.js";
 export * from "./screens/Shell.js";
 export * from "./screens/plan.js";
+export * from "./screens/ApprovalModal.js";
+export * from "./screens/Detail.js";
+export * from "./screens/Overlays.js";
+export * from "./screens/Palette.js";
+export * from "./ui-state.js";

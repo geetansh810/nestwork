@@ -401,37 +401,43 @@ exports[`owl status > lists tasks and exits 2 while something waits on a person 
           "n": 4,
           "name": "plan",
           "role": "architect",
-          "model": "opus"
+          "model": "opus",
+          "writes": "PLAN.md"
         },
         {
           "n": 6,
           "name": "fresh base",
           "role": null,
-          "model": null
+          "model": null,
+          "writes": "BASE.md"
         },
         {
           "n": 7,
           "name": "build",
           "role": "dev",
-          "model": "sonnet"
+          "model": "sonnet",
+          "writes": "BUILD.md"
         },
         {
           "n": 11,
           "name": "run tests",
           "role": null,
-          "model": null
+          "model": null,
+          "writes": "GATES.md"
         },
         {
           "n": 15,
           "name": "summary",
           "role": "writer",
-          "model": "haiku"
+          "model": "haiku",
+          "writes": "SUMMARY.md"
         },
         {
           "n": 16,
           "name": "push",
           "role": null,
-          "model": null
+          "model": null,
+          "writes": "PUSH.md"
         }
       ],
       "lastRun": {
@@ -472,7 +478,7 @@ exports[`owl status > lists tasks and exits 2 while something waits on a person 
 0/8 agents · cpu 0% · ram 3.0/16 GB
 
 ID  TASK                      STATE      STEP    AGENT
-1   add-dark-mode-fake-plain  needs you  4 plan  -
+1   add-dark-mode-fake-plain  needs you  4 plan  architect-1
 
 Waiting on you (1):
   add-dark-mode-fake-plain: plan approval. owl approve add-dark-mode-fake-plain, or owl reject add-dark-mode-fake-plain --feedback "..."",

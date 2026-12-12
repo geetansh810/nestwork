@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { RpcClient, isDaemonUp, socketPath } from "@nestwork/daemon";
 import type { Actions } from "./actions.js";
+import type { DetailVm, DiffFileVm } from "./types.js";
 import {
   WORK_LOG_TYPES,
   buildViewModel,
@@ -15,6 +16,22 @@ const POLL_MS = 2000;
 const REFRESH_DEBOUNCE_MS = 120;
 const LOG_TAIL = 60;
 const DONE_TAIL = 300;
+const OUTPUT_TAIL = 40;
+const CHECK_TAIL = 30;
+
+function outputLine(e: {
+  type: string;
+  data: Record<string, unknown>;
+}): { text: string; ok?: boolean } | undefined {
+  const d = e.data;
+  if (e.type === "run.message") return { text: String(d["text"] ?? "").split("\n")[0] ?? "" };
+  if (d["phase"] === "call")
+    return { text: `${String(d["name"])} ${JSON.stringify(d["input"] ?? "").slice(0, 80)}` };
+  if (d["phase"] === "denied") return { text: `denied ${String(d["name"])}`, ok: false };
+  if (d["phase"] === "result")
+    return { text: d["isError"] ? "tool error" : "done", ok: d["isError"] !== true };
+  return undefined;
+}
 
 function repoRootOf(cwd: string): string {
   return execFileSync("git", ["rev-parse", "--show-toplevel"], {
@@ -33,6 +50,8 @@ export class LiveSource {
   private timer: NodeJS.Timeout | undefined;
   private poll: NodeJS.Timeout | undefined;
   readonly repoRoot: string;
+  /** The agent the detail screen shows, or null. */
+  private watched: string | null = null;
 
   constructor(
     cwd: string,
@@ -109,12 +128,14 @@ export class LiveSource {
         }),
       ]);
       const midnight = new Date().setHours(0, 0, 0, 0);
+      const detail = this.watched ? await this.loadDetail(client, overview) : null;
       this.store.set(
         buildViewModel({
           overview,
           config,
           events: log.events,
           doneToday: done.events.filter((e) => e.at >= midnight).length,
+          detail,
         }),
       );
     } catch {
@@ -130,6 +151,60 @@ export class LiveSource {
         this.schedule();
       }
     }
+  }
+
+  /** Diff, checks and recent output for the watched agent's task. */
+  private async loadDetail(client: RpcClient, overview: Overview): Promise<DetailVm | null> {
+    const name = this.watched;
+    const task = overview.tasks.find((t) => t.lastRun?.agent === name);
+    if (!name || !task) return null;
+    const [diff, tail, gates] = await Promise.all([
+      client.call<{
+        files: {
+          path: string;
+          name: string;
+          add: number;
+          del: number;
+          lines: DiffFileVm["lines"];
+        }[];
+        totalAdd: number;
+        totalDel: number;
+      }>("diff.get", { target: task.id }),
+      client.call<{ events: { type: string; data: Record<string, unknown> }[] }>("log.query", {
+        taskId: task.id,
+        types: ["run.message", "run.tool"],
+        tail: true,
+        limit: OUTPUT_TAIL,
+      }),
+      client.call<{ events: { data: Record<string, unknown>; type: string }[] }>("log.query", {
+        taskId: task.id,
+        types: ["gate.passed", "gate.failed"],
+        tail: true,
+        limit: CHECK_TAIL,
+      }),
+    ]);
+    const latest = new Map<string, { ok: boolean; text: string }>();
+    for (const e of gates.events)
+      latest.set(String(e.data["gate"]), {
+        ok: e.type === "gate.passed",
+        text: String(e.data["command"]),
+      });
+    return {
+      agent: name,
+      files: diff.files.map((f) => ({
+        name: f.name,
+        path: f.path,
+        add: f.add,
+        del: f.del,
+        ...(f.lines && { lines: f.lines }),
+      })),
+      totalAdd: diff.totalAdd,
+      totalDel: diff.totalDel,
+      checks: [...latest.values()],
+      output: tail.events
+        .map(outputLine)
+        .filter((l): l is { text: string; ok?: boolean } => l !== undefined),
+    };
   }
 
   actions(): Actions {
@@ -149,6 +224,11 @@ export class LiveSource {
       enqueue: (title) => call("run.enqueue", { title }),
       setMode: (mode) => call("mode.set", { mode }),
       setConfig: (path, value) => call("config.set", { path, value }),
+      undo: (target) => call("tasks.undo", { target }),
+      watchAgent: (name) => {
+        this.watched = name;
+        this.schedule();
+      },
     };
   }
 }

@@ -1,6 +1,6 @@
 import { render } from "ink-testing-library";
 import { afterEach, describe, expect, it } from "vitest";
-import { App, uiReducer } from "./app.js";
+import { App, initialUi, uiReducer } from "./app.js";
 import { demoModel } from "./demo/index.js";
 import { DashboardStore, MAX_REDRAWS_PER_SECOND } from "./model/store.js";
 import { offlineModel } from "./model/live.js";
@@ -58,7 +58,7 @@ describe("App", () => {
 
 describe("uiReducer", () => {
   it("keeps the selection inside the list", () => {
-    let state = { page: 1, selected: 0 };
+    let state = initialUi();
     state = uiReducer(state, { type: "move", delta: -1, count: 3 });
     expect(state.selected).toBe(0);
     state = uiReducer(state, { type: "move", delta: 5, count: 3 });
@@ -66,7 +66,23 @@ describe("uiReducer", () => {
     expect(uiReducer(state, { type: "move", delta: 1, count: 0 }).selected).toBe(0);
   });
   it("ignores pages that do not exist", () => {
-    expect(uiReducer({ page: 1, selected: 0 }, { type: "page", page: 9 }).page).toBe(1);
+    expect(uiReducer(initialUi(), { type: "page", page: 9 }).page).toBe(1);
+  });
+  it("opens and closes the agent screen, and keeps tabs and files in range", () => {
+    let state = uiReducer(initialUi(), { type: "openDetail", agent: "fe-dev-1", tab: 2 });
+    expect(state.detail).toEqual({ agent: "fe-dev-1", tab: 2, file: 0, scroll: 0 });
+    state = uiReducer(state, { type: "detailTab", tab: 9 });
+    expect(state.detail?.tab).toBe(4);
+    state = uiReducer(state, { type: "detailFile", delta: 10, count: 6 });
+    expect(state.detail?.file).toBe(5);
+    state = uiReducer(state, { type: "detailScroll", delta: -5 });
+    expect(state.detail?.scroll).toBe(0);
+    expect(uiReducer(state, { type: "closeDetail" }).detail).toBeNull();
+  });
+  it("remembers recent commands, newest first and without repeats", () => {
+    let state = initialUi();
+    for (const id of ["a", "b", "a", "c"]) state = uiReducer(state, { type: "recent", id });
+    expect(state.recent).toEqual(["c", "a", "b"]);
   });
 });
 

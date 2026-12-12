@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P1.14 Agent detail, approval, command palette
+**Next step:** P1.15 Start page and Owlly
 
 ## Phase 1: scheduler and dashboard
 
@@ -19,7 +19,7 @@ Read this first in every session. Tick a step only when its "Done when" checks p
 - [x] P1.11 CLI commands
 - [x] P1.12 TUI foundation
 - [x] P1.13 Overview screen and 80-column view
-- [ ] P1.14 Agent detail, approval, command palette
+- [x] P1.14 Agent detail, approval, command palette
 - [ ] P1.15 Start page and Owlly
 - [ ] P1.16 Work log, cost and settings pages
 - [ ] P1.17 Night shift limits
@@ -58,6 +58,7 @@ Plan section 9.
 | 2026-12-13 | P1.11 | CLI: run (also --from), status (exit 2 when waiting), approve/next/reject, attach, mode, pause/resume/undo, doctor, all with --json; overview and tasks.undo RPCs; checkpoints after each step | dash is still a stub until P1.12 to P1.16. The overview RPC returns status plus a TaskView per task (step, live run, pending approval) and is what the TUI should read. Snapshots live in packages/cli/src/commands/__snapshots__. owl up/down are covered by a live smoke run, not unit tests. Added pause, resume and next beyond the plan's list. |
 | 2026-12-13 | P1.12 | TUI foundation: generated tokens (dark, light, contrast), theme with ASCII and NO_COLOR, layout breakpoints, Header/TabBar/KeyBar/Meter/PipelineBar/Panel/Row/Owlly, throttled store, snapshot tests | Render screens in tests with renderScreen(element, {columns, rows}) from packages/tui/src/testing.tsx (colour off). Edit design/tokens.json then run pnpm --filter @nestwork/tui gen:tokens. The view model (model/types.ts) matches design/sample-state.json; build the live one from the daemon overview RPC. Manual comparison against the PNGs is pending until owl dash --demo exists (P1.13). |
 | 2026-12-13 | P1.13 | Overview screen at 120, 200 and 80 columns (plus under 80), app shell with pages and keys, live adapter and source, owl dash [--demo --ascii --no-mascot --theme] | Visual comparison with design/png/01-main.png and 05-compact.png is for the developer at the end: run owl dash --demo in a 120x36 and an 80x26 terminal. Overview layout rules live in screens/plan.ts (tasks shrink first, then log lines, then queue; needs-you never hides). Live data: buildViewModel in model/live.ts; daemon overview now also returns tokensToday, repo and per-task pipelineSteps/lastRun. Pages 2 to 6 are placeholders until P1.16. |
+| 2026-12-13 | P1.14 | Agent detail (output, diff, journal stub, usage), approval modal for every kind, command palette with fuzzy match, help and new-task overlays; diff.get RPC; checkpoints undo from the palette | Compare with design/png/02-detail.png, 03-approval.png, 04-palette.png using owl dash --demo (press enter, a, : ). Modals replace the screen rather than overlay it (Ink has no overlay). Live detail data comes from LiveSource.watchAgent: diff.get plus log.query. Merge queue key m and comment key c show a note until later phases. |
 
 ## Decisions made during the build
 

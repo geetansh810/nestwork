@@ -43,15 +43,17 @@ export function Panel({
       {...(height !== undefined && { height })}
       {...(flexGrow !== undefined && { flexGrow })}
     >
-      <Box justifyContent="space-between">
-        <Box>
-          <T role={focused ? "textStrong" : "muted"} bold>
-            {title.toUpperCase()}
-          </T>
-          {count !== undefined ? <T role="text">{` ${count}`}</T> : null}
+      {title ? (
+        <Box justifyContent="space-between">
+          <Box>
+            <T role={focused ? "textStrong" : "muted"} bold>
+              {title.toUpperCase()}
+            </T>
+            {count !== undefined ? <T role="text">{` ${count}`}</T> : null}
+          </Box>
+          {right}
         </Box>
-        {right}
-      </Box>
+      ) : null}
       {children}
     </Box>
   );

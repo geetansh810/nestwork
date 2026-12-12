@@ -186,6 +186,19 @@ describe("checkpoints", () => {
   });
 });
 
+describe("diffAgainstBase", () => {
+  it("returns changes against the base and untracked files", async () => {
+    const info = await manager.createWorktree({ slug: "df", track: "feature" });
+    const wt = join(repo.dir, info.path);
+    writeFileSync(join(wt, "src/x.ts"), "export const x = 'changed';\n");
+    writeFileSync(join(wt, "fresh.txt"), "hello\n");
+    const { diff, untracked } = await manager.diffAgainstBase("df");
+    expect(diff).toContain("+export const x = 'changed';");
+    expect(diff).toContain("-export const x = 1;");
+    expect(untracked).toEqual([{ path: "fresh.txt", text: "hello\n" }]);
+  });
+});
+
 describe("drift", () => {
   it("reports the files a task touches that the base has since changed", async () => {
     await manager.createWorktree({ slug: "d", track: "feature" });

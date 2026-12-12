@@ -13,6 +13,9 @@ import { dirname, join } from "node:path";
 import { git, gitOk } from "./exec.js";
 
 export const WORKTREE_DIR = ".nestwork/wt";
+const MAX_UNTRACKED_FILES = 50;
+const MAX_UNTRACKED_BYTES = 200_000;
+
 export const CHECKPOINT_REF_ROOT = "refs/nestwork";
 
 /** Files that shape an agent's behaviour and may be uncommitted in the main folder. */
@@ -266,6 +269,25 @@ export class GitManager {
     }
     this.writeMeta({ ...info, baseRef: fetched.ref, baseSha: fetched.sha });
     return { moved: true, conflict: false, baseSha: fetched.sha, stale: fetched.stale };
+  }
+
+  /** The task's changes against its base as unified diff text, and the untracked files with their text. */
+  async diffAgainstBase(
+    slug: string,
+  ): Promise<{ diff: string; untracked: { path: string; text: string }[] }> {
+    const info = this.requireWorktree(slug);
+    const absolute = join(this.repoRoot, info.path);
+    const diff = await git(absolute, ["diff", "-U3", "--no-color", "--no-ext-diff", info.baseSha]);
+    const names = (await git(absolute, ["ls-files", "--others", "--exclude-standard"]))
+      .split("\n")
+      .filter(Boolean);
+    const untracked: { path: string; text: string }[] = [];
+    for (const path of names.slice(0, MAX_UNTRACKED_FILES)) {
+      const file = join(absolute, path);
+      if (statSync(file).size > MAX_UNTRACKED_BYTES) continue;
+      untracked.push({ path, text: readFileSync(file, "utf8") });
+    }
+    return { diff, untracked };
   }
 
   /** Files the task has changed or added so far, relative to its base. */

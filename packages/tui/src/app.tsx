@@ -1,36 +1,26 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { Box, useApp, useInput, useWindowSize } from "ink";
-import { useEffect, useMemo, useReducer } from "react";
+import { useCallback, useEffect, useMemo, useReducer } from "react";
+import { KeyBar } from "./components/Chrome.js";
 import { T } from "./components/primitives.js";
-import { LayoutProvider, makeLayout } from "./layout.js";
-import type { Actions } from "./model/actions.js";
-import { noActions } from "./model/actions.js";
-import { DashboardStore, useDashboard } from "./model/store.js";
+import { LayoutProvider, makeLayout, useLayout } from "./layout.js";
+import { noActions, type Actions } from "./model/actions.js";
+import { useDashboard, type DashboardStore } from "./model/store.js";
+import type { ViewModel } from "./model/types.js";
+import { ApprovalModal } from "./screens/ApprovalModal.js";
+import { DETAIL_KEYS, Detail } from "./screens/Detail.js";
+import { DETAIL_HELP, Help, NewTask, OVERVIEW_HELP } from "./screens/Overlays.js";
 import { Overview } from "./screens/Overview.js";
-import { Shell } from "./screens/Shell.js";
+import { Palette, buildPaletteItems, matchItems, type Command } from "./screens/Palette.js";
+import { Shell, faceFor } from "./screens/Shell.js";
 import { ThemeProvider, makeTheme, type ThemeOptions } from "./theme/theme.js";
+import { initialUi, uiReducer, type Modal } from "./ui-state.js";
 
-export interface UiState {
-  page: number;
-  selected: number;
-}
+export { initialUi, uiReducer, MAX_PAGE, type UiAction, type UiState } from "./ui-state.js";
 
-type UiAction = { type: "page"; page: number } | { type: "move"; delta: number; count: number };
-
-export const MAX_PAGE = 6;
-
-export function uiReducer(state: UiState, action: UiAction): UiState {
-  switch (action.type) {
-    case "page":
-      return action.page >= 1 && action.page <= MAX_PAGE ? { ...state, page: action.page } : state;
-    case "move": {
-      if (action.count === 0) return { ...state, selected: 0 };
-      return {
-        ...state,
-        selected: Math.max(0, Math.min(action.count - 1, state.selected + action.delta)),
-      };
-    }
-  }
-}
+const TOAST_MS = 3000;
+const PAGE_NAMES = ["", "overview", "work log", "modules", "journal", "cost", "settings"];
 
 export interface AppProps {
   store: DashboardStore;
@@ -50,64 +40,325 @@ function Placeholder({ title }: { title: string }) {
   );
 }
 
-function Screen({
-  page,
-  selected,
-  store,
-}: {
-  page: number;
-  selected: number;
-  store: DashboardStore;
-}) {
-  const vm = useDashboard(store);
-  return (
-    <Shell vm={vm} page={page}>
-      {vm.daemon === "off" ? (
-        <Box marginTop={1} flexDirection="column">
-          <T role="needsYou">Daemon is off. Run `owl up`.</T>
-          <T role="muted">The dashboard connects on its own when it starts.</T>
-        </Box>
-      ) : page === 1 ? (
-        <Overview vm={vm} selected={selected} />
-      ) : (
-        <Placeholder
-          title={
-            ["", "overview", "work log", "modules", "journal", "cost", "settings"][page] ?? "page"
-          }
-        />
-      )}
-    </Shell>
-  );
+function PageBody({ page, vm, selected }: { page: number; vm: ViewModel; selected: number }) {
+  if (vm.daemon === "off") {
+    return (
+      <Box marginTop={1} flexDirection="column">
+        <T role="needsYou">Daemon is off. Run `owl up`.</T>
+        <T role="muted">The dashboard connects on its own when it starts.</T>
+      </Box>
+    );
+  }
+  if (page === 1) return <Overview vm={vm} selected={selected} />;
+  return <Placeholder title={PAGE_NAMES[page] ?? "page"} />;
 }
 
-/** The dashboard: pages, selection and keys. Screens only draw; this holds what the person is looking at. */
-export function App({ store, theme, size, initialPage = 1 }: AppProps) {
-  const { exit } = useApp();
+function readFile(path: string | undefined): string | undefined {
+  if (!path || !existsSync(path)) return undefined;
+  try {
+    return readFileSync(path, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+/** The dashboard: pages, modals and keys. Screens only draw; this holds what the person is looking at and runs what they ask. */
+export function App({ store, actions = noActions, theme, size, initialPage = 1 }: AppProps) {
+  const { exit, suspendTerminal } = useApp();
   const window = useWindowSize();
   const columns = size?.columns ?? window.columns;
   const rows = size?.rows ?? window.rows;
-  const [ui, dispatch] = useReducer(uiReducer, { page: initialPage, selected: 0 });
+  const [ui, dispatch] = useReducer(uiReducer, initialPage, initialUi);
   const vm = useDashboard(store);
   const themeValue = useMemo(() => makeTheme(theme), [theme]);
 
+  const say = useCallback((text: string) => {
+    dispatch({ type: "toast", text });
+    setTimeout(() => dispatch({ type: "toast", text: null }), TOAST_MS).unref();
+  }, []);
+
+  // Tell the live source which agent's diff and output to fetch.
+  const watched = ui.detail?.agent ?? null;
+  useEffect(() => {
+    actions.watchAgent(watched);
+  }, [actions, watched]);
+
+  const attempt = useCallback(
+    (work: Promise<void>, done?: string) => {
+      work.then(
+        () => done && say(done),
+        (error: unknown) => say(error instanceof Error ? error.message : String(error)),
+      );
+    },
+    [say],
+  );
+
+  const taskOfAgent = (name: string) => vm.agents.find((a) => a.name === name)?.task;
+
+  /** The modal for what is left to review once `done` is dealt with, or none. The view may not have caught up yet, so it is matched by task. */
+  const nextApproval = useCallback(
+    (done: number): Modal | null => {
+      const index = vm.approvals.findIndex((a) => a.task !== done);
+      return index < 0
+        ? null
+        : { kind: "approval", index, typing: false, feedback: "", full: false };
+    },
+    [vm.approvals],
+  );
+
+  const run = useCallback(
+    (command: Command) => {
+      switch (command.type) {
+        case "approve": {
+          attempt(actions.approve(command.task), "Approved.");
+          dispatch({ type: "modal", modal: nextApproval(command.task) });
+          break;
+        }
+        case "rejectOpen": {
+          const index = Math.max(
+            0,
+            vm.approvals.findIndex((a) => a.task === command.task),
+          );
+          dispatch({
+            type: "modal",
+            modal: { kind: "approval", index, typing: true, feedback: "", full: false },
+          });
+          break;
+        }
+        case "pause":
+          attempt(actions.pause(command.task), "Paused.");
+          break;
+        case "resume":
+          attempt(actions.resume(command.task), "Resumed.");
+          break;
+        case "undo":
+          attempt(actions.undo(command.task), "Undone one checkpoint.");
+          break;
+        case "open":
+          dispatch({ type: "openDetail", agent: command.agent });
+          break;
+        case "mode":
+          attempt(actions.setMode(command.mode), `Mode is ${command.mode}.`);
+          break;
+        case "page":
+          dispatch({ type: "page", page: command.page });
+          break;
+        case "newTask":
+          dispatch({ type: "modal", modal: { kind: "newTask", text: "" } });
+          break;
+        case "help":
+          dispatch({ type: "modal", modal: { kind: "help" } });
+          break;
+        case "quit":
+          exit();
+          break;
+      }
+    },
+    [actions, attempt, exit, nextApproval, vm.approvals],
+  );
+
+  const editFile = useCallback(
+    (path: string | undefined) => {
+      if (!path) return;
+      const editor = process.env["VISUAL"] || process.env["EDITOR"] || "vi";
+      void suspendTerminal(() => {
+        try {
+          execFileSync(editor, [path], { stdio: "inherit" });
+        } catch {
+          // The editor exiting non-zero is not the dashboard's problem.
+        }
+      });
+    },
+    [suspendTerminal],
+  );
+
   useInput((input, key) => {
-    if (input === "q") exit();
-    else if (/^[1-6]$/.test(input)) dispatch({ type: "page", page: Number(input) });
+    const modal = ui.modal;
+
+    if (modal?.kind === "approval") {
+      const approval = vm.approvals[modal.index];
+      if (key.escape) {
+        if (modal.typing) dispatch({ type: "approvalTyping", typing: false });
+        else dispatch({ type: "modal", modal: null });
+        return;
+      }
+      if (modal.typing) return;
+      if (!approval) return dispatch({ type: "modal", modal: null });
+      if (input === "a") run({ type: "approve", task: approval.task });
+      else if (input === "r") dispatch({ type: "approvalTyping", typing: true });
+      else if (input === "e") editFile(approval.file);
+      else if (input === "v") dispatch({ type: "approvalFull", full: !modal.full });
+      else if (key.tab)
+        dispatch({
+          type: "approvalIndex",
+          index: (modal.index + (key.shift ? -1 : 1) + vm.approvals.length) % vm.approvals.length,
+        });
+      return;
+    }
+
+    if (modal?.kind === "palette") {
+      const items = buildPaletteItems(vm, ui.recent);
+      const matches = matchItems(items, modal.query);
+      if (key.escape) dispatch({ type: "modal", modal: null });
+      else if (key.upArrow) dispatch({ type: "paletteMove", delta: -1, count: matches.length });
+      else if (key.downArrow) dispatch({ type: "paletteMove", delta: 1, count: matches.length });
+      else if (key.tab) {
+        const choice = matches[modal.selected]?.item;
+        if (choice) dispatch({ type: "paletteQuery", query: choice.label });
+      }
+      return;
+    }
+
+    if (modal?.kind === "newTask") {
+      if (key.escape) dispatch({ type: "modal", modal: null });
+      return;
+    }
+
+    if (modal?.kind === "help") {
+      dispatch({ type: "modal", modal: null });
+      return;
+    }
+
+    if (input === ":")
+      return void dispatch({ type: "modal", modal: { kind: "palette", query: "", selected: 0 } });
+    if (input === "?") return void dispatch({ type: "modal", modal: { kind: "help" } });
+    if (input === "q") return exit();
+
+    if (ui.detail) {
+      const files = vm.detail?.files.length ?? 0;
+      const agents = vm.agents;
+      if (key.escape) dispatch({ type: "closeDetail" });
+      else if (/^[1-4]$/.test(input)) dispatch({ type: "detailTab", tab: Number(input) });
+      else if (input === "j" || key.downArrow) dispatch({ type: "detailScroll", delta: 1 });
+      else if (input === "k" || key.upArrow) dispatch({ type: "detailScroll", delta: -1 });
+      else if (input === "]") dispatch({ type: "detailFile", delta: 1, count: files });
+      else if (input === "[") dispatch({ type: "detailFile", delta: -1, count: files });
+      else if (key.tab && agents.length) {
+        const at = agents.findIndex((a) => a.name === ui.detail?.agent);
+        const next = agents[(at + (key.shift ? -1 : 1) + agents.length) % agents.length];
+        if (next) dispatch({ type: "detailAgent", agent: next.name });
+      } else if (input === "o") {
+        const worktree = vm.agents.find((a) => a.name === ui.detail?.agent)?.worktree;
+        const file = vm.detail?.files[ui.detail.file]?.path;
+        if (vm.repo.root && worktree && file) editFile(`${vm.repo.root}/${worktree}/${file}`);
+        else say("No file to open yet.");
+      } else if (input === "p") {
+        const task = taskOfAgent(ui.detail.agent);
+        const state = vm.tasks.find((t) => t.id === task)?.state;
+        if (task !== undefined) run({ type: state === "paused" ? "resume" : "pause", task });
+      } else if (input === "c") say("Comments to an agent arrive in a later step.");
+      return;
+    }
+
+    if (/^[1-6]$/.test(input)) dispatch({ type: "page", page: Number(input) });
     else if (key.upArrow || input === "k")
       dispatch({ type: "move", delta: -1, count: vm.agents.length });
     else if (key.downArrow || input === "j")
       dispatch({ type: "move", delta: 1, count: vm.agents.length });
+    else if (key.return || input === "d") {
+      const agent = vm.agents[ui.selected];
+      if (agent) dispatch({ type: "openDetail", agent: agent.name, tab: input === "d" ? 2 : 1 });
+    } else if (input === "a") {
+      if (vm.approvals.length) {
+        const selectedTask = vm.agents[ui.selected]?.task;
+        const index = Math.max(
+          0,
+          vm.approvals.findIndex((a) => a.task === selectedTask),
+        );
+        dispatch({
+          type: "modal",
+          modal: { kind: "approval", index, typing: false, feedback: "", full: false },
+        });
+      } else say("Nothing is waiting on you.");
+    } else if (input === "l") dispatch({ type: "page", page: 2 });
+    else if (input === "n") run({ type: "newTask" });
+    else if (input === "m") say("The merge queue arrives in phase 3.");
+    else if (input === "p") {
+      const agent = vm.agents[ui.selected];
+      const task = agent && vm.tasks.find((t) => t.id === agent.task);
+      if (task) run({ type: task.state === "paused" ? "resume" : "pause", task: task.id });
+    }
   });
 
-  useEffect(() => () => undefined, []);
+  const modal = ui.modal;
+  const approval = modal?.kind === "approval" ? vm.approvals[modal.index] : undefined;
+  const palette = modal?.kind === "palette" ? modal : undefined;
 
   return (
     <ThemeProvider theme={themeValue}>
       <LayoutProvider layout={makeLayout(columns, rows)}>
-        <Screen page={ui.page} selected={ui.selected} store={store} />
+        {modal?.kind === "approval" && approval ? (
+          <ApprovalModal
+            approval={approval}
+            total={vm.approvals.length}
+            feedback={modal.feedback}
+            typing={modal.typing}
+            fullText={modal.full ? readFile(approval.file) : undefined}
+            onFeedback={(feedback) => dispatch({ type: "approvalFeedback", feedback })}
+            onSubmitFeedback={(feedback) => {
+              if (!feedback.trim()) return say("Say what should change, then press enter.");
+              attempt(actions.reject(approval.task, feedback), "Rejected with your note.");
+              dispatch({ type: "modal", modal: nextApproval(approval.task) });
+            }}
+          />
+        ) : palette ? (
+          <Palette
+            items={buildPaletteItems(vm, ui.recent)}
+            query={palette.query}
+            selected={palette.selected}
+            onQuery={(query) => dispatch({ type: "paletteQuery", query })}
+            onSubmit={() => {
+              const choice = matchItems(buildPaletteItems(vm, ui.recent), palette.query)[
+                palette.selected
+              ]?.item;
+              dispatch({ type: "modal", modal: null });
+              if (choice) {
+                dispatch({ type: "recent", id: choice.id });
+                run(choice.command);
+              }
+            }}
+          />
+        ) : modal?.kind === "help" ? (
+          <Help
+            screen={ui.detail ? "agent" : (PAGE_NAMES[ui.page] ?? "dashboard")}
+            keys={ui.detail ? DETAIL_HELP : OVERVIEW_HELP}
+          />
+        ) : modal?.kind === "newTask" ? (
+          <NewTask
+            text={modal.text}
+            onChange={(text) => dispatch({ type: "newTaskText", text })}
+            onSubmit={(text) => {
+              if (!text.trim()) return;
+              attempt(actions.enqueue(text.trim()), "Queued.");
+              dispatch({ type: "modal", modal: null });
+            }}
+          />
+        ) : ui.detail ? (
+          <DetailScreen vm={vm} detail={ui.detail} toast={ui.toast} />
+        ) : (
+          <Shell vm={vm} page={ui.page} {...(ui.toast && { note: ui.toast })}>
+            <PageBody page={ui.page} vm={vm} selected={ui.selected} />
+          </Shell>
+        )}
       </LayoutProvider>
     </ThemeProvider>
   );
 }
 
-export { noActions };
+function DetailScreen({
+  vm,
+  detail,
+  toast,
+}: {
+  vm: ViewModel;
+  detail: NonNullable<ReturnType<typeof initialUi>["detail"]>;
+  toast: string | null;
+}) {
+  const { height, width } = useLayout();
+  return (
+    <Box flexDirection="column" width={width} height={height}>
+      <Detail vm={vm} state={detail} />
+      <KeyBar keys={DETAIL_KEYS} face={faceFor(vm)} {...(toast && { note: toast })} />
+    </Box>
+  );
+}

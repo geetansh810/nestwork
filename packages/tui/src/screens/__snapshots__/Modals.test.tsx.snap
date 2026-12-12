@@ -1,0 +1,178 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`agent detail (screen 2) > 80 x 24 hides the agent list and shows the context on one line 1`] = `
+"nestwork › agents › fe-dev-1 ● running  frontend · sonnet · attempt 1 · 42k tok…
+wt/dark-mode · :3001 · nw_fe1 · repo
+task 412 dark-mode · feature · ███████▓░░░░░░░░░ step 7 build
+╭──────────────────────────────────────────────────────────────────────────────╮
+│ 1 output   2 diff   3 journal   4 usage                   +212 -14 · 6 files │
+│ ──────────────────────────────────────────────────────────────────────────── │
+│ src/settings/ThemeToggle.tsx  +48 -6                             file 1 of 6 │
+│ ──────────────────────────────────────────────────────────────────────────── │
+│   12   import { useTheme } from '../theme';                                  │
+│   13 − const [dark, setDark] = useState(false);                              │
+│   13 + const { theme, setTheme } = useTheme();                               │
+│   14 + const modes = ['light', 'dark', 'system'] as const;                   │
+│   15                                                                         │
+│   16   return (                                                              │
+│   16 −   <Switch checked={dark} onChange={setDark} />                        │
+│   17 +   <Segmented value={theme} onChange={setTheme}>                       │
+│ FILES                                 CHECKS                                 │
+│ › ThemeToggle.tsx +48 -6              ✓ vitest --changed 18 passed           │
+│   theme/index.ts +31                  ✓ tsc --noEmit                         │
+│   tokens.css +96 -8                   ○ new tests step 10, after review      │
+│ + 3 more                                                                     │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  1-4  tabs  j k  scroll  ] [  next / prev file  esc  back                (o,o)"
+`;
+
+exports[`agent detail (screen 2) > 120 x 36, diff tab 1`] = `
+"nestwork › agents › fe-dev-1 ● running           frontend · sonnet (routed: feature work) · attempt 1 · 42k tokens · 12m
+dir ~/code/shop-web/.nestwork/wt/dark-mode  ⎇ feat/dark-mode · repo on ⎇ main
+task 412 dark-mode · feature · ███████▓░░░░░░░░░ step 7 build · next: 8 code review by arch-1 · mode gated
+╭──────────────────────╮ ╭─────────────────────────────────────────────────────────────────────────────────────────────╮
+│ AGENTS               │ │ 1 output   2 diff   3 journal   4 usage                                  +212 -14 · 6 files │
+│ ▎● fe-dev-1          │ │ ─────────────────────────────────────────────────────────────────────────────────────────── │
+│  ● be-dev-1          │ │ src/settings/ThemeToggle.tsx  +48 -6                                            file 1 of 6 │
+│  ● qa-1              │ │ ─────────────────────────────────────────────────────────────────────────────────────────── │
+│  ◐ arch-1            │ │   12   import { useTheme } from '../theme';                                                 │
+│  ● fe-dev-2          │ │   13 − const [dark, setDark] = useState(false);                                             │
+│  ‖ be-dev-2          │ │   13 + const { theme, setTheme } = useTheme();                                              │
+│  ◐ git-1             │ │   14 + const modes = ['light', 'dark', 'system'] as const;                                  │
+│                      │ │   15                                                                                        │
+│ CONTEXT              │ │   16   return (                                                                             │
+│ worktree · branch    │ │   16 −   <Switch checked={dark} onChange={setDark} />                                       │
+│ wt/dark-mode         │ │   17 +   <Segmented value={theme} onChange={setTheme}>                                      │
+│ feat/dark-mode       │ │   18 +     {modes.map(m => <Segmented.Item key={m} value={m} />)}                           │
+│ port · db            │ │   19 +   </Segmented>                                                                       │
+│ 3001 · nw_fe1        │ │   20   );                                                                                   │
+│ agent from           │ │                                                                                             │
+│ repo .claude/agents  │ │                                                                                             │
+│ journal in           │ │                                                                                             │
+│ 2 findings           │ │                                                                                             │
+│                      │ │                                                                                             │
+│                      │ │                                                                                             │
+│                      │ │                                                                                             │
+│                      │ │                                                                                             │
+│                      │ │                                                                                             │
+│                      │ │ FILES                                        CHECKS                                         │
+│                      │ │ › ThemeToggle.tsx +48 -6                     ✓ vitest --changed 18 passed                   │
+│                      │ │   theme/index.ts +31                         ✓ tsc --noEmit                                 │
+│                      │ │   tokens.css +96 -8                          ○ new tests step 10, after review              │
+│                      │ │ + 3 more                                                                                    │
+│                      │ │                                                                                             │
+╰──────────────────────╯ ╰─────────────────────────────────────────────────────────────────────────────────────────────╯
+  1-4  tabs  j k  scroll  ] [  next / prev file  o  open in $EDITOR  c  comment to agent  p  pause  esc  back     (o,o)"
+`;
+
+exports[`approval modal (screen 3) > plan at 120 x 36 1`] = `
+"
+
+
+
+
+                 ╭────────────────────────────────────────────────────────────────────────────────────╮
+                 │  ◐ Approve plan · step 5 · arch-1 · 415 search-v2                  1 of 2 waiting  │
+                 │                                                                                    │
+                 │  feature track · gated · opus · 27k tokens · 4m · 9 files in 3 modules             │
+                 │  ────────────────────                                                              │
+                 │  Plan                                                                              │
+                 │  1 Add a search index table and migration (backend)                                │
+                 │  2 New /search endpoint with paging and filters (backend)                          │
+                 │  3 Search page with results list and empty state (frontend)                        │
+                 │  4 Contract tests for /search (qa)                                                 │
+                 │  5 Feature flag, off by default (backend)                                          │
+                 │  ────────────────────                                                              │
+                 │  On approval, Owlly will                                                           │
+                 │  › step 6: start from the latest origin/dev (fetched just now · 3 new commits)     │
+                 │  › step 7: be-dev ×2 + fe-dev ×1 on sonnet (backend ones in turn: same files)      │
+                 │  › steps 10–12: qa-1 writes the contract tests (sonnet) and runs them (haiku)      │
+                 │  › pass 2 verified journal findings (auth filter, paging helper)                   │
+                 │  › stop for you again at step 9 (manual check)                                     │
+                 │  ────────────────────                                                              │
+                 │  feedback for the agent (used if you reject)                                       │
+                 │  ╭──────────────────────────────────────────────────────────────────────────────╮  │
+                 │  │ use cursor paging, not offsets                                               │  │
+                 │  ╰──────────────────────────────────────────────────────────────────────────────╯  │
+                 │                                                                                    │
+                 │   a  approve  r  reject with feedback  tab  next  esc  later                       │
+                 ╰────────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+"
+`;
+
+exports[`command palette (screen 4) > groups actions, recent and go to when the query is empty 1`] = `
+"
+
+
+
+
+
+                        ╭──────────────────────────────────────────────────────────────────────╮
+                        │  ╭────────────────────────────────────────────────────────────────╮  │
+                        │  │ type a command                                                 │  │
+                        │  ╰────────────────────────────────────────────────────────────────╯  │
+                        │                                                                      │
+                        │  actions                                                             │
+                        │  ▎approve plan search-v2                            step 5 · 1 of 2  │
+                        │   reject plan search-v2                               with feedback  │
+                        │   approve push settings-tabs                       step 16 · 2 of 2  │
+                        │   reject push settings-tabs                           with feedback  │
+                        │   undo settings-tabs                            back one checkpoint  │
+                        │                                                                      │
+                        │  recent                                                              │
+                        │   mode night                                                         │
+                        │                                                                      │
+                        │  go to                                                               │
+                        │   overview                                                        1  │
+                        │   work log                                                      213  │
+                        │   modules                                                         3  │
+                        │   journal                                                         4  │
+                        │   cost                                                            5  │
+                        │   settings                                                        6  │
+                        │                                                                      │
+                        │   ↑↓  select  enter  run  tab  fill  esc  close                      │
+                        ╰──────────────────────────────────────────────────────────────────────╯
+
+
+
+
+"
+`;
+
+exports[`overlays > help lists the keys of the current screen 1`] = `
+"
+
+
+
+
+
+
+ ╭────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │  Keys · dashboard                                                                              │
+ │                                                                                                │
+ │   ↑↓       move between agents (j k work too)                                                  │
+ │   enter    open the selected agent                                                             │
+ │   a        review what is waiting for you                                                      │
+ │   d        open the diff                                                                       │
+ │   l        full work log                                                                       │
+ │   p        pause or resume the selected task                                                   │
+ │   n        new task                                                                            │
+ │   :        command palette                                                                     │
+ │   1-6      pages                                                                               │
+ │   q        quit                                                                                │
+ │                                                                                                │
+ │  Press esc to close.                                                                           │
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+"
+`;

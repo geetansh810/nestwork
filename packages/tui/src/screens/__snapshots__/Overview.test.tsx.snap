@@ -105,7 +105,7 @@ cpu             61% / cap 75  ram           9.8G / cap 12G  claude usage 58% · 
 │ + 5 more                                                             │
 │ ──────────────────────────────────────────────────────────────────── │
 │ WORK LOG · latest                                        2  full log │
-│ 21:42 fe-dev-1  ✓ vitest --changed · 18 passed                       │
+│ 21:42 fe-dev-1    ✓ vitest --changed · 18 passed                     │
 ╰──────────────────────────────────────────────────────────────────────╯
   ↑↓  move  enter  open  a  approve  d  diff  l  logs  p  pause  n  new task  :  commands  ?  help  q  quit       (O,O)"
 `;
@@ -141,10 +141,10 @@ cpu             61% / cap 75  ram           9.8G / cap 12G  claude usage 58% · 
 │                                                                      │ ╰─────────────────────────────────────────────╯
 │ ──────────────────────────────────────────────────────────────────── │ ╭─────────────────────────────────────────────╮
 │ WORK LOG · latest                                        2  full log │ │ MERGE QUEUE 3                               │
-│ 21:42 fe-dev-1  ✓ vitest --changed · 18 passed                       │ │ 1 feat/settings-tabs ✓ checks · push waits  │
-│ 21:41 git-1     ◐ push feat/settings-tabs waits for you              │ │ 2 fix/flaky-checkout QA running             │
-│ 21:41 reviewer  ✓ risk low · 6 files · no auth paths                 │ │ 3 feat/rate-limit rebase after 1            │
-│ 21:40 owlly     export CSV → opus · 2 fails on sonnet                │ ╰─────────────────────────────────────────────╯
+│ 21:42 fe-dev-1    ✓ vitest --changed · 18 passed                     │ │ 1 feat/settings-tabs ✓ checks · push waits  │
+│ 21:41 git-1       ◐ push feat/settings-tabs waits for you            │ │ 2 fix/flaky-checkout QA running             │
+│ 21:41 reviewer    ✓ risk low · 6 files · no auth paths               │ │ 3 feat/rate-limit rebase after 1            │
+│ 21:40 owlly       export CSV → opus · 2 fails on sonnet              │ ╰─────────────────────────────────────────────╯
 ╰──────────────────────────────────────────────────────────────────────╯
   ↑↓  move  enter  open  a  approve  d  diff  l  logs  p  pause  n  new task  :  commands  ?  help  q  quit       (O,O)"
 `;
@@ -168,20 +168,20 @@ cpu                                 61% / cap 75  ram                           
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭──────────────────────────────────────────────────────────────────────────────╮ ╭──────────────────────────────────────────────────────╮ ╭────────────────────────────────────────────────────────────╮
 │ AGENTS 7                                                                     │ │ WORK LOG latest                                      │ │ NEEDS YOU 2                                                │
-│    agent       role      model   task                          tokens  time  │ │ 21:42 fe-dev-1  ✓ vitest --changed · 18 passed       │ │ ◐ arch-1 · approve plan search-v2 · step 5               a │
-│ ▎● fe-dev-1    frontend  sonnet  dark mode toggle                 42k   12m  │ │ 21:41 git-1     ◐push feat/settings-tabs waits for … │ │ ◐ git-1 · approve push settings-tabs · step 16           a │
-│  ● be-dev-1    backend   sonnet  rate limit /login                31k    9m  │ │ 21:41 reviewer  ✓ risk low · 6 files · no auth paths │ ╰────────────────────────────────────────────────────────────╯
-│  ● qa-1        qa        haiku   flaky checkout test              18k    6m  │ │ 21:40 owlly     export CSV → opus · 2 fails on sonn… │ ╭────────────────────────────────────────────────────────────╮
-│  ◐ arch-1      architect opus    plan ready · needs you           27k    4m  │ │ 21:39 qa-1      ✗ checkout.spec 3/20 failed          │ │ QUEUE 8                                                    │
-│  ● fe-dev-2    frontend  sonnet  empty states                     12k    3m  │ │ 21:39 qa-1      subtask T-419 → fe-dev-2 · sonnet    │ │ ○ onboarding copy · waits for cpu                          │
-│  ‖ be-dev-2    backend   sonnet  paused · usage pacing             9k     —  │ │ 21:38 owlly     fetched origin/dev · 3 new · no ove… │ │ ○ audit log API · waits for usage                          │
-│  ◐ git-1       git       haiku   push ready · needs you            3k    1m  │ │ 21:37 be-dev-2  ‖ paused · usage at 58%, pacing      │ │ ○ contract tests · waits for ram                           │
-│                                                                              │ │ 21:35 fe-dev-1  ✓ tsc --noEmit                       │ │ + 5 more                                                   │
-│                                                                              │ │ 21:33 be-dev-1  ✓ mvn -q verify · 64 passed          │ ╰────────────────────────────────────────────────────────────╯
-│                                                                              │ │ 21:31 owlly     contract test run → haiku · routine  │ ╭────────────────────────────────────────────────────────────╮
-│                                                                              │ │ 21:30 arch-1    ◐ plan search-v2 waits for you       │ │ MERGE QUEUE 3                                              │
-│                                                                              │ │ 21:28 reviewer  ✗ secret in .env.example · blocked   │ │ 1 feat/settings-tabs ✓ checks · push waits                 │
-│                                                                              │ │ 21:26 fe-dev-2  ✓ vitest EmptyState · 9 passed       │ │ 2 fix/flaky-checkout QA running                            │
+│    agent       role      model   task                          tokens  time  │ │ 21:42 fe-dev-1    ✓ vitest --changed · 18 passed     │ │ ◐ arch-1 · approve plan search-v2 · step 5               a │
+│ ▎● fe-dev-1    frontend  sonnet  dark mode toggle                 42k   12m  │ │ 21:41 git-1       ◐push feat/settings-tabs waits fo… │ │ ◐ git-1 · approve push settings-tabs · step 16           a │
+│  ● be-dev-1    backend   sonnet  rate limit /login                31k    9m  │ │ 21:41 reviewer    ✓risk low · 6 files · no auth pat… │ ╰────────────────────────────────────────────────────────────╯
+│  ● qa-1        qa        haiku   flaky checkout test              18k    6m  │ │ 21:40 owlly       export CSV → opus · 2 fails on so… │ ╭────────────────────────────────────────────────────────────╮
+│  ◐ arch-1      architect opus    plan ready · needs you           27k    4m  │ │ 21:39 qa-1        ✗ checkout.spec 3/20 failed        │ │ QUEUE 8                                                    │
+│  ● fe-dev-2    frontend  sonnet  empty states                     12k    3m  │ │ 21:39 qa-1        subtask T-419 → fe-dev-2 · sonnet  │ │ ○ onboarding copy · waits for cpu                          │
+│  ‖ be-dev-2    backend   sonnet  paused · usage pacing             9k     —  │ │ 21:38 owlly       fetched origin/dev · 3 new · no o… │ │ ○ audit log API · waits for usage                          │
+│  ◐ git-1       git       haiku   push ready · needs you            3k    1m  │ │ 21:37 be-dev-2    ‖ paused · usage at 58%, pacing    │ │ ○ contract tests · waits for ram                           │
+│                                                                              │ │ 21:35 fe-dev-1    ✓ tsc --noEmit                     │ │ + 5 more                                                   │
+│                                                                              │ │ 21:33 be-dev-1    ✓ mvn -q verify · 64 passed        │ ╰────────────────────────────────────────────────────────────╯
+│                                                                              │ │ 21:31 owlly       contract test run → haiku · routi… │ ╭────────────────────────────────────────────────────────────╮
+│                                                                              │ │ 21:30 arch-1      ◐ plan search-v2 waits for you     │ │ MERGE QUEUE 3                                              │
+│                                                                              │ │ 21:28 reviewer    ✗ secret in .env.example · blocked │ │ 1 feat/settings-tabs ✓ checks · push waits                 │
+│                                                                              │ │ 21:26 fe-dev-2    ✓ vitest EmptyState · 9 passed     │ │ 2 fix/flaky-checkout QA running                            │
 │                                                                              │ │                                                      │ │ 3 feat/rate-limit rebase after 1                           │
 │                                                                              │ │                                                      │ ╰────────────────────────────────────────────────────────────╯
 ╰──────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────────────────────────╯

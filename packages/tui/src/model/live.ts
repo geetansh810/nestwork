@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import type { EventType, NestworkEvent } from "@nestwork/core";
-import type { AgentVm, ApprovalVm, ViewModel, VmState, WorkLogVm } from "./types.js";
+import type { AgentVm, ApprovalVm, DetailVm, ViewModel, VmState, WorkLogVm } from "./types.js";
 
 const ALL_STEPS = 17;
 const MINUTE_MS = 60_000;
@@ -22,7 +22,13 @@ export interface OverviewTask {
   worktree: string;
   dependsOn: number[];
   night: boolean;
-  pipelineSteps: { n: number; name: string; role: string | null; model: string | null }[];
+  pipelineSteps: {
+    n: number;
+    name: string;
+    role: string | null;
+    model: string | null;
+    writes?: string | null;
+  }[];
   lastRun: {
     agent: string;
     role: string;
@@ -72,6 +78,8 @@ export interface BuildInput {
   doneToday: number;
   now?: number;
   home?: string;
+  /** What the agent screen shows, if one is open. */
+  detail?: DetailVm | null;
 }
 
 const STATE: Record<OverviewTask["state"], VmState> = {
@@ -192,6 +200,12 @@ export function toWorkLogRow(
   }
 }
 
+/** The step after the current one, and who runs it. */
+function nextStep(task: OverviewTask): { next: string } | Record<string, never> {
+  const next = task.pipelineSteps.find((s) => s.n > task.currentStep);
+  return next ? { next: `${next.n} ${next.name}${next.role ? ` by ${next.role}` : ""}` } : {};
+}
+
 function waitsFor(task: OverviewTask, tasks: Map<number, OverviewTask>, o: Overview): string {
   if (task.dependsOn.some((id) => tasks.get(id)?.state !== "done"))
     return `task ${task.dependsOn.find((id) => tasks.get(id)?.state !== "done")}`;
@@ -208,10 +222,18 @@ function approvalVm(
   total: number,
   mode: string,
   now: number,
+  repoRoot: string,
 ): ApprovalVm {
   const approval = task.approval as NonNullable<OverviewTask["approval"]>;
   const last = task.lastRun;
   const later = task.pipelineSteps.filter((s) => s.n > approval.step);
+  // The text the person is approving: the step's own file, or the one before it for a push.
+  const index2 = task.pipelineSteps.findIndex((s) => s.n === approval.step);
+  const source =
+    task.pipelineSteps[index2]?.writes ?? task.pipelineSteps[index2 - 1]?.writes ?? null;
+  const file = source
+    ? `${repoRoot}/.nestwork/tasks/${String(task.id).padStart(3, "0")}-${task.slug}/${source}`
+    : undefined;
   const lines = approval.summary
     .split("\n")
     .map((l) => l.trim())
@@ -236,6 +258,7 @@ function approvalVm(
     plan: lines,
     onApproval: later.map((s) => `step ${s.n}: ${s.name}${s.model ? ` (${s.model})` : ""}`),
     feedbackDraft: "",
+    ...(file && { file }),
   };
 }
 
@@ -264,6 +287,7 @@ export function buildViewModel(input: BuildInput): ViewModel {
           : [],
         who: t.lastRun?.agent ?? "-",
         state: STATE[t.state],
+        ...nextStep(t),
         ...(t.state === "paused" && pacer && pacer.state !== "open"
           ? { note: "usage pacing" }
           : {}),
@@ -323,6 +347,7 @@ export function buildViewModel(input: BuildInput): ViewModel {
     daemon: "on",
     repo: {
       dir,
+      root: overview.repo.root,
       branch: overview.repo.branch,
       base: config.base,
       mode: overview.status.mode,
@@ -359,7 +384,9 @@ export function buildViewModel(input: BuildInput): ViewModel {
       label: `approve ${t.approval?.kind ?? "step"}`,
       detail: `${t.slug} · step ${t.approval?.step ?? t.currentStep}`,
     })),
-    approvals: waiting.map((t, i) => approvalVm(t, i, waiting.length, overview.status.mode, now)),
+    approvals: waiting.map((t, i) =>
+      approvalVm(t, i, waiting.length, overview.status.mode, now, overview.repo.root),
+    ),
     output: {},
     queue,
     queueMore: Math.max(0, queued.length - queue.length),
@@ -386,7 +413,7 @@ export function buildViewModel(input: BuildInput): ViewModel {
       lastRequest: "",
       owllyReply: "",
     },
-    detailDiff: null,
+    detail: input.detail ?? null,
   };
 }
 

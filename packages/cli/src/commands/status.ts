@@ -6,6 +6,7 @@ import { table } from "../format.js";
 interface TaskView extends Task {
   step: { n: number; name: string } | null;
   run: { agent: string; model: string } | null;
+  lastRun?: { agent: string; model: string } | null;
   approval: { kind: string; summary: string } | null;
 }
 
@@ -69,7 +70,7 @@ export function formatStatus(overview: Overview, maxAgents?: number): string {
           t.slug,
           STATE_LABEL[t.state] ?? t.state,
           t.step ? `${t.step.n} ${t.step.name}` : "-",
-          t.run ? `${t.run.agent} · ${t.run.model}` : "-",
+          t.run ? `${t.run.agent} · ${t.run.model}` : t.lastRun ? t.lastRun.agent : "-",
         ]),
       ),
     );

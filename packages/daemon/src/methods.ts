@@ -21,6 +21,7 @@ import { ERR, RpcFailure, appError } from "./rpc-protocol.js";
 import type { RpcMethods } from "./rpc-server.js";
 import { uniqueSlug } from "./slug.js";
 import { loadPipeline } from "./pipeline/load.js";
+import { summariseDiff } from "./diff.js";
 
 export const DEFAULT_LOG_LIMIT = 200;
 export const MAX_LOG_LIMIT = 1000;
@@ -103,7 +104,13 @@ function backlog(context: DaemonContext, afterSeq: number): NestworkEvent[] {
 
 export interface TaskView extends Task {
   /** Step numbers the task's pipeline has; the dashboard draws the rest as skipped. */
-  pipelineSteps: { n: number; name: string; role: string | null; model: string | null }[];
+  pipelineSteps: {
+    n: number;
+    name: string;
+    role: string | null;
+    model: string | null;
+    writes: string | null;
+  }[];
   lastRun: {
     agent: string;
     role: string;
@@ -143,6 +150,7 @@ export function taskViews(store: DaemonContext["store"], repoRoot?: string): Tas
             name: s.name,
             role: s.role ?? null,
             model: s.model ?? null,
+            writes: s.writes ?? null,
           })),
         );
       } catch {
@@ -432,6 +440,13 @@ export function buildMethods(
         tail: query.tail,
       });
       return { events: events.map((event) => ({ ...event, kind: logKind(event.type) })) };
+    },
+
+    "diff.get": async (params) => {
+      const task = resolveTask(context, parse(schemas.taskTarget, params).target);
+      if (!context.git.getWorktree(task.slug)) return { files: [], totalAdd: 0, totalDel: 0 };
+      const { diff, untracked } = await context.git.diffAgainstBase(task.slug);
+      return summariseDiff(diff, untracked);
     },
 
     "tasks.undo": async (params) => {

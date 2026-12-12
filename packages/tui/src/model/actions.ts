@@ -7,6 +7,9 @@ export interface Actions {
   enqueue(title: string): Promise<void>;
   setMode(mode: "step" | "gated" | "night"): Promise<void>;
   setConfig(path: string, value: unknown): Promise<void>;
+  undo(target: string | number): Promise<void>;
+  /** Tells the live source which agent the detail screen shows, or null when none. */
+  watchAgent(name: string | null): void;
 }
 
 const done = () => Promise.resolve();
@@ -19,4 +22,6 @@ export const noActions: Actions = {
   enqueue: done,
   setMode: done,
   setConfig: done,
+  undo: done,
+  watchAgent: () => undefined,
 };

@@ -14,6 +14,8 @@ export interface TaskVm {
   who: string;
   state: VmState;
   note?: string;
+  /** The step after this one and who runs it, e.g. `8 code review by arch-1`. */
+  next?: string;
 }
 
 export interface AgentVm {
@@ -73,19 +75,38 @@ export interface ApprovalVm {
   plan: string[];
   onApproval: string[];
   feedbackDraft: string;
+  /** The step's file on disk, for `e` (edit) and `v` (view full). */
+  file?: string;
 }
 
-export interface DiffVm {
-  agent: string;
-  file: string;
+export interface DiffLineVm {
+  /** ` ` context, `+` added, `-` removed, `@` hunk header. */
+  kind: " " | "+" | "-" | "@";
+  oldNo?: number;
+  newNo?: number;
+  text: string;
+}
+
+export interface DiffFileVm {
+  /** The short name, e.g. `ThemeToggle.tsx`. */
+  name: string;
+  path?: string;
   add: number;
   del: number;
-  fileIndex: number;
-  fileCount: number;
+  lines?: DiffLineVm[];
+}
+
+/** What the agent screen shows for the agent being watched. */
+export interface DetailVm {
+  agent: string;
+  files: DiffFileVm[];
   totalAdd: number;
   totalDel: number;
-  files: { name: string; add: number; del: number }[];
   checks: { ok: boolean | null; text: string; note?: string }[];
+  /** The latest output lines of its run, newest last. */
+  output: { text: string; ok?: boolean }[];
+  /** Why the router picked the model, e.g. `feature work`. */
+  routedBecause?: string;
 }
 
 export interface StartPageVm {
@@ -105,7 +126,8 @@ export interface StartPageVm {
 export interface ViewModel {
   /** `off` when no daemon answers; screens show "Daemon is off. Run owl up." */
   daemon: "on" | "off";
-  repo: { dir: string; branch: string; base: string; mode: string; user: string };
+  /** `dir` is for display (home collapsed to ~); `root` is the real path, when known. */
+  repo: { dir: string; root?: string; branch: string; base: string; mode: string; user: string };
   counts: { running: number; needsYou: number; paused: number; queued: number; doneToday: number };
   /** `total` is the machine's RAM, so the cap marker sits where the cap falls on the bar. */
   resources: {
@@ -128,5 +150,5 @@ export interface ViewModel {
   workLog: WorkLogVm[];
   workLogTotals: { eventsToday: number; tasks: number; agents: number; matching: number };
   startPage: StartPageVm;
-  detailDiff: DiffVm | null;
+  detail: DetailVm | null;
 }
