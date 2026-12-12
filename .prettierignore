@@ -6,3 +6,5 @@ pnpm-lock.yaml
 docs
 README.md
 CLAUDE.md
+packages/tui/src/theme/tokens.ts
+packages/tui/src/demo/sample-state.ts

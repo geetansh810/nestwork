@@ -8,6 +8,18 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "gen:tokens": "node scripts/gen-tokens.mjs"
+  },
+  "dependencies": {
+    "@nestwork/core": "workspace:*",
+    "ink": "^8.0.0",
+    "react": "^19.3.1",
+    "ink-text-input": "^6.0.0",
+    "fuzzysort": "^4.0.2"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "ink-testing-library": "^4.0.0"
   }
 }

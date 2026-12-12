@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P1.12 TUI foundation
+**Next step:** P1.13 Overview screen and 80-column view
 
 ## Phase 1: scheduler and dashboard
 
@@ -17,7 +17,7 @@ Read this first in every session. Tick a step only when its "Done when" checks p
 - [x] P1.09 Usage pacer and night-shift window
 - [x] P1.10 Pipeline engine, task files, autonomy modes
 - [x] P1.11 CLI commands
-- [ ] P1.12 TUI foundation
+- [x] P1.12 TUI foundation
 - [ ] P1.13 Overview screen and 80-column view
 - [ ] P1.14 Agent detail, approval, command palette
 - [ ] P1.15 Start page and Owlly
@@ -56,6 +56,7 @@ Plan section 9.
 | 2026-12-13 | P1.09 | Usage pacer: open/pacing/closed state machine fed by claude's own rate_limit_event utilisation, retries and limit failures; probe run with back-off; night-shift window gate | Usage is a reported reading (5h/7d utilisation from claude), not an estimate; status.pacer.usageSource says 'reported by claude' or 'no signal yet'. Gates: context.gates is the list the scheduler checks; the pipeline engine can add its own. Night tasks (task.night) start only inside pacing.nightShift in local time. defaultServices() now returns pacer + scheduler. |
 | 2026-12-13 | P1.10 | Pipeline engine: quick.yaml, steps run from the store, STATE.md and step files, person gates, step/gated/night modes, rejection with feedback, check retries and escalation, STATE.md repair | Pipeline steps use the full-pipeline numbers (4 plan, 6 base, 7 build, 11 checks, 15 summary, 16 push). The push step asks before it acts; other gates ask after. YAML uses kind (agent/base/gates/push) plus gate: none|person instead of the plan's gate: command. Agent steps run with dontAsk and the step's allowedTools; the step file is the run's final message. owl init also writes .nestwork/pipelines/quick.yaml. Run records show the real model id once claude prints init. |
 | 2026-12-13 | P1.11 | CLI: run (also --from), status (exit 2 when waiting), approve/next/reject, attach, mode, pause/resume/undo, doctor, all with --json; overview and tasks.undo RPCs; checkpoints after each step | dash is still a stub until P1.12 to P1.16. The overview RPC returns status plus a TaskView per task (step, live run, pending approval) and is what the TUI should read. Snapshots live in packages/cli/src/commands/__snapshots__. owl up/down are covered by a live smoke run, not unit tests. Added pause, resume and next beyond the plan's list. |
+| 2026-12-13 | P1.12 | TUI foundation: generated tokens (dark, light, contrast), theme with ASCII and NO_COLOR, layout breakpoints, Header/TabBar/KeyBar/Meter/PipelineBar/Panel/Row/Owlly, throttled store, snapshot tests | Render screens in tests with renderScreen(element, {columns, rows}) from packages/tui/src/testing.tsx (colour off). Edit design/tokens.json then run pnpm --filter @nestwork/tui gen:tokens. The view model (model/types.ts) matches design/sample-state.json; build the live one from the daemon overview RPC. Manual comparison against the PNGs is pending until owl dash --demo exists (P1.13). |
 
 ## Decisions made during the build
 

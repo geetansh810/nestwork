@@ -308,3 +308,10 @@ Decide these during the UI steps and record each decision here.
 - **Output of plain commands** (`owl init`, `owl status`, `owl doctor`): short text formats. Write them to match the dashboard's wording.
 - **The first-run experience:** what `owl` shows before `owl init` has run in a repo.
 - **Light terminal detection** for the auto theme.
+
+### Decisions recorded while building
+
+- **Light and high-contrast themes (P1.12):** derived in `design/tokens.json`. Every text role reads at 4.5:1 or better on the ground and the surface in all three themes; `packages/tui/src/theme/tokens.test.ts` checks it. Light keeps the designed ground, border, text and amber, and uses a slightly lighter surface (`#F5F5F2`) so amber keeps 4.5:1 on it. High contrast uses white borders and a brighter amber.
+- **Auto theme:** follows `COLORFGBG` (background 7 or 15 means light), otherwise dark.
+- **Snapshots:** `renderToString` from Ink, colour off, so the symbols and words carry the meaning in the committed snapshots.
+

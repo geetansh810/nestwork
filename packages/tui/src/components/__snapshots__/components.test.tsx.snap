@@ -1,0 +1,53 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Header, TabBar and KeyBar > ascii mode swaps every symbol 1`] = `
+"nestwork  dir ~/code/shop-web  br: main  mode gated      * 4 running ! 2 need you || 1 paused o 8 queued v 11 done today
+1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
+==========--------------------------------------------------------------------------------------------------------------"
+`;
+
+exports[`Header, TabBar and KeyBar > narrow width (80) uses the short forms 1`] = `
+"nestwork shop-web ⎇ main · gated                                     ●4 ◐2 ‖1 ○8
+1 overview   2 log   3 modules   4 journal   5 cost   6 settings
+─────────────━━━━━──────────────────────────────────────────────────────────────"
+`;
+
+exports[`Header, TabBar and KeyBar > standard width (120) 1`] = `
+"nestwork  dir ~/code/shop-web  ⎇ main  mode gated         ● 4 running ◐ 2 need you ‖ 1 paused ○ 8 queued ✓ 11 done today
+1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
+━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  enter  open   a  approve   q  quit                                                                              (O,O)"
+`;
+
+exports[`Meter > compact form is one line 1`] = `"cpu ██████░░░░ 61%"`;
+
+exports[`Meter > draws the bar with a cap marker 1`] = `
+"cpu             61% / cap 75
+█████████████████░░░░│░░░░░░"
+`;
+
+exports[`Owlly > draws all eight states 1`] = `
+" ,___,   ,___,   ,___,   ,___,     ,___,    ,___,   ,___,  z   ,___,
+ (o,o)   (-,-)   (o,-)   (O,O) !   (^,^)    (;,;)   (u,u) z    (>,<)
+ /)  )   /)  )   /)  )   /)  )    \\(   )/   /)  )   /)  )      /)  )
+ -"-"-   -"-"-   -"-"-   -"-"-     -"-"-    -"-"-   -"-"-      -"-"-"
+`;
+
+exports[`Panel and Row > draws a titled rounded panel with aligned rows 1`] = `
+"╭──────────────────────────────────────────────────────────╮
+│ AGENTS 7                                                 │
+│ ▎fe-dev-1    sonnet  dark mode toggle               42k  │
+│  be-dev-1    sonnet  rate limit /login              31k  │
+│  qa-1        haiku   flaky checkout test            18k  │
+╰──────────────────────────────────────────────────────────╯"
+`;
+
+exports[`PipelineBar > renders the sample tasks 1`] = `
+"████████████████▓
+███████▓░░░░░░░░░
+███████▓░░░░░░░░░
+██·████████▓·░░░░
+█████▓░░░░░░░░░░░
+██·████▓░░░░·░░░░
+███████▓░░░░░░░░░"
+`;
