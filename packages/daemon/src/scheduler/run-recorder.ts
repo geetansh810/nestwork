@@ -19,7 +19,7 @@ export interface RunMeta {
 export interface RunOutcome {
   runId: string;
   exit: RunExit;
-  /** Data of the final `run.result` event, if the run produced one. */
+  /** Data of the final `run.result` event, if the run produced one, with the full `resultText`. */
   result: Record<string, unknown> | undefined;
 }
 
@@ -55,7 +55,13 @@ export async function recordRun(
 
   let result: Record<string, unknown> | undefined;
   for await (const event of handle.events) {
-    if (event.type === "run.result") result = event.data;
+    if (event.type === "run.result") {
+      result = event.data;
+      const stored = { ...event.data };
+      delete stored["resultText"];
+      store.append({ type: "run.result", data: stored, taskId: meta.taskId, runId });
+      continue;
+    }
     store.append({ ...toStoreEvent(event), taskId: meta.taskId, runId });
   }
   return { runId, exit: await handle.done, result };

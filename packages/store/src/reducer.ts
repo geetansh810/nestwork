@@ -95,6 +95,10 @@ export function applyEvent(db: Database.Database, event: NestworkEvent): void {
     case "step.blocked":
       if (taskId !== undefined) updateStep(db, taskId, data["n"] as number, { status: "blocked" });
       return;
+    case "step.reset":
+      if (taskId !== undefined)
+        updateStep(db, taskId, data["n"] as number, { status: "not_started" });
+      return;
     case "run.started":
       putRun(db, data["run"] as Run);
       return;

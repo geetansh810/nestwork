@@ -10,5 +10,6 @@ export default defineConfig({
       },
     ],
   },
-  test: { include: ["packages/*/src/**/*.test.ts"] },
+  // Many tests start real child processes (git, fake-claude, a daemon), which is slow under parallel load.
+  test: { include: ["packages/*/src/**/*.test.ts"], testTimeout: 30_000, hookTimeout: 30_000 },
 });

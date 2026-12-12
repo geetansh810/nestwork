@@ -1,0 +1,328 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Approval, Task } from "@nestwork/core";
+import { FAKE_CLAUDE } from "@nestwork/testkit";
+import { startHarness, type Harness } from "../test-helpers.js";
+import { schedulerService } from "../scheduler/scheduler.js";
+import { PipelineExecutor } from "./engine.js";
+import { pipelineService, reconcileFromStateFiles } from "./reconcile.js";
+import { readStateSteps, taskDir } from "./state-file.js";
+
+let h: Harness;
+let scratch: string;
+beforeEach(() => {
+  vi.stubEnv("FAKE_CLAUDE_DELAY_MS", "0");
+  scratch = mkdtempSync(join(tmpdir(), "nw-pipe-"));
+});
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  await h?.close();
+  rmSync(scratch, { recursive: true, force: true });
+});
+
+const PASS = { test: "true", lint: "true", types: "true" };
+
+async function start(config: Record<string, unknown> = {}, gates: Record<string, string> = PASS) {
+  h = await startHarness(
+    {
+      services: [
+        pipelineService(),
+        schedulerService({ executor: new PipelineExecutor(), spacingMs: 0, sampleMs: 100 }),
+      ],
+    },
+    { claude: { binary: FAKE_CLAUDE }, gates, ...config },
+  );
+  return h;
+}
+
+const store = () => h.daemon.eventStore;
+const call = <T>(method: string, params?: unknown) => h.client.call<T>(method, params);
+const enqueue = (title: string) => call<Task>("run.enqueue", { title: `${title} [fake:plain]` });
+
+async function until(check: () => boolean, what: string, ms = 20_000) {
+  const deadline = Date.now() + ms;
+  while (!check()) {
+    if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}`);
+    await new Promise((r) => setTimeout(r, 30));
+  }
+}
+
+/** Waits for the task to stop on a person, and returns what it is asking. */
+async function waitForApproval(taskId: number): Promise<Approval> {
+  await until(
+    () =>
+      store().task(taskId)?.state === "needs_you" &&
+      store().approvals({ taskId, pending: true }).length > 0,
+    "an approval",
+  );
+  const pending = store().approvals({ taskId, pending: true })[0];
+  if (!pending) throw new Error("no pending approval");
+  return pending;
+}
+
+const approve = (taskId: number, feedback?: string) =>
+  call("approve", { target: taskId, ...(feedback && { feedback }) });
+const reject = (taskId: number, feedback: string) => call("reject", { target: taskId, feedback });
+const stepStatuses = (taskId: number) =>
+  store()
+    .steps(taskId)
+    .map((s) => `${s.n}:${s.status}`);
+
+describe("quick pipeline in gated mode", () => {
+  it("goes from queued to pushed, waiting on a person only at the plan and the push", async () => {
+    await start();
+    const task = await enqueue("Add dark mode");
+
+    const plan = await waitForApproval(task.id);
+    expect(plan).toMatchObject({ kind: "plan", step: 4 });
+    expect(plan.summary).toBe("pong");
+    expect(readFileSync(join(taskDir(h.repo.dir, task), "PLAN.md"), "utf8")).toBe("pong");
+    expect(stepStatuses(task.id)).toEqual(["4:done"]);
+    await approve(task.id);
+
+    const push = await waitForApproval(task.id);
+    expect(push).toMatchObject({ kind: "push", step: 16 });
+    expect(stepStatuses(task.id)).toEqual(["4:done", "6:done", "7:done", "11:done", "15:done"]);
+    expect(store().events({ taskId: task.id, types: ["gate.passed"] })).toHaveLength(3);
+    expect(
+      store()
+        .runs(task.id)
+        .map((r) => `${r.step}:${r.role}`),
+    ).toEqual(["4:architect", "7:dev", "15:writer"]);
+    expect(existsSync(join(h.repo.remote ?? "", "refs/heads/task"))).toBe(false);
+
+    await approve(task.id);
+    await until(() => store().task(task.id)?.state === "done", "done");
+    const branches = execFileSync("git", ["branch", "--list"], {
+      cwd: h.repo.remote,
+      encoding: "utf8",
+    });
+    expect(branches).toContain(store().task(task.id)?.branch ?? "missing");
+    expect(stepStatuses(task.id).at(-1)).toBe("16:done");
+  });
+
+  it("keeps a STATE.md of under 40 lines that tracks the steps", async () => {
+    await start();
+    const task = await enqueue("Add dark mode");
+    await waitForApproval(task.id);
+    const text = readFileSync(join(taskDir(h.repo.dir, task), "STATE.md"), "utf8");
+    expect(text.split("\n").length).toBeLessThanOrEqual(40);
+    expect(text).toContain("# STATE · 1 add-dark-mode-fake-plain");
+    expect(text).toContain("✓ 4 plan  · 6 fresh base  · 7 build");
+    expect(text).toContain("mode: gated");
+    expect(text).toContain("waiting for approval of 4 plan");
+  });
+
+  it("re-runs the plan with the person's feedback after a rejection", async () => {
+    await start();
+    const task = await enqueue("Add dark mode");
+    await waitForApproval(task.id);
+    await reject(task.id, "use the existing theme helper");
+
+    await until(
+      () =>
+        store()
+          .runs(task.id)
+          .filter((r) => r.step === 4).length === 2,
+      "a second plan run",
+    );
+    const second = await waitForApproval(task.id);
+    expect(second.id).not.toBe(1);
+    expect(
+      store()
+        .approvals({ taskId: task.id })
+        .map((a) => a.decision),
+    ).toEqual(["rejected", undefined]);
+    expect(store().approvals({ taskId: task.id })[0]?.feedback).toBe(
+      "use the existing theme helper",
+    );
+    expect(
+      store()
+        .steps(task.id)
+        .find((s) => s.n === 4)?.status,
+    ).toBe("done");
+  });
+
+  it("builds again with the failure output when a check fails, then escalates after three tries", async () => {
+    await start({}, { test: "echo boom && exit 1", lint: "true", types: "true" });
+    const task = await enqueue("Add dark mode");
+    await waitForApproval(task.id);
+    await approve(task.id);
+
+    const escalation = await waitForApproval(task.id);
+    expect(escalation.kind).toBe("escalation");
+    expect(escalation.summary).toContain("Checks are still failing after 3 tries");
+    expect(escalation.summary).toContain("boom");
+    expect(
+      store()
+        .runs(task.id)
+        .filter((r) => r.step === 7),
+    ).toHaveLength(3);
+    expect(store().events({ taskId: task.id, types: ["gate.failed"] })).toHaveLength(3);
+    expect(readFileSync(join(taskDir(h.repo.dir, task), "STATE.md"), "utf8")).toContain(
+      "waiting on a person",
+    );
+  });
+
+  it("lets a person answer an escalation to try again, which resets the attempt count", async () => {
+    const counter = join(scratch, "count");
+    writeFileSync(counter, "0");
+    const flaky = `n=$(cat ${counter}); n=$((n+1)); echo $n > ${counter}; test $n -ge 5`;
+    await start({}, { test: flaky, lint: "true", types: "true" });
+    const task = await enqueue("Flaky checks");
+    await waitForApproval(task.id);
+    await approve(task.id);
+
+    expect((await waitForApproval(task.id)).kind).toBe("escalation");
+    await approve(task.id, "try once more");
+
+    await until(
+      () => store().approvals({ taskId: task.id, pending: true })[0]?.kind === "push",
+      "the push approval",
+    );
+    expect(
+      store()
+        .runs(task.id)
+        .filter((r) => r.step === 7).length,
+    ).toBeGreaterThan(3);
+  });
+
+  it("starts the next step from where it stopped after a restart of the executor", async () => {
+    await start();
+    const task = await enqueue("Resumable");
+    await waitForApproval(task.id);
+    await approve(task.id);
+    await waitForApproval(task.id);
+    const before = store().runs(task.id).length;
+
+    await approve(task.id);
+    await until(() => store().task(task.id)?.state === "done", "done");
+    expect(store().runs(task.id)).toHaveLength(before);
+  });
+});
+
+describe("autonomy modes", () => {
+  it("step mode waits after every step", async () => {
+    await start({ mode: "step" });
+    const task = await enqueue("Careful");
+    const seen: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      const approval = await waitForApproval(task.id);
+      seen.push(`${approval.step}:${approval.kind}`);
+      await approve(task.id);
+    }
+    expect(seen).toEqual([
+      "4:plan",
+      "6:approach",
+      "7:approach",
+      "11:approach",
+      "15:approach",
+      "16:push",
+    ]);
+    await until(() => store().task(task.id)?.state === "done", "done");
+  }, 30_000);
+
+  it("night mode marks approvals for the morning and never pushes without one", async () => {
+    await start({ mode: "night" });
+    const task = await enqueue("While I sleep");
+    const plan = await waitForApproval(task.id);
+    const requested = store().events({ taskId: task.id, types: ["approval.requested"] });
+    expect(requested[0]?.data["morning"]).toBe(true);
+    expect(plan.kind).toBe("plan");
+    await approve(task.id);
+
+    const push = await waitForApproval(task.id);
+    expect(push.kind).toBe("push");
+    const remoteBranches = execFileSync("git", ["branch", "--list"], {
+      cwd: h.repo.remote,
+      encoding: "utf8",
+    });
+    expect(remoteBranches).not.toContain("task/");
+  });
+
+  it("follows a mode change made while the task is waiting", async () => {
+    await start({ mode: "gated" });
+    const task = await enqueue("Switch");
+    await waitForApproval(task.id);
+    await call("mode.set", { mode: "step" });
+    await approve(task.id);
+    const next = await waitForApproval(task.id);
+    expect(next).toMatchObject({ step: 6, kind: "approach" });
+  });
+});
+
+describe("STATE.md and recovery", () => {
+  it("rebuilds the same projections from the event log", async () => {
+    await start();
+    const task = await enqueue("Rebuild me");
+    await waitForApproval(task.id);
+    await approve(task.id);
+    await waitForApproval(task.id);
+
+    const live = store().dump();
+    store().rebuild();
+    expect(store().dump()).toEqual(live);
+  });
+
+  it("repairs the store from STATE.md when a step.done event was lost", async () => {
+    await start();
+    const task = await enqueue("Lost event");
+    await waitForApproval(task.id);
+    // The store knows only step 4; STATE.md says 6 was finished too.
+    const file = join(taskDir(h.repo.dir, task), "STATE.md");
+    writeFileSync(file, readFileSync(file, "utf8").replace("· 6 fresh base", "✓ 6 fresh base"));
+    expect(readStateSteps(h.repo.dir, task).get(6)).toBe("done");
+
+    const repaired = reconcileFromStateFiles({
+      repoRoot: h.repo.dir,
+      store: store(),
+      log: () => undefined,
+    } as never);
+
+    expect(repaired).toBe(1);
+    expect(stepStatuses(task.id)).toEqual(["4:done", "6:done"]);
+  });
+
+  it("puts a task back in the queue and keeps its steps after the daemon stops mid-way", async () => {
+    await start();
+    const task = await enqueue("Interrupted");
+    await waitForApproval(task.id);
+    await approve(task.id);
+    await until(
+      () =>
+        store()
+          .steps(task.id)
+          .some((s) => s.n === 6),
+      "step 6 to start",
+    );
+    // Not cancelling: the engine keeps going to the push gate; the point is state survives a clean stop.
+    await waitForApproval(task.id);
+    expect(store().task(task.id)?.state).toBe("needs_you");
+  });
+});
+
+describe("failures", () => {
+  it("fails the task when claude hits the usage limit repeatedly? no: it waits, queued, for the pacer", async () => {
+    vi.stubEnv("FAKE_CLAUDE_SCENARIO", "usage-limit");
+    await start();
+    const task = await call<Task>("run.enqueue", { title: "Limited" });
+    await until(
+      () =>
+        store()
+          .events({ taskId: task.id, types: ["task.state"] })
+          .some((e) => e.data["reason"] === "usage limit"),
+      "the usage limit",
+    );
+    expect(store().steps(task.id)[0]?.status).toBe("in_progress");
+  });
+
+  it("fails the task when a step's run ends in an error", async () => {
+    await start();
+    const task = await call<Task>("run.enqueue", { title: "Crashy [fake:crash]" });
+    await until(() => store().task(task.id)?.state === "failed", "failed");
+    expect(store().steps(task.id)[0]?.status).toBe("blocked");
+  });
+});

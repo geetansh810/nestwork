@@ -69,6 +69,9 @@ export interface DriftResult {
   files: string[];
 }
 
+/** Used only when the developer has no git identity configured. */
+const IDENTITY = ["-c", "user.name=Nestwork", "-c", "user.email=nestwork@localhost"];
+
 const hashOf = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
 
 export class GitManager {
@@ -239,6 +242,68 @@ export class GitManager {
     }
     await git(this.repoRoot, ["update-ref", "-d", this.checkpointRef(slug, latest.n)]);
     return { restoredTo: previous ? previous.n : "base" };
+  }
+
+  /**
+   * Brings the task's branch onto the latest base before the build step. With
+   * no work yet this just moves the branch; otherwise it rebases. A conflict is
+   * aborted and reported, never left half done.
+   */
+  async refreshBase(
+    slug: string,
+  ): Promise<{ moved: boolean; conflict: boolean; baseSha: string; stale: boolean }> {
+    const info = this.requireWorktree(slug);
+    const fetched = await this.fetchBase();
+    if (fetched.sha === info.baseSha)
+      return { moved: false, conflict: false, baseSha: info.baseSha, stale: fetched.stale };
+
+    const absolute = join(this.repoRoot, info.path);
+    try {
+      await git(absolute, [...IDENTITY, "rebase", "--autostash", "--quiet", fetched.sha]);
+    } catch {
+      await gitOk(absolute, ["rebase", "--abort"]);
+      return { moved: false, conflict: true, baseSha: info.baseSha, stale: fetched.stale };
+    }
+    this.writeMeta({ ...info, baseRef: fetched.ref, baseSha: fetched.sha });
+    return { moved: true, conflict: false, baseSha: fetched.sha, stale: fetched.stale };
+  }
+
+  /** Files the task has changed or added so far, relative to its base. */
+  async changedFiles(slug: string): Promise<string[]> {
+    const info = this.requireWorktree(slug);
+    const absolute = join(this.repoRoot, info.path);
+    const tracked = await git(absolute, ["diff", "--name-only", info.baseSha]);
+    const untracked = await git(absolute, ["ls-files", "--others", "--exclude-standard"]);
+    return [...new Set([...tracked.split("\n"), ...untracked.split("\n")].filter(Boolean))].sort();
+  }
+
+  /**
+   * Commits everything the task changed. The copied `CLAUDE.md` and `.claude/`
+   * files are put back first so they never reach a commit. Returns undefined
+   * when there is nothing to commit.
+   */
+  async commitAll(slug: string, message: string): Promise<string | undefined> {
+    const info = this.requireWorktree(slug);
+    const absolute = join(this.repoRoot, info.path);
+    await this.restoreCopiedFiles(slug);
+    await git(absolute, ["add", "-A"]);
+    if (!(await git(absolute, ["status", "--porcelain"]))) return undefined;
+    await git(absolute, [...(await this.identity(absolute)), "commit", "--quiet", "-m", message]);
+    return git(absolute, ["rev-parse", "HEAD"]);
+  }
+
+  /** Pushes the task's branch to origin. Never forces. */
+  async push(slug: string): Promise<{ branch: string; remote: string }> {
+    const info = this.requireWorktree(slug);
+    const remote = this.remote?.name ?? "origin";
+    await git(join(this.repoRoot, info.path), ["push", "--quiet", "-u", remote, info.branch]);
+    return { branch: info.branch, remote };
+  }
+
+  private async identity(cwd: string): Promise<string[]> {
+    const name = await gitOk(cwd, ["config", "user.name"]);
+    const email = await gitOk(cwd, ["config", "user.email"]);
+    return name && email ? [] : IDENTITY;
   }
 
   /**

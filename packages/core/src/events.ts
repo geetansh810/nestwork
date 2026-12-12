@@ -8,6 +8,7 @@ export const EVENT_TYPES = [
   "step.started",
   "step.done",
   "step.blocked",
+  "step.reset",
   "run.started",
   "run.session",
   "run.tool",

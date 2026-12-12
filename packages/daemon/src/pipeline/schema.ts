@@ -1,0 +1,72 @@
+import { z } from "zod";
+import { TRACKS, APPROVAL_KINDS } from "@nestwork/core";
+
+export const STEP_KINDS = ["agent", "base", "gates", "push"] as const;
+export type StepKind = (typeof STEP_KINDS)[number];
+
+export const StepDefSchema = z
+  .object({
+    n: z.number().int().min(0).max(16),
+    name: z.string().min(1),
+    kind: z.enum(STEP_KINDS).default("agent"),
+    role: z.string().min(1).optional(),
+    model: z.string().min(1).optional(),
+    promptFile: z.string().min(1).optional(),
+    reads: z.array(z.string()).default([]),
+    writes: z.string().min(1).optional(),
+    /** `person`: a human approves. The push step asks before it acts; every other step asks after. */
+    gate: z.enum(["none", "person"]).default("none"),
+    approval: z.enum(APPROVAL_KINDS).optional(),
+    /** For a gated step that asks before it acts: the step to reopen when the person rejects. */
+    onReject: z.number().int().min(0).max(16).optional(),
+    /** For a checks step: the step to reopen, with the failure output, when a check fails. */
+    retryStep: z.number().int().min(0).max(16).optional(),
+    allowedTools: z.array(z.string()).default([]),
+  })
+  .superRefine((step, ctx) => {
+    if (step.kind === "agent") {
+      for (const field of ["role", "model", "promptFile"] as const) {
+        if (!step[field])
+          ctx.addIssue({ code: "custom", path: [field], message: `required for an agent step` });
+      }
+    }
+  });
+export type StepDef = z.output<typeof StepDefSchema>;
+
+export const PipelineSchema = z
+  .object({
+    name: z.string().min(1),
+    track: z.enum(TRACKS),
+    steps: z.array(StepDefSchema).min(1),
+  })
+  .superRefine((pipeline, ctx) => {
+    const seen = new Set<number>();
+    pipeline.steps.forEach((step, index) => {
+      if (seen.has(step.n))
+        ctx.addIssue({
+          code: "custom",
+          path: ["steps", index, "n"],
+          message: `step ${step.n} appears twice`,
+        });
+      seen.add(step.n);
+      const previous = pipeline.steps[index - 1];
+      if (previous && step.n <= previous.n) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["steps", index, "n"],
+          message: "steps must be in increasing order",
+        });
+      }
+      for (const field of ["retryStep", "onReject"] as const) {
+        const target = step[field];
+        if (target !== undefined && !pipeline.steps.some((s) => s.n === target && s.n < step.n)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["steps", index, field],
+            message: `step ${target} must come before step ${step.n}`,
+          });
+        }
+      }
+    });
+  });
+export type Pipeline = z.output<typeof PipelineSchema>;

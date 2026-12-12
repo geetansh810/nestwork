@@ -17,7 +17,8 @@
     "@nestwork/adapter-claude": "workspace:*",
     "yaml": "^2.9.1",
     "zod": "^4.6.7",
-    "pidusage": "^4.1.0"
+    "pidusage": "^4.1.0",
+    "@nestwork/library": "workspace:*"
   },
   "devDependencies": {
     "@nestwork/testkit": "workspace:*",

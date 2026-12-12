@@ -12,6 +12,7 @@ export const APPROVAL_KINDS = [
   "merge",
   "escalation",
 ] as const;
+export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 export const APPROVAL_DECISIONS = ["approved", "rejected"] as const;
 export const RUN_SOURCES = ["repo", "user", "built-in"] as const;
 

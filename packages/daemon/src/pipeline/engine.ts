@@ -1,0 +1,535 @@
+import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { ClaudeRunner, type RunHandle } from "@nestwork/adapter-claude";
+import type { Approval, ApprovalKind, Mode, Step, Task } from "@nestwork/core";
+import type { DaemonContext } from "../context.js";
+import { logsDir } from "../paths.js";
+import type { Executor } from "../scheduler/executor.js";
+import { newRunId, recordRun } from "../scheduler/run-recorder.js";
+import { describeGates, runGates } from "./gates.js";
+import { loadPipeline, readPrompt } from "./load.js";
+import { buildPrompt, buildSystemAddition } from "./prompt.js";
+import type { Pipeline, StepDef } from "./schema.js";
+import { taskDir, writeState } from "./state-file.js";
+
+/** How often a failing step may run again before the task escalates to a person. */
+export const MAX_STEP_ATTEMPTS = 3;
+const SUMMARY_CHARS = 700;
+
+type Gate = { when: "before" | "after"; kind: ApprovalKind };
+
+type Decision =
+  | { kind: "finished" }
+  | { kind: "wait" }
+  | { kind: "ask"; def: StepDef; gate: Gate }
+  | { kind: "run"; def: StepDef; feedback: string | undefined }
+  | { kind: "reopen"; from: number; feedback: string | undefined };
+
+type StepOutcome = "continue" | "stop";
+
+interface Alloc {
+  port: number;
+  env: Record<string, string>;
+}
+
+/**
+ * Runs a task through its pipeline, one step at a time. Progress lives in the
+ * event store (and mirrored in STATE.md), so a step's position is always read
+ * back from there: the engine can stop anywhere, for an approval, a pause or a
+ * crash, and the next `execute` carries on.
+ */
+export class PipelineExecutor implements Executor {
+  private readonly active = new Map<number, RunHandle>();
+  private stopping = false;
+
+  async execute(task: Task, ctx: DaemonContext): Promise<void> {
+    const { store, git, ports, repoRoot } = ctx;
+    const pipeline = loadPipeline(repoRoot, task.pipeline);
+    const dir = taskDir(repoRoot, task);
+    mkdirSync(dir, { recursive: true });
+
+    const allocation = await ports.allocate(task.slug);
+    const alloc: Alloc = { port: allocation.port, env: allocation.env };
+    try {
+      let worktree = git.getWorktree(task.slug);
+      if (!worktree) {
+        if (ctx.config().git.fetchBeforeTask) await git.fetchBase();
+        worktree = await git.createWorktree({ slug: task.slug, track: task.track });
+      }
+      store.append({
+        type: "task.started",
+        taskId: task.id,
+        data: {
+          worktree: worktree.path,
+          branch: worktree.branch,
+          base: `${worktree.baseRef} @ ${worktree.baseSha.slice(0, 7)}`,
+        },
+      });
+
+      for (;;) {
+        if (this.interrupted(task, ctx)) return;
+        const decision = this.decide(task, pipeline, ctx);
+        if (decision.kind === "finished") {
+          store.append({ type: "task.done", taskId: task.id });
+          await this.writeState(task, pipeline, ctx, [], "finished");
+          return;
+        }
+        if (decision.kind === "wait") return;
+        if (decision.kind === "ask") {
+          await this.askApproval(task, pipeline, decision.def, decision.gate, ctx, dir);
+          return;
+        }
+        if (decision.kind === "reopen") {
+          this.reopen(task, pipeline, decision.from, decision.feedback, ctx, dir);
+          continue;
+        }
+        const outcome = await this.runStep(
+          task,
+          pipeline,
+          decision.def,
+          decision.feedback,
+          ctx,
+          alloc,
+        );
+        if (outcome === "stop") return;
+      }
+    } finally {
+      this.active.delete(task.id);
+      ports.release(task.slug);
+    }
+  }
+
+  async pause(taskId: number): Promise<void> {
+    await this.active.get(taskId)?.pause();
+  }
+
+  async stopAll(): Promise<void> {
+    this.stopping = true;
+    await Promise.all([...this.active.values()].map((handle) => handle.pause()));
+  }
+
+  private interrupted(task: Task, ctx: DaemonContext): boolean {
+    if (this.stopping) {
+      ctx.store.append({
+        type: "task.state",
+        taskId: task.id,
+        data: { state: "queued", reason: "daemon stopping" },
+      });
+      return true;
+    }
+    return ctx.store.task(task.id)?.state === "paused";
+  }
+
+  // ---- deciding what happens next ------------------------------------------------------
+
+  private gateFor(def: StepDef, mode: Mode): Gate | undefined {
+    if (def.gate === "person") {
+      return {
+        when: def.kind === "push" ? "before" : "after",
+        kind: def.approval ?? (def.kind === "push" ? "push" : "plan"),
+      };
+    }
+    // Step mode: a person confirms after every step that has no gate of its own.
+    return mode === "step" ? { when: "after", kind: "approach" } : undefined;
+  }
+
+  private decide(task: Task, pipeline: Pipeline, ctx: DaemonContext): Decision {
+    const { store } = ctx;
+    const mode = ctx.mode();
+    const steps = new Map(store.steps(task.id).map((s) => [s.n, s]));
+    const approvals = store.approvals({ taskId: task.id });
+    const doneAt = this.doneTimes(task, ctx);
+
+    const escalation = this.unhandledEscalation(task, pipeline, approvals, ctx);
+    if (escalation) return escalation;
+
+    for (const [index, def] of pipeline.steps.entries()) {
+      const step = steps.get(def.n);
+      const finished = step?.status === "done";
+      const gate = this.gateFor(def, mode);
+
+      if (gate?.when === "before" && !finished) {
+        const previous = pipeline.steps[index - 1];
+        const approval = this.currentApproval(
+          approvals,
+          def.n,
+          previous ? (doneAt.get(previous.n) ?? 0) : 0,
+        );
+        if (!approval) return { kind: "ask", def, gate };
+        if (!approval.decision) return { kind: "wait" };
+        if (approval.decision === "rejected") {
+          return {
+            kind: "reopen",
+            from: def.onReject ?? previous?.n ?? def.n,
+            feedback: approval.feedback,
+          };
+        }
+      }
+
+      if (!finished) return { kind: "run", def, feedback: this.readFeedback(task, def.n, ctx) };
+
+      if (gate?.when === "after") {
+        const approval = this.currentApproval(approvals, def.n, doneAt.get(def.n) ?? 0);
+        if (!approval) return { kind: "ask", def, gate };
+        if (!approval.decision) return { kind: "wait" };
+        if (approval.decision === "rejected")
+          return { kind: "reopen", from: def.n, feedback: approval.feedback };
+      }
+    }
+    return { kind: "finished" };
+  }
+
+  /** When each step last finished, so an approval from before a re-run is not mistaken for a new one. */
+  private doneTimes(task: Task, ctx: DaemonContext): Map<number, number> {
+    const out = new Map<number, number>();
+    for (const event of ctx.store.events({ taskId: task.id, types: ["step.done"] })) {
+      out.set(event.data["n"] as number, event.at);
+    }
+    return out;
+  }
+
+  private currentApproval(
+    approvals: Approval[],
+    n: number,
+    notBefore: number,
+  ): Approval | undefined {
+    return approvals
+      .filter((a) => a.step === n && a.kind !== "escalation" && a.requestedAt >= notBefore)
+      .at(-1);
+  }
+
+  /** An escalation a person has answered: reopen the failing work, with their note, once. */
+  private unhandledEscalation(
+    task: Task,
+    pipeline: Pipeline,
+    approvals: Approval[],
+    ctx: DaemonContext,
+  ): Decision | undefined {
+    const answered = approvals
+      .filter((a) => a.kind === "escalation" && a.decidedAt !== undefined)
+      .at(-1);
+    if (!answered || answered.decidedAt === undefined) return undefined;
+    if (approvals.some((a) => a.kind === "escalation" && !a.decision)) return { kind: "wait" };
+    const resets = ctx.store.events({ taskId: task.id, types: ["step.reset"] });
+    if (resets.some((e) => e.at >= (answered.decidedAt ?? 0))) return undefined;
+    const def = pipeline.steps.find((s) => s.n === answered.step);
+    return { kind: "reopen", from: def?.retryStep ?? answered.step, feedback: answered.feedback };
+  }
+
+  private reopen(
+    task: Task,
+    pipeline: Pipeline,
+    from: number,
+    feedback: string | undefined,
+    ctx: DaemonContext,
+    dir: string,
+  ): void {
+    for (const def of pipeline.steps.filter((s) => s.n >= from)) {
+      ctx.store.append({ type: "step.reset", taskId: task.id, data: { n: def.n } });
+    }
+    if (feedback) writeFileSync(join(dir, `FEEDBACK-${from}.md`), feedback);
+  }
+
+  private readFeedback(task: Task, n: number, ctx: DaemonContext): string | undefined {
+    const file = join(taskDir(ctx.repoRoot, task), `FEEDBACK-${n}.md`);
+    return existsSync(file) ? readFileSync(file, "utf8") : undefined;
+  }
+
+  // ---- approvals -----------------------------------------------------------------------
+
+  private async askApproval(
+    task: Task,
+    pipeline: Pipeline,
+    def: StepDef,
+    gate: Gate,
+    ctx: DaemonContext,
+    dir: string,
+  ): Promise<void> {
+    const source =
+      def.writes && gate.when === "after"
+        ? join(dir, def.writes)
+        : def.reads[0]
+          ? join(dir, def.reads[0])
+          : undefined;
+    const text =
+      source && existsSync(source) ? readFileSync(source, "utf8") : `Step ${def.n} ${def.name}`;
+    // STATE.md first: the moment the approval exists, a person (or a test) may read it.
+    await this.writeState(task, pipeline, ctx, [], `waiting for approval of ${def.n} ${def.name}`);
+    this.requestApproval(task, def.n, gate.kind, text, ctx);
+  }
+
+  private requestApproval(
+    task: Task,
+    step: number,
+    kind: ApprovalKind,
+    summary: string,
+    ctx: DaemonContext,
+  ): void {
+    const id = Math.max(0, ...ctx.store.approvals().map((a) => a.id)) + 1;
+    ctx.store.append({
+      type: "approval.requested",
+      taskId: task.id,
+      data: {
+        approval: { id, step, kind, summary: summary.trim().slice(0, SUMMARY_CHARS) },
+        // In night mode nobody is watching: it waits on the morning list.
+        ...(ctx.mode() === "night" && { morning: true }),
+      },
+    });
+  }
+
+  // ---- running a step ------------------------------------------------------------------
+
+  private async runStep(
+    task: Task,
+    pipeline: Pipeline,
+    def: StepDef,
+    feedback: string | undefined,
+    ctx: DaemonContext,
+    alloc: Alloc,
+  ): Promise<StepOutcome> {
+    const { store, git, repoRoot } = ctx;
+    const dir = taskDir(repoRoot, task);
+    const attempts = this.attemptsSince(task, def.n, ctx);
+    const stepRecord = {
+      n: def.n,
+      name: def.name,
+      role: def.role ?? def.kind,
+      model: def.model ?? "none",
+      attempts,
+    };
+    store.append({ type: "step.started", taskId: task.id, data: { step: stepRecord } });
+    await this.writeState(task, pipeline, ctx, [], `${def.n} ${def.name} (running)`);
+
+    let text: string;
+    switch (def.kind) {
+      case "agent": {
+        const outcome = await this.runAgent(task, def, feedback, ctx, alloc, dir);
+        if (outcome.stop) return "stop";
+        text = outcome.text;
+        break;
+      }
+      case "base": {
+        const result = await git.refreshBase(task.slug);
+        if (result.conflict) {
+          return this.escalate(
+            task,
+            pipeline,
+            def,
+            "The latest base conflicts with this task's branch. Resolve it in the worktree, then approve to continue.",
+            ctx,
+          );
+        }
+        text = `Base is ${result.baseSha.slice(0, 7)}${result.moved ? " (moved forward)" : ""}${result.stale ? " (offline, using the local copy)" : ""}.`;
+        break;
+      }
+      case "gates": {
+        const worktree = join(repoRoot, store.task(task.id)?.worktree ?? "");
+        const results = await runGates(ctx.config().gates, worktree, alloc.env);
+        for (const r of results) {
+          store.append({
+            type: r.passed ? "gate.passed" : "gate.failed",
+            taskId: task.id,
+            data: {
+              gate: r.gate,
+              command: r.command,
+              exitCode: r.exitCode,
+              output: r.passed ? "" : r.output,
+              step: def.n,
+            },
+          });
+        }
+        text = describeGates(results);
+        this.writeArtifact(dir, def, text);
+        if (results.some((r) => !r.passed))
+          return this.gatesFailed(task, pipeline, def, text, ctx, dir);
+        break;
+      }
+      case "push": {
+        const config = ctx.config();
+        const sha = config.git.agentCommits
+          ? await git.commitAll(task.slug, task.title.split("\n")[0] ?? task.slug)
+          : undefined;
+        const pushed = await git.push(task.slug);
+        text = `${sha ? `Committed ${sha.slice(0, 7)}. ` : ""}Pushed ${pushed.branch} to ${pushed.remote}.`;
+        break;
+      }
+    }
+
+    this.writeArtifact(dir, def, text);
+    const feedbackFile = join(dir, `FEEDBACK-${def.n}.md`);
+    if (existsSync(feedbackFile)) rmSync(feedbackFile);
+    store.append({
+      type: "step.done",
+      taskId: task.id,
+      data: { n: def.n, ...(def.writes && { artifact: join(dir, def.writes) }) },
+    });
+    await this.writeState(task, pipeline, ctx, [], "next step");
+    return "continue";
+  }
+
+  private async runAgent(
+    task: Task,
+    def: StepDef,
+    feedback: string | undefined,
+    ctx: DaemonContext,
+    alloc: Alloc,
+    dir: string,
+  ): Promise<{ stop: true } | { stop: false; text: string }> {
+    const { store, repoRoot } = ctx;
+    const config = ctx.config();
+    const worktree = join(repoRoot, store.task(task.id)?.worktree ?? "");
+    const runId = newRunId();
+    const role = def.role ?? "agent";
+    const model = def.model ?? "sonnet";
+    const resumeSessionId = this.resumable(task, def.n, ctx);
+
+    const handle = new ClaudeRunner({
+      binary: config.claude.binary,
+      extraArgs: config.claude.extraArgs,
+      onUnknown: (reason) => ctx.log(`${task.slug}: skipped ${reason}`),
+    }).start({
+      cwd: worktree,
+      prompt: buildPrompt(task, def, dir, feedback),
+      appendPrompt: buildSystemAddition(readPrompt(repoRoot, def.promptFile ?? ""), def),
+      model,
+      allowedTools: def.allowedTools,
+      permissionMode: "dontAsk",
+      permissionPrompts: "none",
+      settingSources: "project",
+      env: alloc.env,
+      logDir: logsDir(repoRoot),
+      runId,
+      ...(resumeSessionId && !feedback && { resumeSessionId }),
+    });
+    this.active.set(task.id, handle);
+    const outcome = await recordRun(
+      store,
+      {
+        taskId: task.id,
+        step: def.n,
+        agent: `${role}-${task.id}`,
+        role,
+        model,
+        source: "built-in",
+        port: alloc.port,
+      },
+      handle,
+      runId,
+    );
+    this.active.delete(task.id);
+
+    if (this.stopping || store.task(task.id)?.state === "paused") return { stop: true };
+    const result = outcome.result;
+    if (result?.["usageLimit"] === true) {
+      store.append({
+        type: "task.state",
+        taskId: task.id,
+        data: { state: "queued", reason: "usage limit" },
+      });
+      return { stop: true };
+    }
+    if (outcome.exit.crashed || !result || result["isError"] === true) {
+      const reason = outcome.exit.crashed
+        ? `process ended without a result (exit ${outcome.exit.exit ?? "signal"})`
+        : String(result?.["terminalReason"] ?? "run reported an error");
+      store.append({ type: "step.blocked", taskId: task.id, data: { n: def.n, reason } });
+      store.append({ type: "task.failed", taskId: task.id, data: { reason, step: def.n } });
+      return { stop: true };
+    }
+    return { stop: false, text: String(result["resultText"] ?? result["result"] ?? "") };
+  }
+
+  /** A run for this step that was cut off before it finished, so its session can be continued. */
+  private resumable(task: Task, n: number, ctx: DaemonContext): string | undefined {
+    const run = ctx.store
+      .runs(task.id)
+      .filter((r) => r.step === n)
+      .at(-1);
+    if (!run?.sessionId) return undefined;
+    const finished = ctx.store
+      .events({ taskId: task.id, types: ["run.result"] })
+      .some((e) => e.runId === run.id);
+    return finished ? undefined : run.sessionId;
+  }
+
+  private async gatesFailed(
+    task: Task,
+    pipeline: Pipeline,
+    def: StepDef,
+    report: string,
+    ctx: DaemonContext,
+    dir: string,
+  ): Promise<StepOutcome> {
+    const target = def.retryStep;
+    if (target !== undefined && this.attemptsSince(task, target, ctx) < MAX_STEP_ATTEMPTS) {
+      this.reopen(task, pipeline, target, report, ctx, dir);
+      return "continue";
+    }
+    ctx.store.append({
+      type: "step.blocked",
+      taskId: task.id,
+      data: { n: def.n, reason: "checks failing" },
+    });
+    return this.escalate(
+      task,
+      pipeline,
+      def,
+      `Checks are still failing after ${MAX_STEP_ATTEMPTS} tries.\n\n${report}`,
+      ctx,
+    );
+  }
+
+  private async escalate(
+    task: Task,
+    pipeline: Pipeline,
+    def: StepDef,
+    summary: string,
+    ctx: DaemonContext,
+  ): Promise<StepOutcome> {
+    ctx.store.append({ type: "step.blocked", taskId: task.id, data: { n: def.n } });
+    await this.writeState(
+      task,
+      pipeline,
+      ctx,
+      [summary.split("\n")[0] ?? "blocked"],
+      `waiting on a person: ${def.n} ${def.name}`,
+    );
+    this.requestApproval(task, def.n, "escalation", summary, ctx);
+    return "stop";
+  }
+
+  /** How many times a step has started since the last time a person answered an escalation. */
+  private attemptsSince(task: Task, n: number, ctx: DaemonContext): number {
+    const answered = ctx.store
+      .approvals({ taskId: task.id })
+      .filter((a) => a.kind === "escalation" && a.decidedAt !== undefined)
+      .at(-1)?.decidedAt;
+    return ctx.store
+      .events({ taskId: task.id, types: ["step.started"] })
+      .filter((e) => (e.data["step"] as Step).n === n && e.at >= (answered ?? 0)).length;
+  }
+
+  private writeArtifact(dir: string, def: StepDef, text: string): void {
+    if (def.writes) writeFileSync(join(dir, def.writes), text);
+  }
+
+  private async writeState(
+    task: Task,
+    pipeline: Pipeline,
+    ctx: DaemonContext,
+    blockers: string[],
+    next: string,
+  ): Promise<void> {
+    const fresh = ctx.store.task(task.id) ?? task;
+    const files = await ctx.git.changedFiles(task.slug).catch(() => []);
+    writeState(ctx.repoRoot, {
+      task: fresh,
+      pipeline,
+      steps: ctx.store.steps(task.id),
+      mode: ctx.mode(),
+      files,
+      blockers,
+      next,
+    });
+  }
+}
