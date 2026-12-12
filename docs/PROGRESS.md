@@ -2,13 +2,13 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P1.03 Event store
+**Next step:** P1.04 Claude Code CLI contract check and test fixtures
 
 ## Phase 1: scheduler and dashboard
 
 - [x] P1.01 Workspace scaffold
 - [x] P1.02 Core schemas and `owl init`
-- [ ] P1.03 Event store
+- [x] P1.03 Event store
 - [ ] P1.04 Claude Code CLI contract check and test fixtures
 - [ ] P1.05 Claude adapter
 - [ ] P1.06 Git manager: fetch, worktrees, ports, checkpoints
@@ -47,6 +47,7 @@ Plan section 9.
 | 2026-12-13 | – | Kickoff bundle created | Start with P1.01 |
 | 2026-12-13 | P1.01 | pnpm workspace with 10 packages, strict TS, tsup, vitest, ESLint, Prettier; `owl --version` prints 0.0.0 and `--help` lists stub commands | pnpm 12 needs `allowBuilds` in pnpm-workspace.yaml; tsup pinned to 8 (9 needs Node 22.18+), TypeScript to 6.0 (typescript-eslint limit). Prettier skips docs/. Start P1.02 |
 | 2026-12-13 | P1.02 | zod schemas, config loader with line-numbered errors, `owl init`, testkit temp-repo helper | Workspace packages resolve to src through tsconfig paths and a vitest alias; cli bundles @nestwork/* with tsup noExternal. |
+| 2026-12-13 | P1.03 | SQLite event store: append, subscribe, queries, projections, snapshots, rebuild | Projections update in the same transaction as the append. Event payload shapes the reducer expects are in packages/store/src/reducer.ts (e.g. task.queued carries data.task, run.started carries data.run). |
 
 ## Decisions made during the build
 

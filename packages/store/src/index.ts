@@ -1,1 +1,2 @@
-export const PACKAGE_NAME = "@nestwork/store";
+export * from "./store.js";
+export { PROJECTION_TABLES } from "./schema.js";

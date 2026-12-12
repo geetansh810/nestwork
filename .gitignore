@@ -7,3 +7,4 @@ dist
 .nestwork/wt/
 .nestwork/tasks/
 .nestwork/logs/
+.test-tmp
