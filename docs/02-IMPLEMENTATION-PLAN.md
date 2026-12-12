@@ -40,12 +40,13 @@ These facts come from the Claude Code docs page "Run Claude Code programmaticall
   - `system` / `init`: model, tools, MCP servers, plugins, and `capabilities` for feature detection.
   - `assistant` and `user` messages: tool calls and tool results. A subagent's messages carry `parent_tool_use_id`.
   - `system` / `api_retry`: `attempt`, `max_retries`, `retry_delay_ms`, `error_status` and `error`. `error` is one of `rate_limit`, `overloaded`, `authentication_failed`, `billing_error`, … **This is the usage pacer's main signal.**
+  - `rate_limit_event` (found in P1.04): `unifiedWindows.five_hour.utilization` and `seven_day.utilization`, 0 to 1, on every run. **A real usage signal for the pacer.**
   - `result`: the final text, `session_id`, usage, `total_cost_usd`, and `permission_denials`. Another turn can follow a result, so match results by `type`, not by position.
 - **Resume:** `--resume <session_id>` continues a session; `--continue` takes the latest one. Pausing a task means stopping the run and resuming it later.
 - **Stop:** SIGINT ends the current turn cleanly. SIGTERM exits with code 143 and leaves the turn unfinished. Nestwork sends SIGINT, waits, then SIGTERM.
 - **Permissions:** `--allowedTools "Read,Edit,Bash(pnpm test *)"` uses permission-rule syntax. `--permission-mode` takes `acceptEdits`, `dontAsk` or `auto`. From v2.1.302, a `-p` run starts in Manual mode, which denies anything not allowed. `--permission-prompts none` (v2.1.259+) denies prompts in unattended runs instead of waiting.
 - **Prompting:**
-  - `--append-system-prompt` and `--append-system-prompt-file` add step and lean-mode instructions and keep Claude Code's defaults.
+  - `--append-system-prompt <text>` adds step and lean-mode instructions and keeps Claude Code's defaults. There is no `--append-system-prompt-file` in 2.1.346 (checked in P1.04), so the adapter reads the prompt file and passes its text.
   - `--json-schema` returns `structured_output`, which suits review verdicts and plans.
 - **Agents and plugins:**
   - `--agents <file-or-json>` passes agent definitions for one run, so built-in agents never have to be written into the user's repo.
