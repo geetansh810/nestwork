@@ -1,0 +1,41 @@
+// One place for event type names, so a typo is a compile error.
+export const EVENT_TYPES = [
+  "task.queued",
+  "task.started",
+  "task.state",
+  "task.done",
+  "task.failed",
+  "step.started",
+  "step.done",
+  "step.blocked",
+  "run.started",
+  "run.tool",
+  "run.retry",
+  "run.result",
+  "run.exited",
+  "gate.passed",
+  "gate.failed",
+  "approval.requested",
+  "approval.given",
+  "pacer.paused",
+  "pacer.resumed",
+  "git.fetched",
+  "git.drift",
+  "git.checkpoint",
+  "mode.changed",
+  "daemon.started",
+  "daemon.stopped",
+] as const;
+
+export type EventType = (typeof EVENT_TYPES)[number];
+
+// Work log "kind" column, mapped from the event type (plan section 5).
+export type LogKind = "test" | "gate" | "route" | "git" | "run" | "task";
+
+export function logKind(type: EventType): LogKind {
+  if (type.startsWith("gate.")) return "gate";
+  if (type.startsWith("git.")) return "git";
+  if (type.startsWith("run.")) return "run";
+  if (type === "mode.changed" || type.startsWith("pacer.")) return "route";
+  return "task";
+}

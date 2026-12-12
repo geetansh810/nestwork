@@ -1,1 +1,1 @@
-export const PACKAGE_NAME = "@nestwork/testkit";
+export * from "./temp-repo.js";
