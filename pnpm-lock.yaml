@@ -174,7 +174,15 @@ importers:
 
   packages/daemon: {}
 
-  packages/git: {}
+  packages/git:
+    dependencies:
+      '@nestwork/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@nestwork/testkit':
+        specifier: workspace:*
+        version: link:../testkit
 
   packages/library: {}
 
