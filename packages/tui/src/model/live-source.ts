@@ -1,14 +1,18 @@
 import { execFileSync } from "node:child_process";
 import { RpcClient, isDaemonUp, socketPath } from "@nestwork/daemon";
 import type { Actions } from "./actions.js";
-import type { DetailVm, DiffFileVm } from "./types.js";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { CostVm, DetailVm, DiffFileVm, LogPage, LogQuery } from "./types.js";
 import { describeReply, emptyHome, readHome, writeHome, type HomeState } from "./start.js";
 import {
   WORK_LOG_TYPES,
   buildViewModel,
   offlineModel,
+  toWorkLogRow,
   type LiveConfig,
   type Overview,
+  type OverviewTask,
 } from "./live.js";
 import type { DashboardStore } from "./store.js";
 
@@ -19,6 +23,7 @@ const LOG_TAIL = 60;
 const DONE_TAIL = 300;
 const OUTPUT_TAIL = 40;
 const CHECK_TAIL = 30;
+const LOG_PAGE_MAX = 1000;
 
 function outputLine(e: {
   type: string;
@@ -54,6 +59,7 @@ export class LiveSource {
   /** The agent the detail screen shows, or null. */
   private watched: string | null = null;
   private home: HomeState = emptyHome();
+  private tasks = new Map<number, OverviewTask>();
 
   constructor(
     cwd: string,
@@ -138,6 +144,7 @@ export class LiveSource {
         }),
       ]);
       const midnight = new Date().setHours(0, 0, 0, 0);
+      this.tasks = new Map(overview.tasks.map((t) => [t.id, t]));
       const detail = this.watched ? await this.loadDetail(client, overview) : null;
       this.store.set(
         buildViewModel({
@@ -147,6 +154,7 @@ export class LiveSource {
           doneToday: done.events.filter((e) => e.at >= midnight).length,
           detail,
           homeState: this.home,
+          rawConfig: config as unknown as Record<string, unknown>,
           sinceEvents: [...(done.events as never[]), ...failed.events],
         }),
       );
@@ -219,6 +227,52 @@ export class LiveSource {
     };
   }
 
+  /** Work-log rows matching the filters, newest first. Text matches the line, the agent or the task id. */
+  private async loadLog(query: LogQuery): Promise<LogPage> {
+    const client = this.client;
+    if (!client) return { rows: [], total: 0 };
+    const kinds = query.kinds?.length ? { kinds: query.kinds } : { types: WORK_LOG_TYPES };
+    const { events } = await client.call<{ events: never[] }>("log.query", {
+      ...kinds,
+      tail: true,
+      limit: LOG_PAGE_MAX,
+    });
+    const text = query.text?.trim().toLowerCase();
+    const rows = events
+      .map((e) => toWorkLogRow(e, this.tasks))
+      .filter((r): r is NonNullable<typeof r> => r !== undefined)
+      .filter((r) => !query.agent || r.agent === query.agent)
+      .filter((r) => !text || `${r.text} ${r.agent} ${r.task ?? ""}`.toLowerCase().includes(text))
+      .reverse();
+    return { rows: rows.slice(0, query.limit), total: rows.length };
+  }
+
+  private async loadCost(days: number): Promise<CostVm> {
+    const client = this.client;
+    if (!client)
+      return { tasks: [], models: [], agents: [], totals: { tokens: 0, tasks: 0, merged: 0 } };
+    const cost = await client.call<{
+      tasks: { name: string; models: string[]; tokens: number; tries: number; result: string }[];
+      models: { name: string; tokens: number }[];
+      agents: { name: string; tokens: number }[];
+      totals: { tokens: number; tasks: number; merged: number };
+    }>("cost.get", { days });
+    return cost;
+  }
+
+  private exportCsv(name: string, header: string[], rows: string[][]): string {
+    const dir = join(this.repoRoot, ".nestwork", "exports");
+    mkdirSync(dir, { recursive: true });
+    const quote = (cell: string) =>
+      /[",\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell;
+    const file = join(
+      dir,
+      `${name}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.csv`,
+    );
+    writeFileSync(file, `${[header, ...rows].map((r) => r.map(quote).join(",")).join("\n")}\n`);
+    return file;
+  }
+
   actions(): Actions {
     const call = async (method: string, params: unknown) => {
       if (!this.client) throw new Error("The daemon is not running. Start it with: owl up");
@@ -256,6 +310,9 @@ export class LiveSource {
       },
       setMode: (mode) => call("mode.set", { mode }),
       setConfig: (path, value) => call("config.set", { path, value }),
+      loadLog: (query) => this.loadLog(query),
+      loadCost: (days) => this.loadCost(days),
+      exportCsv: (name, header, rows) => Promise.resolve(this.exportCsv(name, header, rows)),
       undo: (target) => call("tasks.undo", { target }),
       watchAgent: (name) => {
         this.watched = name;

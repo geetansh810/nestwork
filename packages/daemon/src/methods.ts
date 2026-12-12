@@ -40,6 +40,7 @@ const target = z.union([z.number().int().positive(), z.string().min(1)]);
 const schemas = {
   tasksList: z.object({ state: z.enum(TASK_STATES).optional() }).default({}),
   tasksGet: z.object({ target }),
+  cost: z.object({ days: z.number().int().min(1).max(90).default(1) }).default({ days: 1 }),
   enqueue: z.object({
     title: z.string().min(1),
     slug: z.string().min(1).optional(),
@@ -211,6 +212,68 @@ export function taskViews(store: DaemonContext["store"], repoRoot?: string): Tas
         : null,
     };
   });
+}
+
+export interface CostReport {
+  since: number;
+  tasks: {
+    id: number;
+    name: string;
+    models: string[];
+    tokens: number;
+    tries: number;
+    result: Task["state"];
+  }[];
+  models: { name: string; tokens: number }[];
+  agents: { name: string; tokens: number }[];
+  totals: { tokens: number; tasks: number; merged: number };
+}
+
+/** `claude-haiku-5-5` and `haiku` are both haiku. */
+export function modelAlias(model: string): string {
+  const known = ["haiku", "sonnet", "opus", "fable"].find((m) => model.toLowerCase().includes(m));
+  return known ?? model;
+}
+
+/** Tokens by task, model and agent for runs that started since `since`, most tokens first. */
+export function costSince(store: DaemonContext["store"], since: number): CostReport {
+  const byTask = new Map<number, CostReport["tasks"][number]>();
+  const byModel = new Map<string, number>();
+  const byAgent = new Map<string, number>();
+  for (const run of store.runs()) {
+    if (run.startedAt < since) continue;
+    const tokens = run.tokensIn + run.tokensOut;
+    const model = modelAlias(run.model);
+    const task = store.task(run.taskId);
+    const entry = byTask.get(run.taskId) ?? {
+      id: run.taskId,
+      name: task?.slug ?? `task ${run.taskId}`,
+      models: [],
+      tokens: 0,
+      tries: 0,
+      result: task?.state ?? "queued",
+    };
+    entry.tokens += tokens;
+    entry.tries++;
+    if (!entry.models.includes(model)) entry.models.push(model);
+    byTask.set(run.taskId, entry);
+    byModel.set(model, (byModel.get(model) ?? 0) + tokens);
+    byAgent.set(run.agent, (byAgent.get(run.agent) ?? 0) + tokens);
+  }
+  const sorted = <T extends { tokens: number }>(rows: T[]) =>
+    rows.sort((a, b) => b.tokens - a.tokens);
+  const tasks = sorted([...byTask.values()]);
+  return {
+    since,
+    tasks,
+    models: sorted([...byModel].map(([name, tokens]) => ({ name, tokens }))),
+    agents: sorted([...byAgent].map(([name, tokens]) => ({ name, tokens }))),
+    totals: {
+      tokens: tasks.reduce((n, t) => n + t.tokens, 0),
+      tasks: tasks.length,
+      merged: tasks.filter((t) => t.result === "done").length,
+    },
+  };
 }
 
 export function startOfToday(now = new Date()): number {
@@ -442,6 +505,12 @@ export function buildMethods(
         tail: query.tail,
       });
       return { events: events.map((event) => ({ ...event, kind: logKind(event.type) })) };
+    },
+
+    "cost.get": (params) => {
+      const { days } = parse(schemas.cost, params);
+      const since = days === 1 ? startOfToday() : Date.now() - days * 24 * 60 * 60 * 1000;
+      return costSince(store, since);
     },
 
     "diff.get": async (params) => {

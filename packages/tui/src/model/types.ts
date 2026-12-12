@@ -58,6 +58,31 @@ export interface WorkLogVm {
   paused?: boolean;
   text: string;
   tokens: string | null;
+  /** The event type, e.g. `gate.failed`, for the entry panel. */
+  event?: string;
+  /** What the entry panel shows: what ran, what the agent saw, what it did. */
+  detail?: { ran?: string; saw?: string; did?: string; meta?: string };
+}
+
+export interface LogQuery {
+  /** Matches the text, agent or task id. */
+  text?: string;
+  kinds?: string[];
+  agent?: string;
+  limit: number;
+}
+
+export interface LogPage {
+  rows: WorkLogVm[];
+  /** How many rows match, before the limit. */
+  total: number;
+}
+
+export interface CostVm {
+  tasks: { name: string; models: string[]; tokens: number; tries: number; result: string }[];
+  models: { name: string; tokens: number }[];
+  agents: { name: string; tokens: number }[];
+  totals: { tokens: number; tasks: number; merged: number };
 }
 
 export interface ApprovalVm {
@@ -155,4 +180,6 @@ export interface ViewModel {
   workLogTotals: { eventsToday: number; tasks: number; agents: number; matching: number };
   startPage: StartPageVm;
   detail: DetailVm | null;
+  /** The whole config, for the settings page. */
+  config: Record<string, unknown>;
 }

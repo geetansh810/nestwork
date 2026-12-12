@@ -222,6 +222,57 @@ describe("events.subscribe and log.query", () => {
   });
 });
 
+describe("cost.get", () => {
+  it("adds tokens by task, model and agent, most first", async () => {
+    const a = await enqueue("Big one");
+    const b = await enqueue("Small one");
+    const run = (id: string, task: Task, agent: string, model: string, tokens: number) => {
+      h.daemon.eventStore.append({
+        type: "run.started",
+        taskId: task.id,
+        runId: id,
+        data: {
+          run: {
+            id,
+            taskId: task.id,
+            step: 0,
+            agent,
+            role: "dev",
+            source: "built-in",
+            model,
+            startedAt: Date.now(),
+            tokensIn: 0,
+            tokensOut: 0,
+            costUsd: 0,
+          },
+        },
+      });
+      h.daemon.eventStore.append({
+        type: "run.result",
+        taskId: task.id,
+        runId: id,
+        data: { tokensIn: tokens, tokensOut: 100 },
+      });
+    };
+    run("r1", a, "dev-1", "claude-sonnet-5-5", 9000);
+    run("r2", a, "dev-1", "claude-opus-5-5", 20000);
+    run("r3", b, "dev-2", "claude-haiku-5-5", 400);
+
+    const cost = await h.client.call<{
+      tasks: { name: string; tokens: number; tries: number; models: string[] }[];
+      models: { name: string; tokens: number }[];
+      totals: { tokens: number; tasks: number };
+    }>("cost.get");
+
+    expect(cost.tasks.map((t) => [t.name, t.tokens, t.tries, t.models])).toEqual([
+      ["big-one", 29200, 2, ["sonnet", "opus"]],
+      ["small-one", 500, 1, ["haiku"]],
+    ]);
+    expect(cost.models.map((m) => m.name)).toEqual(["opus", "sonnet", "haiku"]);
+    expect(cost.totals).toMatchObject({ tokens: 29700, tasks: 2 });
+  });
+});
+
 describe("protocol errors", () => {
   it("answers unknown methods and bad params with standard codes", async () => {
     expect(await code(h.client.call("nope"))).toBe(-32601);

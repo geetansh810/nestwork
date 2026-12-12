@@ -84,6 +84,8 @@ export interface BuildInput {
   detail?: DetailVm | null;
   /** What the start page remembers from last time. */
   homeState?: HomeState;
+  /** The whole config as the daemon holds it, for the settings page. */
+  rawConfig?: Record<string, unknown>;
   /** Finished and failed events since the person last closed the dashboard. */
   sinceEvents?: NestworkEvent[];
 }
@@ -144,6 +146,18 @@ export function toWorkLogRow(
         kind: "test",
         ok: !failed,
         text: `${String(d["command"])}${failed && first ? ` · ${first}` : ""}`,
+        event: event.type,
+        detail: {
+          ran: String(d["command"]),
+          ...(failed && {
+            saw: String(d["output"] ?? "")
+              .trim()
+              .split("\n")
+              .slice(-4)
+              .join("\n"),
+          }),
+          meta: `${String(d["gate"])} · exit ${String(d["exitCode"])}`,
+        },
       };
     }
     case "approval.requested":
@@ -408,6 +422,7 @@ export function buildViewModel(input: BuildInput): ViewModel {
     },
     startPage: startPage(input, overview, tasks, waiting, queued, agents.length, now),
     detail: input.detail ?? null,
+    config: input.rawConfig ?? (input.config as unknown as Record<string, unknown>),
   };
 }
 

@@ -1,3 +1,4 @@
+import { ConfigSchema } from "@nestwork/core";
 import type { DetailVm, DiffLineVm, ViewModel } from "../model/types.js";
 import { SAMPLE_STATE } from "./sample-state.js";
 
@@ -91,5 +92,14 @@ export function demoModel(): ViewModel {
       { type: "page" as const, page: 1 },
     ],
   };
-  return { ...base, startPage, tasks, detail: demoDetail(base as never, detailDiff) };
+  return {
+    ...base,
+    startPage,
+    tasks,
+    detail: demoDetail(base as never, detailDiff),
+    config: { ...ConfigSchema.parse({ base: base.repo.base }) } as unknown as Record<
+      string,
+      unknown
+    >,
+  };
 }

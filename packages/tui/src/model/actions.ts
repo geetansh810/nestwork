@@ -1,3 +1,4 @@
+import type { CostVm, LogPage, LogQuery, WorkLogVm } from "./types.js";
 /** What the dashboard can ask the daemon to do. Demo mode swaps in no-ops. */
 export interface Actions {
   approve(target: string | number): Promise<void>;
@@ -9,6 +10,10 @@ export interface Actions {
   setMode(mode: "step" | "gated" | "night"): Promise<void>;
   setConfig(path: string, value: unknown): Promise<void>;
   undo(target: string | number): Promise<void>;
+  loadLog(query: LogQuery): Promise<LogPage>;
+  loadCost(days: number): Promise<CostVm>;
+  /** Writes rows to a CSV file and says where. */
+  exportCsv(name: string, header: string[], rows: string[][]): Promise<string>;
   /** Tells the live source which agent the detail screen shows, or null when none. */
   watchAgent(name: string | null): void;
 }
@@ -21,6 +26,7 @@ export interface EnqueueReply {
 }
 
 const done = () => Promise.resolve();
+export type { WorkLogVm };
 
 export const noActions: Actions = {
   approve: done,
@@ -31,5 +37,14 @@ export const noActions: Actions = {
   setMode: done,
   setConfig: done,
   undo: done,
+  loadLog: () => Promise.resolve({ rows: [], total: 0 }),
+  loadCost: () =>
+    Promise.resolve({
+      tasks: [],
+      models: [],
+      agents: [],
+      totals: { tokens: 0, tasks: 0, merged: 0 },
+    }),
+  exportCsv: (name) => Promise.resolve(name),
   watchAgent: () => undefined,
 };
