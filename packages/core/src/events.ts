@@ -21,6 +21,7 @@ export const EVENT_TYPES = [
   "approval.requested",
   "approval.given",
   "pacer.paused",
+  "pacer.probe",
   "pacer.resumed",
   "git.fetched",
   "git.drift",

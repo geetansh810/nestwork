@@ -120,6 +120,14 @@ export class EventStore {
     return rows.map(toEvent);
   }
 
+  /** The most recent event of a type, e.g. the last usage report. */
+  latest(type: EventType): NestworkEvent | undefined {
+    const row = this.db
+      .prepare("SELECT * FROM events WHERE type = ? ORDER BY seq DESC LIMIT 1")
+      .get(type) as EventRow | undefined;
+    return row ? toEvent(row) : undefined;
+  }
+
   lastSeq(): number {
     const row = this.db.prepare("SELECT COALESCE(MAX(seq), 0) AS seq FROM events").get() as {
       seq: number;

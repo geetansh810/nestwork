@@ -67,9 +67,14 @@ export class SchedulerService implements DaemonService {
         if (this.inflight.has(event.taskId)) void this.executor.pause(event.taskId);
       }
       if (
-        ["task.queued", "task.state", "task.done", "task.failed", "config.changed"].includes(
-          event.type,
-        )
+        [
+          "task.queued",
+          "task.state",
+          "task.done",
+          "task.failed",
+          "config.changed",
+          "pacer.resumed",
+        ].includes(event.type)
       ) {
         this.kick();
       }
@@ -139,7 +144,8 @@ export class SchedulerService implements DaemonService {
         now,
         running,
         all,
-        ...(this.options.allow && { allow: this.options.allow }),
+        allow: (task) =>
+          (this.options.allow?.(task) ?? true) && context.gates.every((gate) => gate(task)),
       });
       if (!next) return;
 

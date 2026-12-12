@@ -96,6 +96,7 @@ export class Daemon {
         ports: new PortAllocator(this.config.limits.ports),
         config: () => this.requireConfig(),
         mode: () => this.currentMode(),
+        gates: [],
         log,
       };
 

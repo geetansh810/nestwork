@@ -10,3 +10,4 @@ export * from "./slug.js";
 export { recover, type RecoveryReport } from "./recover.js";
 export * from "./scheduler/index.js";
 export * from "./services.js";
+export * from "./pacer/index.js";

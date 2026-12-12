@@ -46,8 +46,7 @@ describe("ResourceMonitor", () => {
       () => caps,
       s,
     );
-    monitor.start();
-    monitor.stop();
+    monitor.prime();
     advance(s, 2000, 100);
     await monitor.sample();
     advance(s, 2000, 20);

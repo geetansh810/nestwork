@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P1.09 Usage pacer and night-shift window
+**Next step:** P1.10 Pipeline engine, task files, autonomy modes
 
 ## Phase 1: scheduler and dashboard
 
@@ -14,7 +14,7 @@ Read this first in every session. Tick a step only when its "Done when" checks p
 - [x] P1.06 Git manager: fetch, worktrees, ports, checkpoints
 - [x] P1.07 Daemon process and RPC
 - [x] P1.08 Scheduler and resource caps
-- [ ] P1.09 Usage pacer and night-shift window
+- [x] P1.09 Usage pacer and night-shift window
 - [ ] P1.10 Pipeline engine, task files, autonomy modes
 - [ ] P1.11 CLI commands
 - [ ] P1.12 TUI foundation
@@ -53,6 +53,7 @@ Plan section 9.
 | 2026-12-13 | P1.06 | Git manager: fetchBase (never pulls, offline fallback), worktrees with copied CLAUDE.md/.claude and restore, ports and db names, checkpoints under refs/nestwork, undo, drift and refetch timer | Worktree metadata lives in .nestwork/wt/<slug>.json (baseSha, copied files). undo goes back one checkpoint, or to the base when only one exists. GitManager takes an emit callback for git.* events; the daemon should pass one that appends to the store. |
 | 2026-12-13 | P1.07 | Daemon: JSON-RPC server on a Unix socket, 13 methods, single-instance lock, crash recovery, owl up/down | State changes are events: approve/reject/pause/resume append events and services react. Services plug in through DaemonOptions.services (DaemonService in context.ts). After a crash, runs without endedAt are closed as orphaned and running tasks go back to queued; the scheduler should resume them with run.sessionId. Socket falls back to the temp dir when the repo path is too long. |
 | 2026-12-13 | P1.08 | Scheduler service: priority with aging, dependencies, file-overlap rule, agent/CPU/RAM caps with spaced admission, resource monitor, run recorder, DirectExecutor | The manual 15-agent check is deferred to P1.18. Scheduler takes an allow(task) gate for the pacer and night window, and an Executor (P1.10 replaces DirectExecutor). Services can add RPC methods and status fields. run.session event records the session id as soon as claude prints init. Native or CommonJS deps must be listed in the cli package so tsup keeps them external. |
+| 2026-12-13 | P1.09 | Usage pacer: open/pacing/closed state machine fed by claude's own rate_limit_event utilisation, retries and limit failures; probe run with back-off; night-shift window gate | Usage is a reported reading (5h/7d utilisation from claude), not an estimate; status.pacer.usageSource says 'reported by claude' or 'no signal yet'. Gates: context.gates is the list the scheduler checks; the pipeline engine can add its own. Night tasks (task.night) start only inside pacing.nightShift in local time. defaultServices() now returns pacer + scheduler. |
 
 ## Decisions made during the build
 

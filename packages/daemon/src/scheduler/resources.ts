@@ -135,6 +135,7 @@ export class ResourceMonitor {
   private previous: { idle: number; total: number } | undefined;
   private latest: ResourceSnapshot;
   private timer: NodeJS.Timeout | undefined;
+  private stopped = false;
 
   constructor(
     private readonly runs: () => TrackedRun[],
@@ -145,13 +146,20 @@ export class ResourceMonitor {
     this.latest = { at: sources.now(), cpuAvgPercent: 0, ramUsedGb: 0, ramTotalGb: 0, runs: [] };
   }
 
-  start(intervalMs = SAMPLE_INTERVAL_MS): void {
+  /** Takes the CPU reading the first sample is measured against. */
+  prime(): void {
     this.previous = this.sources.cpuTimes();
-    this.timer = setInterval(() => void this.sample(), intervalMs);
+  }
+
+  start(intervalMs = SAMPLE_INTERVAL_MS): void {
+    this.prime();
+    // A failed sample (a process vanished mid-read) only means one stale reading.
+    this.timer = setInterval(() => void this.sample().catch(() => undefined), intervalMs);
     this.timer.unref();
   }
 
   stop(): void {
+    this.stopped = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
   }
@@ -169,19 +177,16 @@ export class ResourceMonitor {
     this.previous = times;
 
     const mem = await this.sources.memory();
+    if (this.stopped) return this.latest;
     this.window.push({ at, cpuPercent, ramUsedGb: mem.usedGb, ramTotalGb: mem.totalGb });
     while (this.window.length > 1 && at - (this.window[0]?.at ?? at) > CPU_WINDOW_MS)
       this.window.shift();
     const cpuAvgPercent =
       this.window.reduce((sum, s) => sum + s.cpuPercent, 0) / this.window.length;
 
-    this.latest = {
-      at,
-      cpuAvgPercent,
-      ramUsedGb: mem.usedGb,
-      ramTotalGb: mem.totalGb,
-      runs: await this.sampleRuns(),
-    };
+    const runs = await this.sampleRuns();
+    if (this.stopped) return this.latest;
+    this.latest = { at, cpuAvgPercent, ramUsedGb: mem.usedGb, ramTotalGb: mem.totalGb, runs };
     this.onSample(this.latest);
     return this.latest;
   }

@@ -1,7 +1,10 @@
-import type { Config, Mode } from "@nestwork/core";
+import type { Config, Mode, Task } from "@nestwork/core";
 import type { GitManager, PortAllocator } from "@nestwork/git";
 import type { EventStore } from "@nestwork/store";
 import type { RpcMethods } from "./rpc-server.js";
+
+/** A condition a queued task must pass before the scheduler may start it. */
+export type TaskGate = (task: Task) => boolean;
 
 /** What every service and RPC method can reach. */
 export interface DaemonContext {
@@ -13,6 +16,8 @@ export interface DaemonContext {
   config(): Config;
   /** The autonomy mode now in force: the last `mode.changed` event, else the config. */
   mode(): Mode;
+  /** Gates every queued task must pass to start. Services add theirs (usage pacer, night window). */
+  readonly gates: TaskGate[];
   log(message: string): void;
 }
 
