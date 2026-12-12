@@ -16,11 +16,13 @@
     "@nestwork/git": "workspace:*",
     "@nestwork/adapter-claude": "workspace:*",
     "yaml": "^2.9.1",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "pidusage": "^4.1.0"
   },
   "devDependencies": {
     "@nestwork/testkit": "workspace:*",
     "esbuild": "^0.27.7",
-    "better-sqlite3": "^13.2.0"
+    "better-sqlite3": "^13.2.0",
+    "@types/pidusage": "^2.0.5"
   }
 }

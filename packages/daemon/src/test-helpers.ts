@@ -16,9 +16,12 @@ export function writeConfig(repo: TempRepo, overrides: Record<string, unknown> =
   repo.write(`${NESTWORK_DIR}/${CONFIG_FILE}`, stringify(config));
 }
 
-export async function startHarness(options: Partial<DaemonOptions> = {}): Promise<Harness> {
+export async function startHarness(
+  options: Partial<DaemonOptions> = {},
+  config: Record<string, unknown> = {},
+): Promise<Harness> {
   const repo = createTempRepo({ remote: true });
-  writeConfig(repo);
+  writeConfig(repo, config);
   const daemon = new Daemon({ repoRoot: repo.dir, ...options });
   await daemon.start();
   const client = await RpcClient.connect(daemon.socket);

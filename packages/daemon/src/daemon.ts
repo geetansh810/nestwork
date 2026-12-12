@@ -120,6 +120,14 @@ export class Daemon {
           this.config = config;
         },
       );
+      for (const service of this.services) Object.assign(methods, service.methods?.());
+      const baseStatus = methods["status"];
+      if (baseStatus) {
+        methods["status"] = async (params, connection) => ({
+          ...((await baseStatus(params, connection)) as Record<string, unknown>),
+          ...Object.assign({}, ...this.services.map((s) => s.statusFields?.() ?? {})),
+        });
+      }
       this.server = new RpcServer(methods, (error) => log(`rpc error: ${String(error)}`));
       await this.server.listen(this.socket);
       log(`daemon listening on ${this.socket}`);

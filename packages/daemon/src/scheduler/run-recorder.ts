@@ -1,0 +1,67 @@
+import { randomUUID } from "node:crypto";
+import type { AdapterEvent, RunExit, RunHandle } from "@nestwork/adapter-claude";
+import type { Run } from "@nestwork/core";
+import type { EventStore } from "@nestwork/store";
+
+const RUN_ID_LENGTH = 8;
+
+export interface RunMeta {
+  taskId: number;
+  step: number;
+  agent: string;
+  role: string;
+  model: string;
+  source: Run["source"];
+  port?: number;
+  agentFileHash?: string;
+}
+
+export interface RunOutcome {
+  runId: string;
+  exit: RunExit;
+  /** Data of the final `run.result` event, if the run produced one. */
+  result: Record<string, unknown> | undefined;
+}
+
+export const newRunId = (): string => `r-${randomUUID().slice(0, RUN_ID_LENGTH)}`;
+
+/**
+ * Writes a run's life into the store: the run record, then each adapter event
+ * under the run's id. Returns when the process has exited.
+ */
+export async function recordRun(
+  store: EventStore,
+  meta: RunMeta,
+  handle: RunHandle,
+  runId = newRunId(),
+): Promise<RunOutcome> {
+  const run: Run = {
+    id: runId,
+    taskId: meta.taskId,
+    step: meta.step,
+    agent: meta.agent,
+    role: meta.role,
+    source: meta.source,
+    model: meta.model,
+    startedAt: Date.now(),
+    tokensIn: 0,
+    tokensOut: 0,
+    costUsd: 0,
+    ...(handle.pid !== undefined && { pid: handle.pid }),
+    ...(meta.port !== undefined && { port: meta.port }),
+    ...(meta.agentFileHash !== undefined && { agentFileHash: meta.agentFileHash }),
+  };
+  store.append({ type: "run.started", taskId: meta.taskId, runId, data: { run } });
+
+  let result: Record<string, unknown> | undefined;
+  for await (const event of handle.events) {
+    if (event.type === "run.result") result = event.data;
+    store.append({ ...toStoreEvent(event), taskId: meta.taskId, runId });
+  }
+  return { runId, exit: await handle.done, result };
+}
+
+/** The adapter's own `run.started` (the CLI's init line) is the session record, not the run record. */
+function toStoreEvent(event: AdapterEvent): AdapterEvent {
+  return event.type === "run.started" ? { type: "run.session", data: event.data } : event;
+}

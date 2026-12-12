@@ -4,6 +4,7 @@ import { dirname } from "node:path";
 import {
   RpcClient,
   daemonLogPath,
+  defaultServices,
   isDaemonUp,
   runDaemon,
   socketPath,
@@ -148,6 +149,7 @@ export async function runDaemonProcess(repoRoot: string, options: UpOptions): Pr
   const daemon = await runDaemon({
     repoRoot,
     overrides: toOverrides(options),
+    services: defaultServices(),
     log: (message) => process.stdout.write(`${new Date().toISOString()} ${message}\n`),
   });
   await daemon.stopped;

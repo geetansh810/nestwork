@@ -16,7 +16,8 @@
     "@nestwork/core": "workspace:*",
     "yaml": "^2.9.1",
     "@nestwork/daemon": "workspace:*",
-    "better-sqlite3": "^13.2.0"
+    "better-sqlite3": "^13.2.0",
+    "pidusage": "^4.1.0"
   },
   "devDependencies": {
     "@nestwork/testkit": "workspace:*"

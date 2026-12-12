@@ -98,6 +98,9 @@ export function applyEvent(db: Database.Database, event: NestworkEvent): void {
     case "run.started":
       putRun(db, data["run"] as Run);
       return;
+    case "run.session":
+      updateRun(db, event.runId, pick(data, ["sessionId", "model"]));
+      return;
     case "run.result":
       updateRun(db, event.runId, pick(data, ["sessionId", "tokensIn", "tokensOut", "costUsd"]));
       return;

@@ -1,6 +1,7 @@
 import type { Config, Mode } from "@nestwork/core";
 import type { GitManager, PortAllocator } from "@nestwork/git";
 import type { EventStore } from "@nestwork/store";
+import type { RpcMethods } from "./rpc-server.js";
 
 /** What every service and RPC method can reach. */
 export interface DaemonContext {
@@ -19,6 +20,10 @@ export interface DaemonContext {
 export interface DaemonService {
   readonly name: string;
   start(context: DaemonContext): void | Promise<void>;
+  /** RPC methods this service adds, e.g. `resources.get`. */
+  methods?(): RpcMethods;
+  /** Fields merged into the `status` answer. */
+  statusFields?(): Record<string, unknown>;
   /** Stop new work and pause running runs with SIGINT; never kill for resources. */
   stop(): Promise<void>;
 }
