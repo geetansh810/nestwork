@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>5 · Narrow terminal (80 cols)</title>
+<style>
+@font-face{font-family:'JetBrains Mono';font-weight:400;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:600;src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:700;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:400;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}
+
+body{margin:0}
+.t{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:20px;color:#D6DAE1}
+.m{color:#8A93A6}.a{color:#F2B35B}.g{color:#7BD88F}.b{color:#82AAFF}.y{color:#E5C07B}
+.k{background:#232937;color:#D6DAE1;padding:0 4px;border-radius:3px;margin-right:3px}
+.row{display:grid;grid-template-columns:16px 84px 60px 1fr 64px 40px;column-gap:6px;padding:0 4px;white-space:nowrap}
+a{color:#82AAFF}a:hover{color:#B4CBFF}
+</style>
+</head>
+<body>
+<div class="t" style="width: 660px; height: 580px; box-sizing: border-box; background: #0B0D11; display: flex; flex-direction: column">
+<div class="m" style="height: 32px; background: #151922; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #222836">owl dash — 80×26</div>
+<div style="flex: 1; padding: 12px 18px; display: flex; flex-direction: column; gap: 10px; min-height: 0">
+<div style="display: flex; justify-content: space-between"><span><span style="font-weight: 700; color: #FFFFFF">nestwork</span> <span class="m">shop-web</span> <span class="m" style="margin-left: 6px">⎇</span> main <span class="m">· gated</span></span><span><span class="g">●4</span> <span class="a">◐2</span> <span class="y">‖1</span> <span class="m">○8</span></span></div>
+<div style="white-space: pre"><span class="m">cpu </span><span class="g">██████</span><span class="m">░░░░</span> 61%  <span class="m">ram </span><span class="g">██████</span><span class="m">░░░░</span> 9.8G  <span class="m">use </span><span class="y">██████</span><span class="m">░░░░</span> 58%</div>
+<div style="display: flex; gap: 14px; border-bottom: 1px solid #2A303C; padding-bottom: 4px; white-space: nowrap">
+<span style="color: #FFFFFF; font-weight: 600; border-bottom: 2px solid #82AAFF">1 overview</span><span class="m">2 log</span><span class="m">3 modules</span><span class="m">4 journal</span><span class="m">5 cost</span><span class="m">6 settings</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div class="row" style="background: #1C2230; border-left: 2px solid #82AAFF"><span class="g">●</span><span style="color: #FFFFFF; font-weight: 600">fe-dev-1</span><span>sonnet</span><span>dark mode toggle</span><span class="m">step 7</span><span class="m">12m</span></div>
+<div class="row"><span class="g">●</span><span>be-dev-1</span><span>sonnet</span><span>rate limit /login</span><span class="m">step 7</span><span class="m">9m</span></div>
+<div class="row"><span class="g">●</span><span>qa-1</span><span>haiku</span><span>flaky checkout test</span><span class="m">step 11</span><span class="m">6m</span></div>
+<div class="row"><span class="a">◐</span><span class="a">arch-1</span><span>opus</span><span class="a">plan ready · needs you</span><span class="a">step 5</span><span class="m">4m</span></div>
+<div class="row"><span class="g">●</span><span>fe-dev-2</span><span>sonnet</span><span>empty states</span><span class="m">step 7</span><span class="m">3m</span></div>
+<div class="row"><span class="y">‖</span><span>be-dev-2</span><span>sonnet</span><span class="y">paused · usage pacing</span><span class="m">step 7</span><span class="m">—</span></div>
+<div class="row"><span class="a">◐</span><span class="a">git-1</span><span>haiku</span><span class="a">push ready · needs you</span><span class="a">step 16</span><span class="m">1m</span></div>
+</div>
+<div style="border-top: 1px solid #2A303C; padding-top: 8px">
+<div class="m">fe-dev-1 · wt/dark-mode · :3001 · feature · step 7 build</div>
+<div><span class="m">›</span> running vitest --changed</div>
+<div><span class="m">›</span> <span class="g">✓ 18 passed</span></div>
+</div>
+</div>
+<div style="height: 32px; background: #151922; border-top: 1px solid #222836; display: flex; align-items: center; padding: 0 18px; gap: 10px; white-space: nowrap">
+<span><span class="k">enter</span><span class="m">open</span></span><span><span class="k">a</span><span class="m">approve</span></span><span><span class="k">1-6</span><span class="m">pages</span></span><span><span class="k">:</span><span class="m">cmds</span></span><span><span class="k">?</span><span class="m">help</span></span><span><span class="k">q</span><span class="m">quit</span></span>
+<span class="a" style="margin-left: auto">(O,O)</span>
+</div>
+</div>
+</body>
+</html>

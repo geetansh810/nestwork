@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nestwork cost</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.t{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:20px;color:#D6DAE1}
+.m{color:#8A93A6}.a{color:#F2B35B}.g{color:#7BD88F}.r{color:#F07178}.b{color:#82AAFF}.y{color:#E5C07B}
+.k{background:#232937;color:#D6DAE1;padding:0 5px;border-radius:3px;margin-right:4px}
+.panel{border:1px solid #2A303C;border-radius:4px;padding:8px 12px}
+.h{color:#8A93A6;font-weight:600;letter-spacing:.04em;margin-bottom:4px}
+.tile{border:1px solid #2A303C;border-radius:4px;padding:10px 14px}
+.big{font-size:22px;line-height:30px;font-weight:700;color:#FFFFFF}
+.cr{display:grid;grid-template-columns:150px 1fr 70px 60px 70px;column-gap:8px;padding:2px 6px;white-space:nowrap}
+.bar{height:10px;background:#222836;border-radius:3px}
+.bar i{display:block;height:10px;border-radius:3px}
+a{color:#82AAFF}a:hover{color:#B4CBFF}
+</style>
+</helmet>
+<div class="t" style="width: 1120px; height: 740px; box-sizing: border-box; background: #0B0D11; display: flex; flex-direction: column">
+<div class="m" style="height: 32px; background: #151922; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #222836">owl dash — shop-web — 120×36</div>
+<div style="flex: 1; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; min-height: 0">
+<div style="display: flex; justify-content: space-between">
+<div><span style="font-weight: 700; color: #FFFFFF">nestwork</span> <span class="m" style="margin-left: 10px">dir</span> ~/code/shop-web <span class="m" style="margin-left: 10px">⎇</span> main <span class="m" style="margin-left: 10px">· cost</span></div>
+<div class="m">today · tokens only on a Claude plan; money shown with an API key</div>
+</div>
+<div style="display: flex; gap: 22px; border-bottom: 1px solid #2A303C; padding-bottom: 6px; white-space: nowrap">
+<span class="m">1 overview</span><span class="m">2 work log</span><span class="m">3 modules</span><span class="m">4 journal</span><span style="color: #FFFFFF; font-weight: 600; border-bottom: 2px solid #82AAFF">5 cost</span><span class="m">6 settings</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div class="tile"><div class="m">tokens today</div><div class="big">412k</div><div class="m">across 41 tasks</div></div>
+<div class="tile" style="border-color: #2F5A3A"><div class="m">saved vs all-opus</div><div class="big g">−38%</div><div class="m">253k tokens not spent</div></div>
+<div class="tile"><div class="m">claude usage</div><div class="big y">58%</div><div class="m">of window · pacing on</div></div>
+<div class="tile"><div class="m">tokens per merged task</div><div class="big">31k</div><div class="m">last week: 44k</div></div>
+</div>
+<div style="flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; min-height: 0">
+<div class="panel" style="display: flex; flex-direction: column; gap: 2px">
+<div class="h">BY TASK · most tokens first</div>
+<div class="cr m"><span>task</span><span>models</span><span>tokens</span><span>tries</span><span>result</span></div>
+<div class="cr"><span>search-v2 plan</span><span>opus</span><span>27k</span><span>2</span><span class="a">◐ waiting</span></div>
+<div class="cr"><span>settings tabs</span><span>sonnet, haiku</span><span>45k</span><span>1</span><span class="g">✓ merged</span></div>
+<div class="cr"><span>rate limit /login</span><span>sonnet</span><span>31k</span><span>1</span><span class="g">● running</span></div>
+<div class="cr"><span>export CSV</span><span>sonnet → opus</span><span>29k</span><span>3</span><span class="g">● running</span></div>
+<div class="cr"><span>flaky checkout test</span><span>haiku</span><span>18k</span><span>1</span><span class="g">● running</span></div>
+<div class="cr"><span>empty states</span><span>sonnet</span><span>12k</span><span>1</span><span class="g">● running</span></div>
+<div class="cr"><span>7 test fixes</span><span>haiku</span><span>21k</span><span>1</span><span class="g">✓ merged</span></div>
+<div class="m" style="margin-top: auto; border-top: 1px solid #2A303C; padding-top: 6px">export CSV moved up to opus after two failed tries on sonnet</div>
+</div>
+<div class="panel" style="display: flex; flex-direction: column; gap: 8px">
+<div class="h">BY MODEL</div>
+<div><div style="display: flex; justify-content: space-between"><span>haiku</span><span class="m">61k</span></div><div class="bar"><i style="width: 21%; background: #82AAFF"></i></div></div>
+<div><div style="display: flex; justify-content: space-between"><span>sonnet</span><span class="m">289k</span></div><div class="bar"><i style="width: 100%; background: #82AAFF"></i></div></div>
+<div><div style="display: flex; justify-content: space-between"><span>opus</span><span class="m">62k</span></div><div class="bar"><i style="width: 21%; background: #82AAFF"></i></div></div>
+<div class="h" style="margin-top: 6px">THIS WEEK</div>
+<div>2.1M tokens <span class="m">·</span> <span class="g">1.3M saved</span></div>
+<div>first-try pass rate <span class="m">·</span> 81%</div>
+<div>tasks merged <span class="m">·</span> 64</div>
+</div>
+</div>
+</div>
+<div style="height: 34px; background: #151922; border-top: 1px solid #222836; display: flex; align-items: center; padding: 0 18px; gap: 14px; white-space: nowrap">
+<span><span class="k">1-6</span><span class="m">pages</span></span><span><span class="k">t</span><span class="m">today / week</span></span><span><span class="k">g</span><span class="m">group by task, agent, model</span></span><span><span class="k">e</span><span class="m">export csv</span></span><span><span class="k">?</span><span class="m">help</span></span>
+<span class="a" style="margin-left: auto">(O,O)</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":740}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

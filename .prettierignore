@@ -1,0 +1,8 @@
+dist
+node_modules
+design
+reference
+pnpm-lock.yaml
+docs
+README.md
+CLAUDE.md

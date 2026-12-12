@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Owlly expressions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.t{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:20px;color:#D6DAE1}
+.s{font-family:Inter,system-ui,sans-serif}
+.m{color:#8A93A6}.a{color:#F2B35B}.g{color:#7BD88F}.y{color:#E5C07B}.b{color:#82AAFF}.r{color:#F07178}
+.art{white-space:pre;font-size:20px;line-height:24px;font-weight:600}
+.face{border:1px solid #2A303C;border-radius:6px;padding:18px 16px;display:flex;flex-direction:column;gap:10px}
+a{color:#82AAFF}a:hover{color:#B4CBFF}
+</style>
+</helmet>
+<div class="t" style="width: 1120px; height: 680px; box-sizing: border-box; background: #0B0D11; padding: 32px 36px; display: flex; flex-direction: column; gap: 22px">
+<div>
+<h1 class="s" style="margin: 0; font-size: 26px; font-weight: 600; color: #FFFFFF">Owlly, the Nestwork architect</h1>
+<p class="s m" style="margin: 6px 0 0; font-size: 14px">Classic 4-line form. The body never moves; only the eyes and small extras change, so each animation redraws a few characters.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<div class="face"><div class="art"> ,___,
+ (o,o)
+ /)  )
+ -"-"-</div><span style="color: #FFFFFF">idle</span><span class="m">nothing needs you</span></div>
+<div class="face"><div class="art"> ,___,
+ (-,-)
+ /)  )
+ -"-"-</div><span style="color: #FFFFFF">blink</span><span class="m">once every few seconds when idle</span></div>
+<div class="face"><div class="art b"> ,___,
+ (o,-)
+ /)  )
+ -"-"-</div><span class="b">thinking</span><span class="m">eyes glance side to side while planning</span></div>
+<div class="face" style="border-color: #6B5530"><div class="art a"> ,___,
+ (O,O) !
+ /)  )
+ -"-"-</div><span class="a">needs you</span><span class="m">an approval is waiting</span></div>
+<div class="face"><div class="art g"> ,___,
+ (^,^)
+\(   )/
+ -"-"-</div><span class="g">done</span><span class="m">wings lift for one beat</span></div>
+<div class="face"><div class="art y"> ,___,
+ (;,;)
+ /)  )
+ -"-"-</div><span class="y">worried</span><span class="m">near a cap, or a task failing</span></div>
+<div class="face"><div class="art m"> ,___,  z
+ (u,u) z
+ /)  )
+ -"-"-</div><span class="m">sleeping</span><span class="m">no agents running, or night mode</span></div>
+<div class="face"><div class="art r"> ,___,
+ (&gt;,&lt;)
+ /)  )
+ -"-"-</div><span class="r">error</span><span class="m">something broke and needs you</span></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px">
+<div><span style="color: #FFFFFF">Start page</span><span class="m"> · full size, greets you, takes requests</span></div>
+<div><span style="color: #FFFFFF">Dashboard</span><span class="m"> · face only, right end of the key bar</span></div>
+<div><span style="color: #FFFFFF">80 columns</span><span class="m"> · face only, or off with --no-mascot</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":680}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

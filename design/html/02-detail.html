@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>2 · Agent detail, diff tab</title>
+<style>
+@font-face{font-family:'JetBrains Mono';font-weight:400;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:600;src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:700;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:400;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}
+
+body{margin:0}
+.t{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:20px;color:#D6DAE1}
+.m{color:#8A93A6}.a{color:#F2B35B}.g{color:#7BD88F}.r{color:#F07178}.b{color:#82AAFF}.y{color:#E5C07B}
+.k{background:#232937;color:#D6DAE1;padding:0 5px;border-radius:3px;margin-right:4px}
+.panel{border:1px solid #2A303C;border-radius:4px;padding:8px 12px}
+.h{color:#8A93A6;font-weight:600;letter-spacing:.04em;margin-bottom:4px}
+.ln{display:grid;grid-template-columns:36px 16px 1fr;white-space:pre}
+.add{background:#15261B}.del{background:#2B1719}
+a{color:#82AAFF}a:hover{color:#B4CBFF}
+</style>
+</head>
+<body>
+<div class="t" style="width: 1120px; height: 740px; box-sizing: border-box; background: #0B0D11; display: flex; flex-direction: column">
+<div class="m" style="height: 32px; background: #151922; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #222836">owl dash — shop-web — 120×36</div>
+<div style="flex: 1; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; min-height: 0">
+<div style="display: flex; justify-content: space-between">
+<div><span class="m">nestwork ›</span> <span class="m">agents ›</span> <span style="font-weight: 700; color: #FFFFFF">fe-dev-1</span>  <span class="g">● running</span></div>
+<div class="m">frontend · sonnet <span class="b">(routed: feature work)</span> · attempt 1 · 42k tokens · 12m</div>
+</div>
+<div style="margin-top: -6px"><span class="m">dir</span> ~/code/shop-web/.nestwork/wt/dark-mode <span class="m" style="margin-left: 10px">⎇</span> feat/dark-mode <span class="m" style="margin-left: 10px">· repo on ⎇ main</span></div>
+<div style="margin-top: -6px; white-space: nowrap"><span class="m">task</span> 412 dark-mode <span class="m">· feature ·</span> <span class="g">███████</span><span class="b">▓</span><span class="m">░░░░░░░░░</span> step 7 build <span class="m">· next: 8 code review by arch-1 · mode gated</span></div>
+<div style="flex: 1; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 12px; min-height: 0">
+<div class="panel">
+<div class="h">AGENTS</div>
+<div style="background: #1C2230; border-left: 2px solid #82AAFF; padding-left: 6px"><span class="g">●</span> <span style="color: #FFFFFF; font-weight: 600">fe-dev-1</span></div>
+<div style="padding-left: 8px"><span class="g">●</span> be-dev-1</div>
+<div style="padding-left: 8px"><span class="g">●</span> qa-1</div>
+<div style="padding-left: 8px"><span class="a">◐</span> <span class="a">arch-1</span></div>
+<div style="padding-left: 8px"><span class="g">●</span> fe-dev-2</div>
+<div style="padding-left: 8px"><span class="y">‖</span> be-dev-2</div>
+<div style="padding-left: 8px"><span class="a">◐</span> <span class="a">git-1</span></div>
+<div class="h" style="margin-top: 16px">CONTEXT</div>
+<div class="m">worktree · branch</div><div>wt/dark-mode</div><div>feat/dark-mode</div>
+<div class="m">port · db</div><div>3001 · nw_fe1</div>
+<div class="m">agent from</div><div>repo <span class="m">.claude/agents</span></div>
+<div class="m">journal in</div><div>2 findings</div>
+</div>
+<div class="panel" style="display: flex; flex-direction: column; gap: 8px; min-height: 0">
+<div style="display: flex; gap: 18px; border-bottom: 1px solid #2A303C; padding-bottom: 6px">
+<span class="m">1 output</span><span style="color: #FFFFFF; font-weight: 600; border-bottom: 2px solid #82AAFF">2 diff</span><span class="m">3 journal</span><span class="m">4 usage</span>
+<span class="m" style="margin-left: auto">+212 −14 · 6 files</span>
+</div>
+<div style="display: flex; gap: 14px">
+<span style="color: #FFFFFF">src/settings/ThemeToggle.tsx</span><span class="g">+48</span><span class="r">−6</span>
+<span class="m" style="margin-left: auto">file 1 of 6</span>
+</div>
+<div style="background: #0F1218; border: 1px solid #1E2430; border-radius: 4px; padding: 6px 0; flex: 1">
+<div class="ln m"><span style="text-align: right; padding-right: 8px">12</span><span></span><span>import { useTheme } from '../theme';</span></div>
+<div class="ln del"><span class="m" style="text-align: right; padding-right: 8px">13</span><span class="r">−</span><span class="r">const [dark, setDark] = useState(false);</span></div>
+<div class="ln add"><span class="m" style="text-align: right; padding-right: 8px">13</span><span class="g">+</span><span class="g">const { theme, setTheme } = useTheme();</span></div>
+<div class="ln add"><span class="m" style="text-align: right; padding-right: 8px">14</span><span class="g">+</span><span class="g">const modes = ['light', 'dark', 'system'] as const;</span></div>
+<div class="ln m"><span style="text-align: right; padding-right: 8px">15</span><span></span><span></span></div>
+<div class="ln m"><span style="text-align: right; padding-right: 8px">16</span><span></span><span>return (</span></div>
+<div class="ln del"><span class="m" style="text-align: right; padding-right: 8px">17</span><span class="r">−</span><span class="r">  &lt;Switch checked={dark} onChange={setDark} /&gt;</span></div>
+<div class="ln add"><span class="m" style="text-align: right; padding-right: 8px">17</span><span class="g">+</span><span class="g">  &lt;Segmented value={theme} onChange={setTheme}&gt;</span></div>
+<div class="ln add"><span class="m" style="text-align: right; padding-right: 8px">18</span><span class="g">+</span><span class="g">    {modes.map(m =&gt; &lt;Segmented.Item key={m} value={m} /&gt;)}</span></div>
+<div class="ln add"><span class="m" style="text-align: right; padding-right: 8px">19</span><span class="g">+</span><span class="g">  &lt;/Segmented&gt;</span></div>
+<div class="ln m"><span style="text-align: right; padding-right: 8px">20</span><span></span><span>);</span></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div><div class="h">FILES</div>
+<div><span class="b">›</span> ThemeToggle.tsx <span class="g">+48</span> <span class="r">−6</span></div>
+<div class="m">  theme/index.ts <span class="g">+31</span></div>
+<div class="m">  tokens.css <span class="g">+96</span> <span class="r">−8</span></div>
+<div class="m">  + 3 more</div></div>
+<div><div class="h">CHECKS</div>
+<div><span class="g">✓</span> vitest --changed <span class="m">18 passed</span></div>
+<div><span class="g">✓</span> tsc --noEmit</div>
+<div><span class="m">○</span> new tests <span class="m">step 10, after review</span></div></div>
+</div>
+</div>
+</div>
+</div>
+<div style="height: 34px; background: #151922; border-top: 1px solid #222836; display: flex; align-items: center; padding: 0 18px; gap: 14px; white-space: nowrap">
+<span><span class="k">1-4</span><span class="m">tabs</span></span><span><span class="k">j k</span><span class="m">scroll</span></span><span><span class="k">] [</span><span class="m">next / prev file</span></span><span><span class="k">o</span><span class="m">open in $EDITOR</span></span><span><span class="k">c</span><span class="m">comment to agent</span></span><span><span class="k">p</span><span class="m">pause</span></span><span><span class="k">esc</span><span class="m">back</span></span>
+<span class="a" style="margin-left: auto">(O,O)</span>
+</div>
+</div>
+</body>
+</html>

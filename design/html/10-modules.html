@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>10 · Modules page</title>
+<style>
+@font-face{font-family:'JetBrains Mono';font-weight:400;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:600;src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:700;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:400;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}
+
+body{margin:0}
+.t{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:20px;color:#D6DAE1}
+.m{color:#8A93A6}.a{color:#F2B35B}.g{color:#7BD88F}.r{color:#F07178}.b{color:#82AAFF}.y{color:#E5C07B}
+.k{background:#232937;color:#D6DAE1;padding:0 5px;border-radius:3px;margin-right:4px}
+.mod{border:1px solid #2A303C;border-radius:4px;padding:10px 14px;display:flex;flex-direction:column;gap:2px}
+.top{display:flex;justify-content:space-between}
+.nm{color:#FFFFFF;font-weight:600}
+a{color:#82AAFF}a:hover{color:#B4CBFF}
+</style>
+</head>
+<body>
+<div class="t" style="width: 1120px; height: 740px; box-sizing: border-box; background: #0B0D11; display: flex; flex-direction: column">
+<div class="m" style="height: 32px; background: #151922; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #222836">owl dash — shop-web — 120×36</div>
+<div style="flex: 1; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; min-height: 0">
+<div style="display: flex; justify-content: space-between">
+<div><span style="font-weight: 700; color: #FFFFFF">nestwork</span> <span class="m" style="margin-left: 10px">dir</span> ~/code/shop-web <span class="m" style="margin-left: 10px">⎇</span> main <span class="m" style="margin-left: 10px">· modules</span></div>
+<div class="m">8 of 8 on · config .nestwork/config.yaml</div>
+</div>
+<div style="display: flex; gap: 22px; border-bottom: 1px solid #2A303C; padding-bottom: 6px; white-space: nowrap">
+<span class="m">1 overview</span><span class="m">2 work log</span><span style="color: #FFFFFF; font-weight: 600; border-bottom: 2px solid #82AAFF">3 modules</span><span class="m">4 journal</span><span class="m">5 cost</span><span class="m">6 settings</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div class="mod" style="background: #1C2230; border-color: #82AAFF">
+<div class="top"><span class="nm">Lean mode</span><span class="g">● on</span></div>
+<div class="m">smallest correct change; reuse before writing</div>
+<div>today: 14 reuses · 5 shortcuts marked for later</div>
+</div>
+<div class="mod">
+<div class="top"><span class="nm">Cost band</span><span class="g">● on</span></div>
+<div class="m">tokens, cost and time per task</div>
+<div>today: 412k tokens · <span class="g">−38%</span> vs all-opus</div>
+</div>
+<div class="mod">
+<div class="top"><span class="nm">Journal + handoff notes</span><span class="g">● on</span></div>
+<div class="m">findings that survive compaction and handoffs</div>
+<div>today: +6 entries · 3 verified · 1 flagged stale</div>
+</div>
+<div class="mod">
+<div class="top"><span class="nm">Repo map + file summaries</span><span class="g">● on</span></div>
+<div class="m">one shared index; agents don't re-read the repo</div>
+<div>1,284 files indexed · 212 summaries reused</div>
+</div>
+<div class="mod">
+<div class="top"><span class="nm">Work log + replay</span><span class="g">● on</span></div>
+<div class="m">every agent action, searchable and replayable</div>
+<div>today: 1,932 events · kept 30 days</div>
+</div>
+<div class="mod">
+<div class="top"><span class="nm">Quality gates</span><span class="g">● on</span></div>
+<div class="m">tests, lint, types, secret scan, risk score</div>
+<div>today: 23 passed · <span class="r">2 blocked</span> · <span class="a">1 sent to you</span></div>
+</div>
+<div class="mod">
+<div class="top"><span class="nm">Agent + skill library</span><span class="g">● on</span></div>
+<div class="m">built-ins fill roles the repo doesn't define</div>
+<div>8 agents: 5 from repo, 3 built-in · 14 skills</div>
+</div>
+<div class="mod">
+<div class="top"><span class="nm">Scheduler, routing, night shift</span><span class="g">● on</span></div>
+<div class="m">runs agents within machine and plan limits</div>
+<div>today: haiku 3 · sonnet 9 · opus 2 · 1 paused for usage</div>
+</div>
+</div>
+<div class="mod" style="flex-direction: row; justify-content: space-between; align-items: center">
+<span><span class="m">overlapping plugins:</span> none found <span class="m">· if one is installed, the matching module turns itself off</span></span>
+<span class="m"><span class="k">owl doctor</span></span>
+</div>
+</div>
+<div style="height: 34px; background: #151922; border-top: 1px solid #222836; display: flex; align-items: center; padding: 0 18px; gap: 14px; white-space: nowrap">
+<span><span class="k">1-6</span><span class="m">pages</span></span><span><span class="k">↑↓ ←→</span><span class="m">move</span></span><span><span class="k">space</span><span class="m">on / off</span></span><span><span class="k">enter</span><span class="m">module details</span></span><span><span class="k">?</span><span class="m">help</span></span>
+<span class="a" style="margin-left: auto">(O,O)</span>
+</div>
+</div>
+</body>
+</html>

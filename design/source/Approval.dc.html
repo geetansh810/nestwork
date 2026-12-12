@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nestwork approval prompt</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.t{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:20px;color:#D6DAE1}
+.m{color:#8A93A6}.a{color:#F2B35B}.g{color:#7BD88F}.r{color:#F07178}.b{color:#82AAFF}.y{color:#E5C07B}
+.k{background:#232937;color:#D6DAE1;padding:0 5px;border-radius:3px;margin-right:4px}
+.ghost{border:1px solid #1B2029;border-radius:4px}
+a{color:#82AAFF}a:hover{color:#B4CBFF}
+</style>
+</helmet>
+<div class="t" style="width: 1120px; height: 740px; box-sizing: border-box; background: #0B0D11; display: flex; flex-direction: column; position: relative">
+<div class="m" style="height: 32px; background: #151922; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #222836">owl dash — shop-web — 120×36</div>
+<div aria-hidden="true" style="flex: 1; padding: 14px 18px; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 12px; opacity: 0.35">
+<div class="ghost"></div>
+<div style="display: flex; flex-direction: column; gap: 12px"><div class="ghost" style="height: 90px"></div><div class="ghost" style="height: 120px"></div><div class="ghost" style="flex: 1"></div></div>
+</div>
+<div style="position: absolute; inset: 32px 0 0 0; background: rgba(5, 6, 9, 0.55); display: flex; align-items: center; justify-content: center">
+<div style="width: 680px; background: #12161D; border: 1px solid #6B5530; border-radius: 6px; padding: 18px 22px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between">
+<div><span class="a">◐</span> <span style="font-weight: 700; color: #FFFFFF">Approve plan</span> <span class="m">· step 5 · arch-1 · 415 search-v2</span></div>
+<div class="m">1 of 2 waiting</div>
+</div>
+<div class="m">feature track · gated · opus · 27k tokens · 4m · 9 files in 3 modules</div>
+<div style="border-top: 1px solid #2A303C; padding-top: 10px">
+<div style="color: #FFFFFF; font-weight: 600; margin-bottom: 4px">Plan</div>
+<div><span class="m">1</span>  Add a search index table and migration (backend)</div>
+<div><span class="m">2</span>  New /search endpoint with paging and filters (backend)</div>
+<div><span class="m">3</span>  Search page with results list and empty state (frontend)</div>
+<div><span class="m">4</span>  Contract tests for /search (qa)</div>
+<div><span class="m">5</span>  Feature flag, off by default (backend)</div>
+</div>
+<div style="border-top: 1px solid #2A303C; padding-top: 10px">
+<div style="color: #FFFFFF; font-weight: 600; margin-bottom: 4px">On approval, Owlly will</div>
+<div><span class="b">›</span> step 6: start from the latest origin/dev <span class="m">(fetched just now · 3 new commits)</span></div>
+<div><span class="b">›</span> step 7: be-dev ×2 + fe-dev ×1 on sonnet <span class="m">(backend ones in turn: same files)</span></div>
+<div><span class="b">›</span> steps 10–12: qa-1 writes the contract tests <span class="m">(sonnet)</span> and runs them <span class="m">(haiku)</span></div>
+<div><span class="b">›</span> pass 2 verified journal findings <span class="m">(auth filter, paging helper)</span></div>
+<div><span class="b">›</span> stop for you again at step 9 <span class="m">(manual check)</span></div>
+</div>
+<div style="border-top: 1px solid #2A303C; padding-top: 10px">
+<label for="fb" class="m" style="display: block; margin-bottom: 4px">feedback for the agent (used if you reject)</label>
+<input id="fb" type="text" value="use cursor paging, not offsets" style="width: 100%; box-sizing: border-box; background: #0B0D11; border: 1px solid #2A303C; border-radius: 4px; color: #D6DAE1; font: inherit; padding: 6px 10px">
+</div>
+<div style="display: flex; gap: 16px; flex-wrap: wrap">
+<span><span class="k" style="background: #3A2E17; color: #F2B35B">a</span>approve</span><span><span class="k">r</span>reject with feedback</span><span><span class="k">e</span>edit plan</span><span><span class="k">v</span>view full plan</span><span><span class="k">tab</span>next</span><span><span class="k">esc</span>later</span>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":740}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

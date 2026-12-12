@@ -1,0 +1,95 @@
+{
+  "$comment": "The sample story drawn in the designs, as daemon state. Used by UI snapshot tests and `owl dash --demo`. Times are local; tokens are totals for the run so far.",
+  "repo": { "dir": "~/code/shop-web", "branch": "main", "base": "origin/dev", "mode": "gated", "user": "Sam" },
+  "counts": { "running": 4, "needsYou": 2, "paused": 1, "queued": 8, "doneToday": 11 },
+  "resources": { "cpu": { "value": 61, "cap": 75 }, "ramGb": { "value": 9.8, "cap": 12 } },
+  "usage": { "percent": 58, "estimate": true, "pacing": "on", "pauseAt": 80 },
+  "tokensToday": { "total": 412000, "savedVsAllOpusPercent": 38, "savedTokens": 253000 },
+  "tasks": [
+    { "id": 410, "slug": "settings-tabs",    "track": "feature", "step": 16, "stepName": "push",         "skipped": [],      "who": "git-1",    "state": "needsYou" },
+    { "id": 412, "slug": "dark-mode",        "track": "feature", "step": 7,  "stepName": "build",        "skipped": [],      "who": "fe-dev-1", "state": "running" },
+    { "id": 413, "slug": "empty-states",     "track": "feature", "step": 7,  "stepName": "build",        "skipped": [],      "who": "fe-dev-2", "state": "running" },
+    { "id": 414, "slug": "flaky-checkout",   "track": "bugfix",  "step": 11, "stepName": "run tests",    "skipped": [2, 12], "who": "qa-1",     "state": "running" },
+    { "id": 415, "slug": "search-v2",        "track": "feature", "step": 5,  "stepName": "plan review",  "skipped": [],      "who": "arch-1",   "state": "needsYou" },
+    { "id": 416, "slug": "login-rate-limit", "track": "bugfix",  "step": 7,  "stepName": "build",        "skipped": [2, 12], "who": "be-dev-1", "state": "running" },
+    { "id": 418, "slug": "export-csv",       "track": "feature", "step": 7,  "stepName": "build",        "skipped": [],      "who": "be-dev-2", "state": "paused", "note": "next try on opus" }
+  ],
+  "agents": [
+    { "name": "fe-dev-1", "role": "frontend",  "model": "sonnet", "task": 412, "text": "dark mode toggle",          "state": "running",  "tokens": 42000, "minutes": 12, "source": "repo",
+      "worktree": ".nestwork/wt/dark-mode", "branch": "feat/dark-mode", "port": 3001, "db": "nw_fe1", "routedBecause": "feature work", "attempt": 1, "journalIn": 2 },
+    { "name": "be-dev-1", "role": "backend",   "model": "sonnet", "task": 416, "text": "rate limit /login",         "state": "running",  "tokens": 31000, "minutes": 9,  "source": "repo" },
+    { "name": "qa-1",     "role": "qa",        "model": "haiku",  "task": 414, "text": "flaky checkout test",       "state": "running",  "tokens": 18000, "minutes": 6,  "source": "built-in" },
+    { "name": "arch-1",   "role": "architect", "model": "opus",   "task": 415, "text": "plan ready · needs you",    "state": "needsYou", "tokens": 27000, "minutes": 4,  "source": "built-in" },
+    { "name": "fe-dev-2", "role": "frontend",  "model": "sonnet", "task": 413, "text": "empty states",              "state": "running",  "tokens": 12000, "minutes": 3,  "source": "repo" },
+    { "name": "be-dev-2", "role": "backend",   "model": "sonnet", "task": 418, "text": "paused · usage pacing",     "state": "paused",   "tokens": 9000,  "minutes": null, "source": "repo" },
+    { "name": "git-1",    "role": "git",       "model": "haiku",  "task": 410, "text": "push ready · needs you",    "state": "needsYou", "tokens": 3000,  "minutes": 1,  "source": "built-in" }
+  ],
+  "needsYou": [
+    { "agent": "arch-1", "kind": "plan", "task": 415, "label": "approve plan", "detail": "search-v2 · step 5" },
+    { "agent": "git-1",  "kind": "push", "task": 410, "label": "approve push", "detail": "settings-tabs · step 16" }
+  ],
+  "approvalExample": {
+    "kind": "plan", "task": 415, "slug": "search-v2", "agent": "arch-1", "step": 5, "track": "feature", "mode": "gated",
+    "model": "opus", "tokens": 27000, "minutes": 4, "files": 9, "modules": 3, "waiting": "1 of 2",
+    "plan": [
+      "Add a search index table and migration (backend)",
+      "New /search endpoint with paging and filters (backend)",
+      "Search page with results list and empty state (frontend)",
+      "Contract tests for /search (qa)",
+      "Feature flag, off by default (backend)"
+    ],
+    "onApproval": [
+      "step 6: start from the latest origin/dev (fetched just now · 3 new commits)",
+      "step 7: be-dev ×2 + fe-dev ×1 on sonnet (backend ones in turn: same files)",
+      "steps 10–12: qa-1 writes the contract tests (sonnet) and runs them (haiku)",
+      "pass 2 verified journal findings (auth filter, paging helper)",
+      "stop for you again at step 9 (manual check)"
+    ],
+    "feedbackDraft": "use cursor paging, not offsets"
+  },
+  "queue": [
+    { "title": "onboarding copy", "waitsFor": "cpu" },
+    { "title": "audit log API",   "waitsFor": "usage" },
+    { "title": "contract tests",  "waitsFor": "ram" }
+  ],
+  "queueMore": 5,
+  "mergeQueue": [
+    { "branch": "feat/settings-tabs", "status": "✓ checks · push waits" },
+    { "branch": "fix/flaky-checkout", "status": "QA running" },
+    { "branch": "feat/rate-limit",    "status": "rebase after 1" }
+  ],
+  "workLog": [
+    { "time": "21:42", "agent": "fe-dev-1", "task": "T-412", "step": 7,    "kind": "test",  "ok": true,  "text": "vitest --changed · 18 passed", "tokens": "0.4k" },
+    { "time": "21:41", "agent": "git-1",    "task": "T-410", "step": 16,   "kind": "gate",  "waiting": true, "text": "push feat/settings-tabs waits for you", "tokens": "0.2k" },
+    { "time": "21:41", "agent": "reviewer", "task": "T-410", "step": 13,   "kind": "gate",  "ok": true,  "text": "risk low · 6 files · no auth paths", "tokens": "3.1k" },
+    { "time": "21:40", "agent": "owlly",    "task": "T-418", "step": 7,    "kind": "route", "text": "export CSV → opus · 2 fails on sonnet", "tokens": "0.3k" },
+    { "time": "21:39", "agent": "qa-1",     "task": "T-414", "step": 11,   "kind": "test",  "ok": false, "text": "checkout.spec 3/20 failed", "tokens": "1.2k" },
+    { "time": "21:39", "agent": "qa-1",     "task": "T-414", "step": 11,   "kind": "route", "text": "subtask T-419 → fe-dev-2 · sonnet", "tokens": "0.2k" },
+    { "time": "21:38", "agent": "owlly",    "task": null,    "step": 6,    "kind": "git",   "text": "fetched origin/dev · 3 new · no overlap", "tokens": null },
+    { "time": "21:37", "agent": "be-dev-2", "task": "T-418", "step": 7,    "kind": "gate",  "paused": true, "text": "paused · usage at 58%, pacing", "tokens": null },
+    { "time": "21:35", "agent": "fe-dev-1", "task": "T-412", "step": 7,    "kind": "test",  "ok": true,  "text": "tsc --noEmit", "tokens": "0.1k" },
+    { "time": "21:33", "agent": "be-dev-1", "task": "T-416", "step": 7,    "kind": "test",  "ok": true,  "text": "mvn -q verify · 64 passed", "tokens": "0.6k" },
+    { "time": "21:31", "agent": "owlly",    "task": "T-417", "step": 11,   "kind": "route", "text": "contract test run → haiku · routine", "tokens": "0.2k" },
+    { "time": "21:30", "agent": "arch-1",   "task": "T-415", "step": 5,    "kind": "gate",  "waiting": true, "text": "plan search-v2 waits for you", "tokens": "27k" },
+    { "time": "21:28", "agent": "reviewer", "task": "T-411", "step": 13,   "kind": "gate",  "ok": false, "text": "secret in .env.example · blocked", "tokens": "2.4k" },
+    { "time": "21:26", "agent": "fe-dev-2", "task": "T-413", "step": 7,    "kind": "test",  "ok": true,  "text": "vitest EmptyState · 9 passed", "tokens": "0.3k" }
+  ],
+  "workLogTotals": { "eventsToday": 1932, "tasks": 41, "agents": 9, "matching": 213 },
+  "startPage": {
+    "greeting": "Good evening, Sam.",
+    "sinceYouLeft": { "at": "6:10 pm", "done": 9, "failed": 1, "needYou": 2 },
+    "status": "Claude usage 58% · 4 agents running · nothing is blocked on the machine.",
+    "branchesReady": 3, "newFindings": 6,
+    "waitingOnYou": [ { "text": "plan for search-v2", "agent": "arch-1" }, { "text": "push feat/settings-tabs", "agent": "git-1" } ],
+    "since": [ { "ok": true, "text": "profile page", "note": "merged" }, { "ok": true, "text": "7 test fixes", "note": "merged" }, { "ok": false, "text": "export CSV", "note": "tests failed twice" } ],
+    "suggested": [ "retry export CSV on opus", "approve search-v2 plan", "run 5 queued tasks now" ],
+    "suggestedNote": "usage allows all three",
+    "lastRequest": "add search to the app, and fix the flaky checkout test",
+    "owllyReply": "Two tasks. search-v2 takes the feature track and stops at step 5 for your OK on the plan (opus). flaky-checkout takes the bugfix track and starts now (sonnet; haiku runs the suites)."
+  },
+  "detailDiff": {
+    "agent": "fe-dev-1", "file": "src/settings/ThemeToggle.tsx", "add": 48, "del": 6, "fileIndex": 1, "fileCount": 6, "totalAdd": 212, "totalDel": 14,
+    "files": [ { "name": "ThemeToggle.tsx", "add": 48, "del": 6 }, { "name": "theme/index.ts", "add": 31, "del": 0 }, { "name": "tokens.css", "add": 96, "del": 8 } ],
+    "checks": [ { "ok": true, "text": "vitest --changed", "note": "18 passed" }, { "ok": true, "text": "tsc --noEmit" }, { "ok": null, "text": "new tests", "note": "step 10, after review" } ]
+  }
+}

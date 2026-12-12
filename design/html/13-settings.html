@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>13 · Settings page</title>
+<style>
+@font-face{font-family:'JetBrains Mono';font-weight:400;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:600;src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:700;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:400;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}
+
+body{margin:0}
+.t{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:20px;color:#D6DAE1}
+.m{color:#8A93A6}.a{color:#F2B35B}.g{color:#7BD88F}.r{color:#F07178}.b{color:#82AAFF}.y{color:#E5C07B}
+.k{background:#232937;color:#D6DAE1;padding:0 5px;border-radius:3px;margin-right:4px}
+.panel{border:1px solid #2A303C;border-radius:4px;padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+.h{color:#8A93A6;font-weight:600;letter-spacing:.04em;margin-bottom:4px}
+.sr{display:flex;justify-content:space-between;padding:1px 6px;white-space:nowrap}
+a{color:#82AAFF}a:hover{color:#B4CBFF}
+</style>
+</head>
+<body>
+<div class="t" style="width: 1120px; height: 740px; box-sizing: border-box; background: #0B0D11; display: flex; flex-direction: column">
+<div class="m" style="height: 32px; background: #151922; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #222836">owl dash — shop-web — 120×36</div>
+<div style="flex: 1; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; min-height: 0">
+<div style="display: flex; justify-content: space-between">
+<div><span style="font-weight: 700; color: #FFFFFF">nestwork</span> <span class="m" style="margin-left: 10px">dir</span> ~/code/shop-web <span class="m" style="margin-left: 10px">⎇</span> main <span class="m" style="margin-left: 10px">· settings</span></div>
+<div class="m">saved to .nestwork/config.yaml · shared with the team</div>
+</div>
+<div style="display: flex; gap: 22px; border-bottom: 1px solid #2A303C; padding-bottom: 6px; white-space: nowrap">
+<span class="m">1 overview</span><span class="m">2 work log</span><span class="m">3 modules</span><span class="m">4 journal</span><span class="m">5 cost</span><span style="color: #FFFFFF; font-weight: 600; border-bottom: 2px solid #82AAFF">6 settings</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div class="panel">
+<div class="h">LIMITS</div>
+<div class="sr" style="background: #1C2230; border-left: 2px solid #82AAFF"><span style="color: #FFFFFF">max cpu</span><span>‹ 75% ›</span></div>
+<div class="sr"><span>max ram</span><span>12G</span></div>
+<div class="sr"><span>max agents at once</span><span>8</span></div>
+<div class="sr"><span>ports</span><span>3001–3020</span></div>
+</div>
+<div class="panel">
+<div class="h">PACING</div>
+<div class="sr"><span>usage pacing</span><span class="g">on</span></div>
+<div class="sr"><span>pause new runs at</span><span>80% of window</span></div>
+<div class="sr"><span>night shift</span><span>23:00–07:00</span></div>
+<div class="sr"><span>token budget per task</span><span>60k</span></div>
+</div>
+<div class="panel">
+<div class="h">MODELS</div>
+<div class="sr"><span>routing</span><span class="g">auto</span></div>
+<div class="sr"><span>escalate after</span><span>2 failed tries</span></div>
+<div class="sr"><span>never above</span><span>opus</span></div>
+<div class="sr"><span>per-agent overrides</span><span>2 <span class="m">· in agent files</span></span></div>
+</div>
+<div class="panel">
+<div class="h">SAFETY</div>
+<div class="sr"><span>push and merge</span><span class="a">ask me</span></div>
+<div class="sr"><span>protected paths</span><span>.env*, migrations/</span></div>
+<div class="sr"><span>agent network</span><span>off <span class="m">· git: remote only</span></span></div>
+<div class="sr"><span>night shift sandbox</span><span>container</span></div>
+</div>
+<div class="panel">
+<div class="h">LOOK</div>
+<div class="sr"><span>theme</span><span>dark</span></div>
+<div class="sr"><span>Owlly</span><span class="g">on</span></div>
+<div class="sr"><span>reduced motion</span><span>off</span></div>
+<div class="sr"><span>colour</span><span>auto <span class="m">· NO_COLOR respected</span></span></div>
+</div>
+<div class="panel">
+<div class="h">LOGIN AND DATA</div>
+<div class="sr"><span>claude</span><span class="g">✓ signed in · plan</span></div>
+<div class="sr"><span>api key fallback</span><span class="m">not set</span></div>
+<div class="sr"><span>work log kept</span><span>30 days</span></div>
+<div class="sr"><span>telemetry</span><span>off</span></div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div class="panel">
+<div class="h">PIPELINE · how much runs alone</div>
+<div class="sr"><span>autonomy mode</span><span>gated <span class="m">· step, night</span></span></div>
+<div class="sr"><span>track</span><span>auto <span class="m">· picked in step 1</span></span></div>
+<div class="sr"><span>review loops</span><span>3 <span class="m">· then ask me</span></span></div>
+<div class="sr"><span>pipelines</span><span>.nestwork/pipelines/ <span class="m">· 3</span></span></div>
+<div class="sr"><span>org policy keeps</span><span>steps 5, 9, 13</span></div>
+</div>
+<div class="panel">
+<div class="h">FROM CLAUDE.md · used by gates</div>
+<div class="sr"><span>test</span><span>pnpm test <span class="g">✓</span></span></div>
+<div class="sr"><span>lint</span><span>pnpm lint <span class="a">◐ new, confirm</span></span></div>
+<div class="sr"><span>types</span><span>pnpm tsc --noEmit <span class="g">✓</span></span></div>
+<div class="m" style="padding: 2px 6px">edited 2m ago · uncommitted copy in use</div>
+</div>
+<div class="panel">
+<div class="h">GIT · start from the latest code</div>
+<div class="sr"><span>base branch</span><span>origin/dev <span class="m">· auto</span></span></div>
+<div class="sr"><span>fetch before each task</span><span class="g">on</span></div>
+<div class="sr"><span>re-fetch while running</span><span>every 5 min</span></div>
+<div class="sr"><span>last fetch</span><span>2m ago <span class="m">· 3 new, no overlap</span></span></div>
+</div>
+</div>
+<div class="panel" style="flex-direction: row; justify-content: space-between; align-items: center">
+<span><span class="m">max cpu ·</span> new agents wait in the queue once the machine passes this. Running agents are never killed.</span>
+<span class="m">default 75%</span>
+</div>
+</div>
+<div style="height: 34px; background: #151922; border-top: 1px solid #222836; display: flex; align-items: center; padding: 0 18px; gap: 14px; white-space: nowrap">
+<span><span class="k">1-6</span><span class="m">pages</span></span><span><span class="k">↑↓ tab</span><span class="m">move</span></span><span><span class="k">←→</span><span class="m">change</span></span><span><span class="k">enter</span><span class="m">edit</span></span><span><span class="k">r</span><span class="m">reset to default</span></span><span><span class="k">?</span><span class="m">help</span></span>
+<span class="a" style="margin-left: auto">(O,O)</span>
+</div>
+</div>
+</body>
+</html>

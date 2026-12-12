@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nestwork dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.t{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:20px;color:#D6DAE1}
+.m{color:#8A93A6}.a{color:#F2B35B}.g{color:#7BD88F}.r{color:#F07178}.b{color:#82AAFF}.y{color:#E5C07B}
+.k{background:#232937;color:#D6DAE1;padding:0 5px;border-radius:3px;margin-right:4px}
+.panel{border:1px solid #2A303C;border-radius:4px;padding:8px 12px}
+.h{color:#8A93A6;font-weight:600;letter-spacing:.04em;margin-bottom:4px}
+.row{display:grid;grid-template-columns:18px 92px 82px 64px 1fr 56px 52px;column-gap:8px;padding:0 6px;white-space:nowrap}
+.prow{display:grid;grid-template-columns:160px 64px 150px 150px 1fr;column-gap:10px;padding:0 6px;white-space:nowrap}
+a{color:#82AAFF}a:hover{color:#B4CBFF}
+</style>
+</helmet>
+<div class="t" style="width: 1120px; height: 860px; box-sizing: border-box; background: #0B0D11; display: flex; flex-direction: column">
+<div class="m" style="height: 32px; background: #151922; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #222836">owl dash — shop-web — 120×36</div>
+<div style="flex: 1; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; min-height: 0">
+<div style="display: flex; justify-content: space-between">
+<div><span style="font-weight: 700; color: #FFFFFF">nestwork</span> <span class="m" style="margin-left: 10px">dir</span> ~/code/shop-web <span class="m" style="margin-left: 10px">⎇</span> main <span class="m" style="margin-left: 10px">mode</span> gated</div>
+<div><span class="g">● 4 running</span>   <span class="a">◐ 2 need you</span>   <span class="y">‖ 1 paused</span>   <span class="m">○ 8 queued   ✓ 11 done today</span></div>
+</div>
+<div style="display: flex; gap: 22px; border-bottom: 1px solid #2A303C; padding-bottom: 6px; white-space: nowrap">
+<span style="color: #FFFFFF; font-weight: 600; border-bottom: 2px solid #82AAFF">1 overview</span><span class="m">2 work log</span><span class="m">3 modules</span><span class="m">4 journal</span><span class="m">5 cost</span><span class="m">6 settings</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<div><div style="display: flex; justify-content: space-between"><span class="m">cpu</span><span>61% <span class="m">/ cap 75</span></span></div><div style="position: relative; height: 6px; background: #222836; border-radius: 3px; margin-top: 4px"><div style="width: 61%; height: 6px; background: #7BD88F; border-radius: 3px"></div><div style="position: absolute; left: 75%; top: -3px; width: 2px; height: 12px; background: #D6DAE1"></div></div></div>
+<div><div style="display: flex; justify-content: space-between"><span class="m">ram</span><span>9.8G <span class="m">/ cap 12G</span></span></div><div style="position: relative; height: 6px; background: #222836; border-radius: 3px; margin-top: 4px"><div style="width: 61%; height: 6px; background: #7BD88F; border-radius: 3px"></div><div style="position: absolute; left: 75%; top: -3px; width: 2px; height: 12px; background: #D6DAE1"></div></div></div>
+<div><div style="display: flex; justify-content: space-between"><span class="m">claude usage</span><span class="y">58% <span class="m">· pacing on</span></span></div><div style="position: relative; height: 6px; background: #222836; border-radius: 3px; margin-top: 4px"><div style="width: 58%; height: 6px; background: #E5C07B; border-radius: 3px"></div><div style="position: absolute; left: 80%; top: -3px; width: 2px; height: 12px; background: #D6DAE1"></div></div></div>
+<div><div style="display: flex; justify-content: space-between"><span class="m">tokens today</span><span>412k <span class="g">−38%</span> <span class="m">saved</span></span></div><div style="position: relative; height: 6px; background: #222836; border-radius: 3px; margin-top: 4px"><div style="width: 62%; height: 6px; background: #82AAFF; border-radius: 3px"></div></div></div>
+</div>
+<div class="panel" style="display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between"><span class="h">TASKS · PIPELINE  7</span><span class="m"><span class="g">█</span> done   <span class="b">▓</span> now   ░ to do   · skipped by the track</span></div>
+<div class="prow m"><span>task</span><span>track</span><span>steps 0–16</span><span>now at</span><span>who</span></div>
+<div class="prow"><span>410 settings-tabs</span><span>feature</span><span><span class="g">████████████████</span><span class="b">▓</span></span><span>16 push</span><span class="a">git-1 · ◐ needs you</span></div>
+<div class="prow"><span>412 dark-mode</span><span>feature</span><span><span class="g">███████</span><span class="b">▓</span><span class="m">░░░░░░░░░</span></span><span>7 build</span><span>fe-dev-1</span></div>
+<div class="prow"><span>413 empty-states</span><span>feature</span><span><span class="g">███████</span><span class="b">▓</span><span class="m">░░░░░░░░░</span></span><span>7 build</span><span>fe-dev-2</span></div>
+<div class="prow"><span>414 flaky-checkout</span><span>bugfix</span><span><span class="g">██</span><span class="m">·</span><span class="g">████████</span><span class="b">▓</span><span class="m">·░░░░</span></span><span>11 run tests</span><span>qa-1</span></div>
+<div class="prow"><span>415 search-v2</span><span>feature</span><span><span class="g">█████</span><span class="b">▓</span><span class="m">░░░░░░░░░░░</span></span><span>5 plan review</span><span class="a">arch-1 · ◐ needs you</span></div>
+<div class="prow"><span>416 login-rate-limit</span><span>bugfix</span><span><span class="g">██</span><span class="m">·</span><span class="g">████</span><span class="b">▓</span><span class="m">░░░░·░░░░</span></span><span>7 build</span><span>be-dev-1</span></div>
+<div class="prow"><span>418 export-csv</span><span>feature</span><span><span class="g">███████</span><span class="b">▓</span><span class="m">░░░░░░░░░</span></span><span>7 build</span><span class="y">be-dev-2 · ‖ paused <span class="m">· next try on opus</span></span></div>
+</div>
+<div style="flex: 1; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 12px; min-height: 0">
+<div class="panel" style="display: flex; flex-direction: column; gap: 2px">
+<div class="h">AGENTS  7</div>
+<div class="row m"><span></span><span>agent</span><span>role</span><span>model</span><span>task</span><span>tokens</span><span>time</span></div>
+<div class="row" style="background: #1C2230; border-left: 2px solid #82AAFF"><span class="g">●</span><span style="color: #FFFFFF; font-weight: 600">fe-dev-1</span><span>frontend</span><span>sonnet</span><span>dark mode toggle</span><span class="m">42k</span><span class="m">12m</span></div>
+<div class="row"><span class="g">●</span><span>be-dev-1</span><span>backend</span><span>sonnet</span><span>rate limit /login</span><span class="m">31k</span><span class="m">9m</span></div>
+<div class="row"><span class="g">●</span><span>qa-1</span><span>qa</span><span>haiku</span><span>flaky checkout test</span><span class="m">18k</span><span class="m">6m</span></div>
+<div class="row"><span class="a">◐</span><span class="a">arch-1</span><span>architect</span><span>opus</span><span class="a">plan ready · needs you</span><span class="m">27k</span><span class="m">4m</span></div>
+<div class="row"><span class="g">●</span><span>fe-dev-2</span><span>frontend</span><span>sonnet</span><span>empty states</span><span class="m">12k</span><span class="m">3m</span></div>
+<div class="row"><span class="y">‖</span><span>be-dev-2</span><span>backend</span><span>sonnet</span><span class="y">paused · usage pacing</span><span class="m">9k</span><span class="m">—</span></div>
+<div class="row"><span class="a">◐</span><span class="a">git-1</span><span>git</span><span>haiku</span><span class="a">push ready · needs you</span><span class="m">3k</span><span class="m">1m</span></div>
+<div style="margin-top: auto; border-top: 1px solid #2A303C; padding-top: 8px">
+<div style="display: flex; justify-content: space-between"><span class="h">WORK LOG · latest</span><span class="m"><span class="k">2</span>full log</span></div>
+<div style="white-space: pre"><span class="m">21:42</span>  fe-dev-1  <span class="g">✓</span> vitest --changed <span class="m">· 18 passed</span></div>
+<div style="white-space: pre"><span class="m">21:41</span>  git-1     <span class="a">◐ push feat/settings-tabs waiting for you</span></div>
+<div style="white-space: pre"><span class="m">21:40</span>  owlly     routed export CSV <span class="m">→</span> opus <span class="m">· failed twice on sonnet</span></div>
+<div style="white-space: pre"><span class="m">21:39</span>  qa-1      <span class="r">✗</span> checkout.spec 3/20 failed <span class="m">· subtask for fe-dev-2</span></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; min-height: 0">
+<div class="panel" style="border-color: #6B5530">
+<div class="h a">NEEDS YOU  2</div>
+<div style="display: flex; justify-content: space-between"><span><span class="a">◐</span> arch-1 · approve plan <span class="m">search-v2 · step 5</span></span><span class="k">a</span></div>
+<div style="display: flex; justify-content: space-between"><span><span class="a">◐</span> git-1 · approve push <span class="m">settings-tabs · step 16</span></span><span class="k">a</span></div>
+</div>
+<div class="panel">
+<div class="h">QUEUE  8</div>
+<div><span class="m">○</span> onboarding copy <span class="m">· waits for cpu</span></div>
+<div><span class="m">○</span> audit log API <span class="m">· waits for usage</span></div>
+<div><span class="m">○</span> contract tests <span class="m">· waits for ram</span></div>
+<div class="m">  + 5 more</div>
+</div>
+<div class="panel" style="flex: 1">
+<div class="h">MERGE QUEUE</div>
+<div><span class="m">1</span> feat/settings-tabs <span class="g">✓ checks</span> <span class="m">· push waits</span></div>
+<div><span class="m">2</span> fix/flaky-checkout <span class="m">· QA running</span></div>
+<div><span class="m">3</span> feat/rate-limit <span class="m">· rebase after 1</span></div>
+</div>
+</div>
+</div>
+</div>
+<div style="height: 34px; background: #151922; border-top: 1px solid #222836; display: flex; align-items: center; padding: 0 18px; gap: 14px; white-space: nowrap">
+<span><span class="k">↑↓</span><span class="m">move</span></span><span><span class="k">enter</span><span class="m">open</span></span><span><span class="k">a</span><span class="m">approve</span></span><span><span class="k">d</span><span class="m">diff</span></span><span><span class="k">l</span><span class="m">logs</span></span><span><span class="k">p</span><span class="m">pause</span></span><span><span class="k">n</span><span class="m">new task</span></span><span><span class="k">m</span><span class="m">merge</span></span><span><span class="k">:</span><span class="m">commands</span></span><span><span class="k">?</span><span class="m">help</span></span><span><span class="k">q</span><span class="m">quit</span></span>
+<span class="a" style="margin-left: auto">(O,O)</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":860}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

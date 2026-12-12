@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nestwork work log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.t{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:20px;color:#D6DAE1}
+.m{color:#8A93A6}.a{color:#F2B35B}.g{color:#7BD88F}.r{color:#F07178}.b{color:#82AAFF}.y{color:#E5C07B}
+.k{background:#232937;color:#D6DAE1;padding:0 5px;border-radius:3px;margin-right:4px}
+.panel{border:1px solid #2A303C;border-radius:4px;padding:8px 12px}
+.h{color:#8A93A6;font-weight:600;letter-spacing:.04em;margin-bottom:4px}
+.lr{display:grid;grid-template-columns:48px 74px 52px 36px 50px 1fr 44px;column-gap:8px;padding:0 6px;white-space:nowrap;overflow:hidden}
+.chip{border:1px solid #2A303C;border-radius:4px;padding:0 8px}
+a{color:#82AAFF}a:hover{color:#B4CBFF}
+</style>
+</helmet>
+<div class="t" style="width: 1120px; height: 740px; box-sizing: border-box; background: #0B0D11; display: flex; flex-direction: column">
+<div class="m" style="height: 32px; background: #151922; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #222836">owl dash — shop-web — 120×36</div>
+<div style="flex: 1; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; min-height: 0">
+<div style="display: flex; justify-content: space-between">
+<div><span style="font-weight: 700; color: #FFFFFF">nestwork</span> <span class="m" style="margin-left: 10px">dir</span> ~/code/shop-web <span class="m" style="margin-left: 10px">⎇</span> main <span class="m" style="margin-left: 10px">· work log</span></div>
+<div class="m">1,932 events today · 41 tasks · 9 agents</div>
+</div>
+<div style="display: flex; gap: 22px; border-bottom: 1px solid #2A303C; padding-bottom: 6px; white-space: nowrap">
+<span class="m">1 overview</span><span style="color: #FFFFFF; font-weight: 600; border-bottom: 2px solid #82AAFF">2 work log</span><span class="m">3 modules</span><span class="m">4 journal</span><span class="m">5 cost</span><span class="m">6 settings</span>
+</div>
+<div style="display: flex; gap: 10px; align-items: center; white-space: nowrap">
+<label for="lq" class="m">find</label>
+<input id="lq" type="text" placeholder="text, file or task id" style="width: 240px; background: #0F1218; border: 1px solid #2A303C; border-radius: 4px; color: #D6DAE1; font: inherit; padding: 3px 8px">
+<span class="chip">agent: all</span><span class="chip">task: all</span><span class="chip" style="border-color: #82AAFF; color: #FFFFFF">kind: test, gate, route, git</span><span class="chip">last 2h</span>
+<span class="m" style="margin-left: auto"><span class="k">f</span>follow live</span>
+</div>
+<div style="flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; min-height: 0">
+<div class="panel" style="display: flex; flex-direction: column; gap: 2px; overflow: hidden">
+<div class="lr m"><span>time</span><span>agent</span><span>task</span><span>step</span><span>kind</span><span>event</span><span>tok</span></div>
+<div class="lr"><span class="m">21:42</span><span>fe-dev-1</span><span class="m">T-412</span><span class="m">7</span><span class="g">test</span><span><span class="g">✓</span> vitest --changed · 18 passed</span><span class="m">0.4k</span></div>
+<div class="lr"><span class="m">21:41</span><span>git-1</span><span class="m">T-410</span><span class="m">16</span><span class="a">gate</span><span class="a">◐ push feat/settings-tabs waits for you</span><span class="m">0.2k</span></div>
+<div class="lr"><span class="m">21:41</span><span>reviewer</span><span class="m">T-410</span><span class="m">13</span><span class="a">gate</span><span><span class="g">✓</span> risk low · 6 files · no auth paths</span><span class="m">3.1k</span></div>
+<div class="lr"><span class="m">21:40</span><span>owlly</span><span class="m">T-418</span><span class="m">7</span><span class="b">route</span><span>export CSV → opus · 2 fails on sonnet</span><span class="m">0.3k</span></div>
+<div class="lr" style="background: #1C2230; border-left: 2px solid #82AAFF"><span class="m">21:39</span><span style="color: #FFFFFF; font-weight: 600">qa-1</span><span class="m">T-414</span><span class="m">11</span><span class="r">test</span><span><span class="r">✗</span> checkout.spec 3/20 failed</span><span class="m">1.2k</span></div>
+<div class="lr"><span class="m">21:39</span><span>qa-1</span><span class="m">T-414</span><span class="m">11</span><span class="b">route</span><span>subtask T-419 → fe-dev-2 · sonnet</span><span class="m">0.2k</span></div>
+<div class="lr"><span class="m">21:38</span><span>owlly</span><span class="m">—</span><span class="m">6</span><span class="b">git</span><span>fetched origin/dev · 3 new · no overlap</span><span class="m">—</span></div>
+<div class="lr"><span class="m">21:37</span><span>be-dev-2</span><span class="m">T-418</span><span class="m">7</span><span class="y">gate</span><span class="y">‖ paused · usage at 58%, pacing</span><span class="m">—</span></div>
+<div class="lr"><span class="m">21:35</span><span>fe-dev-1</span><span class="m">T-412</span><span class="m">7</span><span class="g">test</span><span><span class="g">✓</span> tsc --noEmit</span><span class="m">0.1k</span></div>
+<div class="lr"><span class="m">21:33</span><span>be-dev-1</span><span class="m">T-416</span><span class="m">7</span><span class="g">test</span><span><span class="g">✓</span> mvn -q verify · 64 passed</span><span class="m">0.6k</span></div>
+<div class="lr"><span class="m">21:31</span><span>owlly</span><span class="m">T-417</span><span class="m">11</span><span class="b">route</span><span>contract test run → haiku · routine</span><span class="m">0.2k</span></div>
+<div class="lr"><span class="m">21:30</span><span>arch-1</span><span class="m">T-415</span><span class="m">5</span><span class="a">gate</span><span class="a">◐ plan search-v2 waits for you</span><span class="m">27k</span></div>
+<div class="lr"><span class="m">21:28</span><span>reviewer</span><span class="m">T-411</span><span class="m">13</span><span class="r">gate</span><span><span class="r">✗</span> secret in .env.example · blocked</span><span class="m">2.4k</span></div>
+<div class="lr"><span class="m">21:26</span><span>fe-dev-2</span><span class="m">T-413</span><span class="m">7</span><span class="g">test</span><span><span class="g">✓</span> vitest EmptyState · 9 passed</span><span class="m">0.3k</span></div>
+<div class="m" style="margin-top: auto; border-top: 1px solid #2A303C; padding-top: 6px">showing 14 of 213 matching · <span class="k">j k</span>move  <span class="k">enter</span>open entry</div>
+</div>
+<div class="panel" style="display: flex; flex-direction: column; gap: 6px">
+<div class="h">ENTRY 21:39 · qa-1 · T-414 · step 11</div>
+<div><span class="r">✗</span> checkout.spec 3 of 20 runs failed</div>
+<div class="m">model haiku · 1.2k tokens · 38s</div>
+<div style="border-top: 1px solid #2A303C; padding-top: 6px"><span class="m">ran</span></div>
+<div style="background: #0F1218; border: 1px solid #1E2430; border-radius: 4px; padding: 4px 8px; white-space: pre">npx vitest checkout.spec
+  --repeat 20</div>
+<div><span class="m">saw</span> clock shared between tests</div>
+<div><span class="m">did</span> opened T-419 for fe-dev-2</div>
+<div><span class="m">journal</span> <span class="y">unverified</span> finding: tests share a fake clock</div>
+<div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px">
+<span><span class="k">r</span>replay from here</span><span><span class="k">w</span>why?</span><span><span class="k">d</span>diff</span>
+</div>
+</div>
+</div>
+</div>
+<div style="height: 34px; background: #151922; border-top: 1px solid #222836; display: flex; align-items: center; padding: 0 18px; gap: 14px; white-space: nowrap">
+<span><span class="k">1-6</span><span class="m">pages</span></span><span><span class="k">/</span><span class="m">find</span></span><span><span class="k">a</span><span class="m">agent filter</span></span><span><span class="k">k</span><span class="m">kind filter</span></span><span><span class="k">e</span><span class="m">export</span></span><span><span class="k">?</span><span class="m">help</span></span>
+<span class="a" style="margin-left: auto">(O,O)</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":740}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

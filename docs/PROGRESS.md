@@ -1,0 +1,52 @@
+# Progress
+
+Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
+
+**Next step:** P1.02 Core schemas and `owl init`
+
+## Phase 1: scheduler and dashboard
+
+- [x] P1.01 Workspace scaffold
+- [ ] P1.02 Core schemas and `owl init`
+- [ ] P1.03 Event store
+- [ ] P1.04 Claude Code CLI contract check and test fixtures
+- [ ] P1.05 Claude adapter
+- [ ] P1.06 Git manager: fetch, worktrees, ports, checkpoints
+- [ ] P1.07 Daemon process and RPC
+- [ ] P1.08 Scheduler and resource caps
+- [ ] P1.09 Usage pacer and night-shift window
+- [ ] P1.10 Pipeline engine, task files, autonomy modes
+- [ ] P1.11 CLI commands
+- [ ] P1.12 TUI foundation
+- [ ] P1.13 Overview screen and 80-column view
+- [ ] P1.14 Agent detail, approval, command palette
+- [ ] P1.15 Start page and Owlly
+- [ ] P1.16 Work log, cost and settings pages
+- [ ] P1.17 Night shift limits
+- [ ] P1.18 Load test and exit check
+- [ ] P1.19 Packaging, plugin and CI
+
+**Exit check:** 15 agents run on one laptop for a day with no freeze and no plan exhaustion.
+
+## Phase 2: agents, skills, pipeline and routing
+
+Plan in detail when phase 1's exit check passes (plan section 7).
+
+## Phase 3: shared journal and merge queue
+
+Plan section 8.
+
+## Phase 4: team and integrations
+
+Plan section 9.
+
+## Log
+
+| Date | Step | What changed | Notes for the next step |
+| --- | --- | --- | --- |
+| 2026-12-13 | – | Kickoff bundle created | Start with P1.01 |
+| 2026-12-13 | P1.01 | pnpm workspace with 10 packages, strict TS, tsup, vitest, ESLint, Prettier; `owl --version` prints 0.0.0 and `--help` lists stub commands | pnpm 12 needs `allowBuilds` in pnpm-workspace.yaml; tsup pinned to 8 (9 needs Node 22.18+), TypeScript to 6.0 (typescript-eslint limit). Prettier skips docs/. Start P1.02 |
+
+## Decisions made during the build
+
+Record any change to plan section 1 here, with the reason.

@@ -1,0 +1,132 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Approval.dc.html": {
+      "h": 740,
+      "title": "3 · Approval prompt",
+      "w": 1120,
+      "x": 2400,
+      "y": 0
+    },
+    "Compact.dc.html": {
+      "h": 580,
+      "title": "5 · Narrow terminal (80 cols)",
+      "w": 660,
+      "x": 1200,
+      "y": 860
+    },
+    "Detail.dc.html": {
+      "h": 740,
+      "title": "2 · Agent detail, diff tab",
+      "w": 1120,
+      "x": 1200,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "h": 860,
+      "title": "1 · Dashboard (120 cols)",
+      "w": 1120,
+      "x": 0,
+      "y": 0
+    },
+    "Palette.dc.html": {
+      "h": 740,
+      "title": "4 · Command palette",
+      "w": 1120,
+      "x": 0,
+      "y": 860
+    },
+    "System.dc.html": {
+      "h": 620,
+      "title": "6 · Visual system",
+      "w": 980,
+      "x": 1940,
+      "y": 860
+    },
+    "Mascot.dc.html": {
+      "h": 680,
+      "title": "7 · Owlly: classic form and expressions",
+      "w": 1120,
+      "x": 0,
+      "y": 1720
+    },
+    "Home.dc.html": {
+      "h": 740,
+      "title": "8 · Start page with Owlly",
+      "w": 1120,
+      "x": 1200,
+      "y": 1720
+    },
+    "Log.dc.html": {
+      "x": 0,
+      "y": 2580,
+      "w": 1120,
+      "h": 740,
+      "title": "9 · Work log page"
+    },
+    "Modules.dc.html": {
+      "x": 1200,
+      "y": 2580,
+      "w": 1120,
+      "h": 740,
+      "title": "10 · Modules page"
+    },
+    "Journal.dc.html": {
+      "x": 2400,
+      "y": 2580,
+      "w": 1120,
+      "h": 740,
+      "title": "11 · Journal page"
+    },
+    "Cost.dc.html": {
+      "x": 0,
+      "y": 3440,
+      "w": 1120,
+      "h": 740,
+      "title": "12 · Cost page"
+    },
+    "Settings.dc.html": {
+      "x": 1200,
+      "y": 3440,
+      "w": 1120,
+      "h": 740,
+      "title": "13 · Settings page"
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-12T15:20:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "title": {
+      "kind": "title1",
+      "maxW": 3520,
+      "text": "Nestwork terminal UI: final set",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Detail.dc.html",
+    "Approval.dc.html",
+    "Palette.dc.html",
+    "Compact.dc.html",
+    "System.dc.html",
+    "Mascot.dc.html",
+    "Home.dc.html",
+    "Log.dc.html",
+    "Modules.dc.html",
+    "Journal.dc.html",
+    "Cost.dc.html",
+    "Settings.dc.html"
+  ],
+  "pages": [],
+  "title": "Nestwork terminal UI"
+}

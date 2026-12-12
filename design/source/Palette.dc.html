@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nestwork command palette</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.t{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:20px;color:#D6DAE1}
+.m{color:#8A93A6}.a{color:#F2B35B}.g{color:#7BD88F}.b{color:#82AAFF}
+.k{background:#232937;color:#D6DAE1;padding:0 5px;border-radius:3px;margin-right:4px}
+.ghost{border:1px solid #1B2029;border-radius:4px}
+.it{display:grid;grid-template-columns:1fr auto;padding:3px 10px;border-radius:4px}
+.grp{color:#8A93A6;font-weight:600;letter-spacing:.04em;padding:8px 10px 2px}
+a{color:#82AAFF}a:hover{color:#B4CBFF}
+</style>
+</helmet>
+<div class="t" style="width: 1120px; height: 740px; box-sizing: border-box; background: #0B0D11; display: flex; flex-direction: column; position: relative">
+<div class="m" style="height: 32px; background: #151922; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #222836">owl dash — shop-web — 120×36</div>
+<div aria-hidden="true" style="flex: 1; padding: 14px 18px; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 12px; opacity: 0.35">
+<div class="ghost"></div>
+<div style="display: flex; flex-direction: column; gap: 12px"><div class="ghost" style="height: 90px"></div><div class="ghost" style="height: 120px"></div><div class="ghost" style="flex: 1"></div></div>
+</div>
+<div style="position: absolute; inset: 32px 0 0 0; background: rgba(5, 6, 9, 0.55); display: flex; justify-content: center; padding-top: 90px; box-sizing: border-box">
+<div style="width: 640px; height: fit-content; background: #12161D; border: 1px solid #2F3747; border-radius: 6px; padding: 10px; display: flex; flex-direction: column">
+<label for="q" class="m" style="padding: 0 10px 4px">command</label>
+<input id="q" type="text" value=": appr" style="background: #0B0D11; border: 1px solid #82AAFF; border-radius: 4px; color: #FFFFFF; font: inherit; padding: 8px 12px; margin-bottom: 4px">
+<div class="grp">ACTIONS</div>
+<div class="it" style="background: #1C2230"><span><span class="a">◐</span> <span style="color: #FFFFFF"><b>appr</b>ove arch-1</span> <span class="m">plan · step 5 · search-v2</span></span><span class="k">enter</span></div>
+<div class="it"><span><span class="a">◐</span> <b>appr</b>ove git-1 <span class="m">push · step 16 · feat/settings-tabs</span></span><span></span></div>
+<div class="it"><span><span class="g">✓</span> <b>appr</b>ove all low-risk <span class="m">2 items · commits, test-only changes</span></span><span></span></div>
+<div class="grp">RECENT</div>
+<div class="it"><span>pause be-dev-2</span><span class="m">p</span></div>
+<div class="it"><span>set max-cpu 70%</span><span class="m"></span></div>
+<div class="it"><span>mode night <span class="m">· night shift until 07:00</span></span><span class="m"></span></div>
+<div class="grp">GO TO</div>
+<div class="it"><span>journal <span class="m">· 41 entries, 3 unverified</span></span><span class="m">g j</span></div>
+<div class="it"><span>merge queue</span><span class="m">g m</span></div>
+<div class="it"><span>settings <span class="m">· limits, pacing, models, pipeline</span></span><span class="m">g s</span></div>
+<div class="m" style="border-top: 1px solid #2A303C; margin-top: 8px; padding: 8px 10px 2px; display: flex; gap: 14px">
+<span><span class="k">↑↓</span>select</span><span><span class="k">enter</span>run</span><span><span class="k">tab</span>fill args</span><span><span class="k">esc</span>close</span>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":740}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+node_modules
+dist
+.DS_Store
+.nestwork/state.db*
+.nestwork/daemon.sock
+.nestwork/daemon.pid
+.nestwork/wt/
+.nestwork/tasks/
+.nestwork/logs/

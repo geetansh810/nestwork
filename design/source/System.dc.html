@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nestwork visual system</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.t{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:20px;color:#D6DAE1}
+.s{font-family:Inter,system-ui,sans-serif}
+.m{color:#8A93A6}
+.k{background:#232937;color:#D6DAE1;padding:0 5px;border-radius:3px;margin-right:4px}
+.sw{display:grid;grid-template-columns:28px 130px 1fr;column-gap:12px;align-items:center}
+.chip{width:28px;height:28px;border-radius:4px}
+.gl{display:grid;grid-template-columns:24px 1fr;column-gap:8px}
+a{color:#82AAFF}a:hover{color:#B4CBFF}
+</style>
+</helmet>
+<div class="t" style="width: 980px; height: 620px; box-sizing: border-box; background: #0B0D11; padding: 32px 36px; display: flex; flex-direction: column; gap: 20px">
+<div>
+<h1 class="s" style="margin: 0; font-size: 26px; font-weight: 600; color: #FFFFFF">Visual system</h1>
+<p class="s m" style="margin: 6px 0 0; font-size: 14px">Calm by default. Amber always means “needs you”. Every status has a symbol, so nothing relies on colour alone.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div class="s" style="font-weight: 600; color: #FFFFFF; font-size: 14px">Colours (dark theme)</div>
+<div class="sw"><div class="chip" style="background: #0B0D11; border: 1px solid #2A303C"></div><span>ground #0B0D11</span><span class="m">background</span></div>
+<div class="sw"><div class="chip" style="background: #D6DAE1"></div><span>text #D6DAE1</span><span class="m">body text</span></div>
+<div class="sw"><div class="chip" style="background: #8A93A6"></div><span>muted #8A93A6</span><span class="m">labels, metadata</span></div>
+<div class="sw"><div class="chip" style="background: #F2B35B"></div><span>amber #F2B35B</span><span class="m">needs you; the only loud colour</span></div>
+<div class="sw"><div class="chip" style="background: #7BD88F"></div><span>green #7BD88F</span><span class="m">running, passed</span></div>
+<div class="sw"><div class="chip" style="background: #E5C07B"></div><span>yellow #E5C07B</span><span class="m">paused, near a cap</span></div>
+<div class="sw"><div class="chip" style="background: #F07178"></div><span>red #F07178</span><span class="m">failed, deleted lines</span></div>
+<div class="sw"><div class="chip" style="background: #82AAFF"></div><span>blue #82AAFF</span><span class="m">selection, focus, links</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div class="s" style="font-weight: 600; color: #FFFFFF; font-size: 14px; margin-bottom: 4px">Status symbols</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 4px">
+<div class="gl"><span style="color: #7BD88F">●</span><span>running</span></div>
+<div class="gl"><span style="color: #F2B35B">◐</span><span>needs you</span></div>
+<div class="gl"><span style="color: #E5C07B">‖</span><span>paused</span></div>
+<div class="gl"><span class="m">○</span><span>queued</span></div>
+<div class="gl"><span style="color: #7BD88F">✓</span><span>done / passed</span></div>
+<div class="gl"><span style="color: #F07178">✗</span><span>failed</span></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div class="s" style="font-weight: 600; color: #FFFFFF; font-size: 14px">Pipeline progress</div>
+<div style="white-space: pre"><span style="color: #7BD88F">██</span><span class="m">·</span><span style="color: #7BD88F">████</span><span style="color: #82AAFF">▓</span><span class="m">░░░░·░░░░</span>  7 build <span class="m">· bugfix track</span></div>
+<div><span style="color: #7BD88F">█</span> done   <span style="color: #82AAFF">▓</span> now   <span class="m">░ to do   · skipped by the track</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div class="s" style="font-weight: 600; color: #FFFFFF; font-size: 14px">Keys and selection</div>
+<div><span class="k">a</span><span class="m">approve</span>   <span class="k">:</span><span class="m">commands</span>   <span class="k">?</span><span class="m">help</span></div>
+<div style="background: #1C2230; border-left: 2px solid #82AAFF; padding: 0 8px">selected row: tint + blue edge</div>
+<div><span class="m">header:</span> <span class="m">dir</span> ~/code/shop-web <span class="m">⎇</span> main <span class="m">mode</span> gated <span class="m">· agent screens show the agent's own worktree and branch</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div class="s" style="font-weight: 600; color: #FFFFFF; font-size: 14px">Themes</div>
+<div style="display: flex; gap: 10px">
+<div style="flex: 1; background: #0B0D11; border: 1px solid #2A303C; border-radius: 4px; padding: 8px"><span style="color: #D6DAE1">dark</span> <span style="color: #F2B35B">◐</span></div>
+<div style="flex: 1; background: #F7F7F5; border: 1px solid #D9DCE1; border-radius: 4px; padding: 8px"><span style="color: #1D2330">light</span> <span style="color: #A35F00">◐</span></div>
+<div style="flex: 1; background: #000000; border: 1px solid #FFFFFF; border-radius: 4px; padding: 8px"><span style="color: #FFFFFF">contrast</span> <span style="color: #FFC24D">◐</span></div>
+</div>
+<div class="m">Follows the terminal's palette when set; honours NO_COLOR.</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":980,"height":620}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
