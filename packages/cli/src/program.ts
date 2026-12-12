@@ -1,51 +1,53 @@
 import { Command } from "commander";
 import pkg from "../package.json" with { type: "json" };
+import {
+  runApprove,
+  runMode,
+  runPause,
+  runReject,
+  runResume,
+  runUndo,
+} from "./commands/control.js";
+import { runAttach } from "./commands/attach.js";
 import { runDaemonProcess, runDown, runUp, type UpOptions } from "./commands/daemon.js";
-import { NotAGitRepoError, formatInitReport, runInit } from "./commands/init.js";
+import { runDoctor } from "./commands/doctor.js";
+import { formatInitReport, runInit } from "./commands/init.js";
+import { runRun, type RunOptions } from "./commands/run.js";
+import { runStatus } from "./commands/status.js";
+import { CliError, EXIT, ok, type CommandResult } from "./result.js";
 
-// Phase 1 command surface from plan P1.11. Each one is filled in by its own step.
-const STUB_COMMANDS: ReadonlyArray<readonly [string, string]> = [
-  ["run", "Queue a task"],
-  ["status", "Show tasks and agents"],
-  ["approve", "Approve a waiting agent or task"],
-  ["reject", "Reject a waiting agent or task"],
-  ["attach", "Follow a task's agent live"],
-  ["mode", "Set the autonomy mode: step, gated or night"],
-  ["undo", "Roll a task back to its last checkpoint"],
-  ["doctor", "Check claude, git, Node and machine resources"],
-  ["dash", "Open the terminal dashboard"],
-];
-
-export const NOT_IMPLEMENTED_EXIT_CODE = 1;
-
-function fail(error: unknown): undefined {
-  if (!(error instanceof Error)) throw error;
-  process.stderr.write(`${error.message}\n`);
-  process.exitCode = 1;
-  return undefined;
+/** Prints a command's answer (text, or JSON with `--json`) and sets the exit code. Errors become one plain sentence. */
+async function execute(json: boolean | undefined, fn: () => Promise<CommandResult>): Promise<void> {
+  try {
+    const result = await fn();
+    const body = json ? JSON.stringify(result.data, null, 2) : result.text;
+    if (body) process.stdout.write(`${body}\n`);
+    process.exitCode = result.exitCode;
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    const message = process.env["NESTWORK_DEBUG"] ? (error.stack ?? error.message) : error.message;
+    process.stderr.write(`${json ? JSON.stringify({ error: error.message }) : message}\n`);
+    process.exitCode = EXIT.error;
+  }
 }
 
 export function buildProgram(): Command {
   const program = new Command("owl")
     .description("Run many Claude Code agents in parallel on one machine")
     .version(pkg.version);
+  const cwd = () => process.cwd();
+  const jsonFlag = "print the answer as JSON, for scripts";
 
   program
     .command("init")
     .description("Set up Nestwork in this repo")
-    .option("--json", "print the report as JSON")
-    .action((options: { json?: boolean }) => {
-      try {
-        const report = runInit(process.cwd());
-        process.stdout.write(
-          `${options.json ? JSON.stringify(report, null, 2) : formatInitReport(report)}\n`,
-        );
-      } catch (error) {
-        if (!(error instanceof NotAGitRepoError)) throw error;
-        process.stderr.write(`${error.message}\n`);
-        process.exitCode = 1;
-      }
-    });
+    .option("--json", jsonFlag)
+    .action((o: { json?: boolean }) =>
+      execute(o.json, async () => {
+        const report = runInit(cwd());
+        return ok(formatInitReport(report), report);
+      }),
+    );
 
   program
     .command("up")
@@ -54,29 +56,112 @@ export function buildProgram(): Command {
     .option("--max-ram <size>", "RAM cap, e.g. 12G")
     .option("--max-agents <n>", "most agents at once")
     .option("--pace <mode>", "usage pacing: claude or off")
-    .option("--json", "print the report as JSON")
-    .action(async (options: UpOptions & { json?: boolean }) => {
-      const { json, ...flags } = options;
-      const report = await runUp(process.cwd(), flags).catch(fail);
-      if (!report) return;
-      const text = report.started
-        ? `Daemon started (pid ${report.pid}) for ${report.repoRoot}`
-        : `Daemon already running (pid ${report.pid}) for ${report.repoRoot}`;
-      process.stdout.write(`${json ? JSON.stringify(report, null, 2) : text}\n`);
-    });
+    .option("--json", jsonFlag)
+    .action((o: UpOptions & { json?: boolean }) =>
+      execute(o.json, async () => {
+        const flags = { ...o };
+        delete flags.json;
+        const report = await runUp(cwd(), flags);
+        const verb = report.started ? "started" : "already running";
+        return ok(`Daemon ${verb} (pid ${report.pid}) for ${report.repoRoot}`, report);
+      }),
+    );
 
   program
     .command("down")
     .description("Pause running agents and stop the daemon")
-    .option("--json", "print the report as JSON")
-    .action(async (options: { json?: boolean }) => {
-      const report = await runDown(process.cwd()).catch(fail);
-      if (!report) return;
-      const text = report.stopped
-        ? "Daemon stopped. Queued work stays queued."
-        : "No daemon is running.";
-      process.stdout.write(`${options.json ? JSON.stringify(report, null, 2) : text}\n`);
-    });
+    .option("--json", jsonFlag)
+    .action((o: { json?: boolean }) =>
+      execute(o.json, async () => {
+        const report = await runDown(cwd());
+        return ok(
+          report.stopped ? "Daemon stopped. Queued work stays queued." : "No daemon is running.",
+          report,
+        );
+      }),
+    );
+
+  program
+    .command("run [task]")
+    .description('Queue a task: owl run "Add dark mode", or owl run --from tasks.md')
+    .option("--from <file>", "queue every item of a Markdown list")
+    .option("--track <track>", "feature, bugfix, hotfix or quick")
+    .option("--priority <n>", "higher starts first")
+    .option("--night", "start only inside the night-shift window")
+    .option("--after <id...>", "start only after these task ids are done")
+    .option("--files <list>", "comma-separated files the task will touch")
+    .option("--json", jsonFlag)
+    .action((task: string | undefined, o: RunOptions & { json?: boolean }) =>
+      execute(o.json, () => runRun(cwd(), task, o)),
+    );
+
+  program
+    .command("status")
+    .description("Show tasks, agents and what waits on you")
+    .option("--json", jsonFlag)
+    .action((o: { json?: boolean }) => execute(o.json, () => runStatus(cwd())));
+
+  for (const [name, description, fn] of [
+    ["approve", "Approve what an agent or task is waiting on", runApprove],
+    ["next", "Same as approve: let a task go on to its next step", runApprove],
+  ] as const) {
+    program
+      .command(`${name} <target>`)
+      .description(description)
+      .option("--json", jsonFlag)
+      .action((target: string, o: { json?: boolean }) => execute(o.json, () => fn(cwd(), target)));
+  }
+
+  program
+    .command("reject <target>")
+    .description("Reject what an agent or task is waiting on, with feedback")
+    .option("--feedback <text>", "what to change; the step runs again with it")
+    .option("--json", jsonFlag)
+    .action((target: string, o: { feedback?: string; json?: boolean }) =>
+      execute(o.json, () => runReject(cwd(), target, o.feedback)),
+    );
+
+  program
+    .command("attach <task>")
+    .description("Follow a task live (Ctrl-C to leave it running)")
+    .option("--no-follow", "print the latest events and exit")
+    .option("--json", jsonFlag)
+    .action((task: string, o: { follow?: boolean; json?: boolean }) =>
+      execute(o.json, () => runAttach(cwd(), task, o)),
+    );
+
+  program
+    .command("mode <mode>")
+    .description("Set the autonomy mode: step, gated or night")
+    .option("--json", jsonFlag)
+    .action((mode: string, o: { json?: boolean }) => execute(o.json, () => runMode(cwd(), mode)));
+
+  for (const [name, description, fn] of [
+    ["pause", "Pause a task; a running agent keeps its session", runPause],
+    ["resume", "Put a paused task back in the queue", runResume],
+    ["undo", "Take a task's worktree back one checkpoint", runUndo],
+  ] as const) {
+    program
+      .command(`${name} <task>`)
+      .description(description)
+      .option("--json", jsonFlag)
+      .action((task: string, o: { json?: boolean }) => execute(o.json, () => fn(cwd(), task)));
+  }
+
+  program
+    .command("doctor")
+    .description("Check claude, git, Node and this machine")
+    .option("--json", jsonFlag)
+    .action((o: { json?: boolean }) => execute(o.json, () => runDoctor(cwd())));
+
+  program
+    .command("dash")
+    .description("Open the terminal dashboard")
+    .action(() =>
+      execute(false, () => {
+        throw new CliError("The dashboard is not built yet.");
+      }),
+    );
 
   program
     .command("__daemon", { hidden: true })
@@ -85,22 +170,10 @@ export function buildProgram(): Command {
     .option("--max-ram <size>")
     .option("--max-agents <n>")
     .option("--pace <mode>")
-    .action(async (options: UpOptions & { repo: string }) => {
-      const { repo, ...flags } = options;
+    .action(async (o: UpOptions & { repo: string }) => {
+      const { repo, ...flags } = o;
       await runDaemonProcess(repo, flags);
     });
-
-  for (const [name, description] of STUB_COMMANDS) {
-    program
-      .command(name)
-      .description(description)
-      .allowUnknownOption()
-      .allowExcessArguments()
-      .action(() => {
-        process.stderr.write(`owl ${name}: not built yet\n`);
-        process.exitCode = NOT_IMPLEMENTED_EXIT_CODE;
-      });
-  }
 
   return program;
 }

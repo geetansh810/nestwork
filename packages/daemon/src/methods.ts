@@ -98,6 +98,64 @@ function backlog(context: DaemonContext, afterSeq: number): NestworkEvent[] {
   return context.store.events({ afterSeq, limit: MAX_BACKLOG });
 }
 
+export interface TaskView extends Task {
+  step: { n: number; name: string; status: string } | null;
+  /** The run in progress, if any. */
+  run: {
+    id: string;
+    agent: string;
+    role: string;
+    model: string;
+    port: number | null;
+    startedAt: number;
+    tokensIn: number;
+    tokensOut: number;
+    costUsd: number;
+  } | null;
+  approval: { id: number; kind: string; step: number; summary: string; requestedAt: number } | null;
+}
+
+/** Each task with what a dashboard row needs: its current step, live run and pending approval. */
+export function taskViews(store: DaemonContext["store"]): TaskView[] {
+  const active = new Map(
+    store
+      .runs()
+      .filter((r) => r.endedAt === undefined)
+      .map((r) => [r.taskId, r]),
+  );
+  return store.tasks().map((task) => {
+    const step = store.steps(task.id).find((s) => s.n === task.currentStep);
+    const run = active.get(task.id);
+    const approval = store.approvals({ taskId: task.id, pending: true })[0];
+    return {
+      ...task,
+      step: step ? { n: step.n, name: step.name, status: step.status } : null,
+      run: run
+        ? {
+            id: run.id,
+            agent: run.agent,
+            role: run.role,
+            model: run.model,
+            port: run.port ?? null,
+            startedAt: run.startedAt,
+            tokensIn: run.tokensIn,
+            tokensOut: run.tokensOut,
+            costUsd: run.costUsd,
+          }
+        : null,
+      approval: approval
+        ? {
+            id: approval.id,
+            kind: approval.kind,
+            step: approval.step,
+            summary: approval.summary,
+            requestedAt: approval.requestedAt,
+          }
+        : null,
+    };
+  });
+}
+
 export function buildMethods(
   context: DaemonContext,
   lifecycle: { pid: number; startedAt: number; services: string[]; stop: () => void },
@@ -273,6 +331,35 @@ export function buildMethods(
         limit: query.limit,
       });
       return { events: events.map((event) => ({ ...event, kind: logKind(event.type) })) };
+    },
+
+    "tasks.undo": async (params) => {
+      const task = resolveTask(context, parse(schemas.taskTarget, params).target);
+      if (task.state === "running") throw appError(`${task.slug} is running. Pause it first.`);
+      let restoredTo: number | "base";
+      try {
+        ({ restoredTo } = await context.git.undo(task.slug));
+      } catch (error) {
+        throw appError(error instanceof Error ? error.message : "undo failed");
+      }
+      const keep = restoredTo === "base" ? -1 : restoredTo;
+      for (const step of store.steps(task.id).filter((s) => s.n > keep)) {
+        store.append({ type: "step.reset", taskId: task.id, data: { n: step.n } });
+      }
+      // An approval for work that no longer exists would only confuse the next reader.
+      for (const approval of store.approvals({ taskId: task.id, pending: true })) {
+        store.append({
+          type: "approval.given",
+          taskId: task.id,
+          data: { id: approval.id, decision: "rejected", by: "undo", feedback: "undone" },
+        });
+      }
+      store.append({
+        type: "task.state",
+        taskId: task.id,
+        data: { state: "paused", reason: "undo" },
+      });
+      return { restoredTo, task: store.task(task.id) };
     },
 
     "daemon.stop": () => {

@@ -52,3 +52,4 @@ export function buildArgs(options: RunOptions, config: ArgsConfig = {}): string[
   args.push(...(config.extraArgs ?? []));
   return args;
 }
+export const TESTED_CLAUDE_VERSION = "2.1.346";

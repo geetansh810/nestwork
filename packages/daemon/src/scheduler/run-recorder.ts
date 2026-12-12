@@ -67,7 +67,25 @@ export async function recordRun(
   return { runId, exit: await handle.done, result };
 }
 
-/** The adapter's own `run.started` (the CLI's init line) is the session record, not the run record. */
+/**
+ * The adapter's own `run.started` (the CLI's init line) is the session record,
+ * not the run record. Its tool and capability lists are long and the same every
+ * run, so only their sizes are kept.
+ */
 function toStoreEvent(event: AdapterEvent): AdapterEvent {
-  return event.type === "run.started" ? { type: "run.session", data: event.data } : event;
+  if (event.type !== "run.started") return event;
+  const { sessionId, model, permissionMode, apiKeySource, cliVersion, tools, capabilities } =
+    event.data;
+  return {
+    type: "run.session",
+    data: {
+      sessionId,
+      model,
+      permissionMode,
+      apiKeySource,
+      cliVersion,
+      toolCount: Array.isArray(tools) ? tools.length : 0,
+      capabilityCount: Array.isArray(capabilities) ? capabilities.length : 0,
+    },
+  };
 }

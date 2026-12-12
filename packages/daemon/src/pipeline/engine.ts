@@ -363,6 +363,10 @@ export class PipelineExecutor implements Executor {
       taskId: task.id,
       data: { n: def.n, ...(def.writes && { artifact: join(dir, def.writes) }) },
     });
+    // A failed checkpoint costs only the ability to undo this step, so it must not stop the task.
+    await git
+      .checkpoint(task.slug, def.n)
+      .catch((error: unknown) => ctx.log(`${task.slug}: checkpoint failed: ${String(error)}`));
     await this.writeState(task, pipeline, ctx, [], "next step");
     return "continue";
   }

@@ -1,0 +1,415 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`approvals > approve, reject with feedback, and next 1`] = `
+{
+  "exitCode": 0,
+  "json": "{
+  "approval": {
+    "id": 1,
+    "step": 4,
+    "kind": "plan",
+    "summary": "pong",
+    "taskId": 1,
+    "requestedAt": <time>,
+    "decidedAt": <time>,
+    "decision": "rejected",
+    "by": "cli",
+    "feedback": "use the helper"
+  },
+  "task": {
+    "state": "queued",
+    "currentStep": 4,
+    "slug": "plan-me-fake-plain",
+    "title": "Plan me [fake:plain]",
+    "track": "quick",
+    "pipeline": "quick",
+    "base": "origin/main @ <sha>",
+    "branch": "task/plan-me-fake-plain",
+    "worktree": ".nestwork/wt/plan-me-fake-plain",
+    "dependsOn": [],
+    "files": [],
+    "priority": 0,
+    "night": false,
+    "id": 1
+  }
+}",
+  "text": "Rejected the plan step 4 for plan-me-fake-plain with your note. It runs that step again.",
+}
+`;
+
+exports[`approvals > approve, reject with feedback, and next 2`] = `
+{
+  "exitCode": 0,
+  "json": "{
+  "approval": {
+    "id": 2,
+    "step": 4,
+    "kind": "plan",
+    "summary": "pong",
+    "taskId": 1,
+    "requestedAt": <time>,
+    "decidedAt": <time>,
+    "decision": "approved",
+    "by": "cli"
+  },
+  "task": {
+    "state": "queued",
+    "currentStep": 4,
+    "slug": "plan-me-fake-plain",
+    "title": "Plan me [fake:plain]",
+    "track": "quick",
+    "pipeline": "quick",
+    "base": "origin/main @ <sha>",
+    "branch": "task/plan-me-fake-plain",
+    "worktree": ".nestwork/wt/plan-me-fake-plain",
+    "dependsOn": [],
+    "files": [],
+    "priority": 0,
+    "night": false,
+    "id": 1
+  }
+}",
+  "text": "Approved the plan step 4 for plan-me-fake-plain. It carries on.",
+}
+`;
+
+exports[`mode, pause, resume, undo > changes the mode 1`] = `
+{
+  "exitCode": 0,
+  "json": "{
+  "mode": "night",
+  "previous": "gated"
+}",
+  "text": "Mode is now night (was gated).",
+}
+`;
+
+exports[`mode, pause, resume, undo > pauses and resumes a queued task 1`] = `
+{
+  "exitCode": 0,
+  "json": "{
+  "state": "paused",
+  "currentStep": 0,
+  "slug": "wait-for-it",
+  "title": "Wait for it",
+  "track": "quick",
+  "pipeline": "quick",
+  "base": "origin/main",
+  "branch": "",
+  "worktree": "",
+  "dependsOn": [],
+  "files": [],
+  "priority": 0,
+  "night": true,
+  "id": 1
+}",
+  "text": "Paused wait-for-it. A running agent stops at a clean point and keeps its session.",
+}
+`;
+
+exports[`mode, pause, resume, undo > pauses and resumes a queued task 2`] = `
+{
+  "exitCode": 0,
+  "json": "{
+  "state": "queued",
+  "currentStep": 0,
+  "slug": "wait-for-it",
+  "title": "Wait for it",
+  "track": "quick",
+  "pipeline": "quick",
+  "base": "origin/main",
+  "branch": "",
+  "worktree": "",
+  "dependsOn": [],
+  "files": [],
+  "priority": 0,
+  "night": true,
+  "id": 1
+}",
+  "text": "Resumed wait-for-it. It goes back in the queue.",
+}
+`;
+
+exports[`mode, pause, resume, undo > undoes the last step back to the previous checkpoint 1`] = `
+{
+  "exitCode": 0,
+  "json": "{
+  "restoredTo": 11,
+  "task": {
+    "state": "paused",
+    "currentStep": 15,
+    "slug": "undo-me-fake-plain",
+    "title": "Undo me [fake:plain]",
+    "track": "quick",
+    "pipeline": "quick",
+    "base": "origin/main @ <sha>",
+    "branch": "task/undo-me-fake-plain",
+    "worktree": ".nestwork/wt/undo-me-fake-plain",
+    "dependsOn": [],
+    "files": [],
+    "priority": 0,
+    "night": false,
+    "id": 1
+  }
+}",
+  "text": "Undid the last step of undo-me-fake-plain. The worktree is back to the state after step 11. The task is paused; owl resume undo-me-fake-plain runs it again.",
+}
+`;
+
+exports[`owl attach > prints the latest events of a task 1`] = `
+{
+  "exitCode": 0,
+  "text": "<hh:mm:ss>  task  task.queued
+<hh:mm:ss>  task  task.started
+<hh:mm:ss>  task  step.started  step 4 plan
+<hh:mm:ss>  run   run.started
+<hh:mm:ss>  run   run.session
+<hh:mm:ss>  run   run.message  pong
+<hh:mm:ss>  run   run.usage
+<hh:mm:ss>  run   run.result
+<hh:mm:ss>  run   run.exited
+<hh:mm:ss>  task  step.done  step 4 done
+<hh:mm:ss>  git   git.checkpoint
+<hh:mm:ss>  task  approval.requested  waiting on you: plan",
+  "types": [
+    "task.queued",
+    "task.started",
+    "step.started",
+    "run.started",
+    "run.session",
+    "run.message",
+    "run.usage",
+    "run.result",
+    "run.exited",
+    "step.done",
+    "git.checkpoint",
+    "approval.requested",
+  ],
+}
+`;
+
+exports[`owl init > text and JSON 1`] = `
+{
+  "json": "{
+  "repoRoot": "<repo>",
+  "created": true,
+  "base": "origin/main",
+  "gates": {
+    "test": "pnpm test",
+    "lint": "pnpm lint",
+    "types": "pnpm typecheck"
+  },
+  "gatesFrom": "CLAUDE.md",
+  "agents": [],
+  "skills": [],
+  "gitignoreAdded": [
+    ".nestwork/state.db*",
+    ".nestwork/daemon.sock",
+    ".nestwork/daemon.pid",
+    ".nestwork/wt/",
+    ".nestwork/tasks/",
+    ".nestwork/logs/"
+  ]
+}",
+  "text": "Nestwork set up in <repo>
+  base      origin/main
+  test      pnpm test  (from CLAUDE.md, confirm in .nestwork/config.yaml)
+  lint      pnpm lint  (from CLAUDE.md, confirm in .nestwork/config.yaml)
+  types     pnpm typecheck  (from CLAUDE.md, confirm in .nestwork/config.yaml)
+  agents    none in .claude/agents
+  skills    none in .claude/skills",
+}
+`;
+
+exports[`owl run > queues every item of a task list and skips ticked ones 1`] = `
+{
+  "exitCode": 0,
+  "json": "{
+  "tasks": [
+    {
+      "state": "queued",
+      "currentStep": 0,
+      "slug": "fix-login-redirect",
+      "title": "Fix login redirect",
+      "track": "quick",
+      "pipeline": "quick",
+      "base": "origin/main",
+      "branch": "",
+      "worktree": "",
+      "dependsOn": [],
+      "files": [],
+      "priority": 0,
+      "night": false,
+      "id": 1
+    },
+    {
+      "state": "queued",
+      "currentStep": 0,
+      "slug": "update-the-readme",
+      "title": "Update the readme",
+      "track": "quick",
+      "pipeline": "quick",
+      "base": "origin/main",
+      "branch": "",
+      "worktree": "",
+      "dependsOn": [],
+      "files": [],
+      "priority": 0,
+      "night": false,
+      "id": 2
+    }
+  ]
+}",
+  "text": "Queued 2 tasks:
+  1 fix-login-redirect (quick)
+  2 update-the-readme (quick)",
+}
+`;
+
+exports[`owl run > queues one task, with options 1`] = `
+{
+  "exitCode": 0,
+  "json": "{
+  "tasks": [
+    {
+      "state": "queued",
+      "currentStep": 0,
+      "slug": "add-dark-mode",
+      "title": "Add dark mode",
+      "track": "quick",
+      "pipeline": "quick",
+      "base": "origin/main",
+      "branch": "",
+      "worktree": "",
+      "dependsOn": [],
+      "files": [
+        "src/theme.ts",
+        "src/app.ts"
+      ],
+      "priority": 3,
+      "night": true,
+      "id": 1
+    }
+  ]
+}",
+  "text": "Queued 1 add-dark-mode (quick). It starts when there is room.",
+}
+`;
+
+exports[`owl status > is calm when there is nothing to do 1`] = `
+{
+  "exitCode": 0,
+  "json": "{
+  "status": {
+    "pid": <pid>,
+    "startedAt": <time>,
+    "repoRoot": "<repo>",
+    "mode": "gated",
+    "counts": {
+      "queued": 0,
+      "running": 0,
+      "needs_you": 0,
+      "paused": 0,
+      "done": 0,
+      "failed": 0
+    },
+    "agents": 0,
+    "pendingApprovals": 0,
+    "lastSeq": 1,
+    "services": [
+      "pipeline",
+      "scheduler"
+    ],
+    "blockedBy": null,
+    "resources": {
+      "at": <time>,
+      "cpuAvgPercent": 0,
+      "ramUsedGb": 3,
+      "ramTotalGb": 16,
+      "runs": []
+    }
+  },
+  "tasks": []
+}",
+  "text": "Nestwork · gated mode · daemon pid <pid>
+0/8 agents · cpu 0% · ram 3.0/16 GB
+
+No tasks yet. Add one with: owl run "<what to do>"",
+}
+`;
+
+exports[`owl status > lists tasks and exits 2 while something waits on a person 1`] = `
+{
+  "exitCode": 2,
+  "json": "{
+  "status": {
+    "pid": <pid>,
+    "startedAt": <time>,
+    "repoRoot": "<repo>",
+    "mode": "gated",
+    "counts": {
+      "queued": 0,
+      "running": 0,
+      "needs_you": 1,
+      "paused": 0,
+      "done": 0,
+      "failed": 0
+    },
+    "agents": 0,
+    "pendingApprovals": 1,
+    "lastSeq": 14,
+    "services": [
+      "pipeline",
+      "scheduler"
+    ],
+    "blockedBy": null,
+    "resources": {
+      "at": <time>,
+      "cpuAvgPercent": 0,
+      "ramUsedGb": 3,
+      "ramTotalGb": 16,
+      "runs": []
+    }
+  },
+  "tasks": [
+    {
+      "state": "needs_you",
+      "currentStep": 4,
+      "slug": "add-dark-mode-fake-plain",
+      "title": "Add dark mode [fake:plain]",
+      "track": "quick",
+      "pipeline": "quick",
+      "base": "origin/main @ <sha>",
+      "branch": "task/add-dark-mode-fake-plain",
+      "worktree": ".nestwork/wt/add-dark-mode-fake-plain",
+      "dependsOn": [],
+      "files": [],
+      "priority": 0,
+      "night": false,
+      "id": 1,
+      "step": {
+        "n": 4,
+        "name": "plan",
+        "status": "done"
+      },
+      "run": null,
+      "approval": {
+        "id": 1,
+        "kind": "plan",
+        "step": 4,
+        "summary": "pong",
+        "requestedAt": <time>
+      }
+    }
+  ]
+}",
+  "text": "Nestwork · gated mode · daemon pid <pid>
+0/8 agents · cpu 0% · ram 3.0/16 GB
+
+ID  TASK                      STATE      STEP    AGENT
+1   add-dark-mode-fake-plain  needs you  4 plan  -
+
+Waiting on you (1):
+  add-dark-mode-fake-plain: plan approval. owl approve add-dark-mode-fake-plain, or owl reject add-dark-mode-fake-plain --feedback "..."",
+}
+`;

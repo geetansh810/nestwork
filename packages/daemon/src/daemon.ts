@@ -4,7 +4,7 @@ import { NESTWORK_DIR, loadConfig, type Config, type Mode } from "@nestwork/core
 import { GitManager, PortAllocator } from "@nestwork/git";
 import { EventStore } from "@nestwork/store";
 import type { DaemonContext, DaemonService, ServiceFactory } from "./context.js";
-import { buildMethods } from "./methods.js";
+import { buildMethods, taskViews } from "./methods.js";
 import { pidPath, socketPath, stateDbPath } from "./paths.js";
 import { recover, isAlive, type RecoveryReport } from "./recover.js";
 import { isDaemonUp } from "./rpc-client.js";
@@ -91,7 +91,14 @@ export class Daemon {
         git: new GitManager(
           repoRoot,
           { base: this.config.base, copyUncommitted: this.config.git.copyUncommitted },
-          (type, data) => store.append({ type, data }),
+          (type, data) => {
+            // Git events that concern a task's worktree carry its slug; tie them to the task.
+            const taskId =
+              typeof data["slug"] === "string"
+                ? store.tasks().find((t) => t.slug === data["slug"])?.id
+                : undefined;
+            store.append({ type, data, ...(taskId !== undefined && { taskId }) });
+          },
         ),
         ports: new PortAllocator(this.config.limits.ports),
         config: () => this.requireConfig(),
@@ -129,6 +136,10 @@ export class Daemon {
           ...Object.assign({}, ...this.services.map((s) => s.statusFields?.() ?? {})),
         });
       }
+      methods["overview"] = async (params, connection) => ({
+        status: await methods["status"]?.(params, connection),
+        tasks: taskViews(store),
+      });
       this.server = new RpcServer(methods, (error) => log(`rpc error: ${String(error)}`));
       await this.server.listen(this.socket);
       log(`daemon listening on ${this.socket}`);

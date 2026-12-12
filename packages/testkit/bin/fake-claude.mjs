@@ -94,7 +94,17 @@ const FILES = {
   crash: "plain.jsonl",
 };
 
-const args = parseArgs(process.argv.slice(2));
+const argv = process.argv.slice(2);
+if (argv.includes("--version")) {
+  process.stdout.write("2.1.346 (Claude Code)\n");
+  process.exit(0);
+}
+if (argv[0] === "auth" && argv[1] === "status") {
+  process.stdout.write(`${JSON.stringify({ loggedIn: true, authMethod: "claude.ai" })}\n`);
+  process.exit(0);
+}
+
+const args = parseArgs(argv);
 const marker = /\[fake:([a-z-]+)\]/.exec(args.prompt)?.[1];
 const resumeId = args.flags["--resume"] ?? args.flags["-r"];
 const scenario = marker ?? process.env.FAKE_CLAUDE_SCENARIO ?? (resumeId ? "resume" : "plain");
