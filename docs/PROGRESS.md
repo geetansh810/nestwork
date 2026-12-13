@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P3.06 Docker sandbox image: needs a decision on how claude signs in inside the container. Then the Phase 3 exit check (manual).
+**Next step:** P3.06 Docker sandbox image: needs a decision on how claude signs in inside the container. The Phase 2 and 3 exit checks are being run with real agents (see `docs/EXIT-CHECK.md`); record the results here.
 
 ## Phase 1: scheduler and dashboard
 

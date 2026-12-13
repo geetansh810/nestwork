@@ -1,8 +1,10 @@
-# Phase 1 exit check
+# Exit checks
+
+## Phase 1
 
 **Goal:** 15 agents on one laptop for a day with no freeze and no plan exhaustion.
 
-## 1. Accelerated test (automatic)
+### 1. Accelerated test (automatic)
 
 `pnpm test` runs `packages/daemon/src/load.test.ts` for a few seconds: 15 fake agents with CPU load, rate-limit bursts, crashes and denied tools. It checks that nothing deadlocks, no event is lost (sequence numbers are contiguous and the projections rebuild to the same state), and the agent cap is never passed. The key-to-screen time with 15 agents streaming is checked in `packages/tui/src/responsiveness.test.tsx` (median under 100 ms).
 
@@ -12,7 +14,7 @@ For the real two-hour run:
 LOAD_SECONDS=7200 pnpm exec vitest run packages/daemon/src/load.test.ts
 ```
 
-## 2. Real day (you run it)
+### 2. Real day (you run it)
 
 In a real repo you are happy to let agents work on (a copy of it is safest):
 
@@ -28,6 +30,23 @@ In a real repo you are happy to let agents work on (a copy of it is safest):
    - Did `owl down` then `owl up` bring every task back? Try `kill -9 <daemon pid>` once and `owl up`.
 7. Tell me what you saw: anything that froze, anything that surprised you.
 
-## Visual checks (you compare with `design/png/`)
+### Visual checks (you compare with `design/png/`)
 
 `owl dash --demo` and `owl --demo` draw the sample story. Compare at 120×36 and 80×26 (and 200×36 for the wide layout) with: 01 overview, 02 agent detail (enter, then `2`), 03 approval (`a`), 04 palette (`:`), 05 narrow, 07 Owlly, 08 start page, 09 work log (`2`), 12 cost (`5`), 13 settings (`6`).
+
+## Phase 2
+
+**Goal:** a repo with no agent files runs a full pipeline, and routing cuts tokens with no drop in pass rate.
+
+1. In a scratch repo with a remote and no `.claude/` folder: `owl init`, `owl doctor`, `owl up`.
+2. `owl run "<small task>" --track feature` and approve each gate. Expected: it reaches `done`, and `owl doctor` shows every role as built-in.
+3. Routing: run the same set of tasks with `routing.mode: auto` and again with `--model opus`. Expected: fewer tokens (cost page, `5`) with the same number of tasks passing. Use several tasks; one pair proves little.
+
+## Phase 3
+
+**Goal:** fewer repeated failures across runs, and five parallel branches land without manual rebasing.
+
+1. In a scratch repo with a remote, queue five small tasks and approve each through to push.
+2. `owl merge --queue`. Expected: all five show `landed` with no rebasing by you. Real conflicts show as `blocked`.
+3. `owl journal`. Expected: notes from the runs, with `✓` on those backed by checks or your approval.
+4. Fewer repeated failures needs real use over many tasks: watch for the same failure recurring after it is in the journal.

@@ -1,36 +1,90 @@
 # Nestwork
 
-Run many Claude Code agents in parallel on one machine. Nestwork keeps them inside your CPU, RAM and plan-usage limits, sends each run to the cheapest model that can do it, and shows everything in a terminal dashboard. It drives your own signed-in `claude`; it never touches credentials.
+Run many Claude Code agents in parallel on one machine. Nestwork keeps them inside your CPU, RAM and plan-usage limits, picks a model for each step, and shows everything in a terminal dashboard. It drives your own signed-in `claude`; it never reads or stores credentials.
+
+**Status:** in development and not yet published to npm. Scheduling, pipelines, the dashboard, the journal and the merge queue are built. The Docker sandbox is not.
+
+## Install
+
+You need Node 22.12 or newer, pnpm, git and a signed-in [Claude Code](https://claude.com/claude-code) CLI.
 
 ```bash
-npm i -g nestwork        # needs Node 22 and a signed-in claude
-owl init                 # in a git repo
-owl up && owl run "add dark mode"
+git clone https://github.com/geetansh810/nestwork.git
+cd nestwork
+pnpm install && pnpm build
+cd packages/cli && npm link     # puts `owl` on your PATH
 ```
 
-Then `owl` opens the start page, `owl dash` the dashboard, `owl status` a short text answer. Every command has `--json`.
+To look around without a repo or any usage: `owl --demo`.
 
-## What you get in phase 1
+## Start
 
-- A daemon that runs up to N agents in separate git worktrees, with CPU, RAM and port caps. Caps stop new runs from starting; they never kill running ones.
-- Usage pacing from the usage Claude itself reports, and a night-shift window.
-- A quick pipeline: plan (you approve) → fresh base → build → tests, lint, types → summary → push (you approve). Modes: `step`, `gated`, `night`.
-- Crash-safe: every state change is an event; `kill -9` the daemon and `owl up` resumes.
-- A terminal dashboard, start page, agent screen with diffs, approval prompts, command palette, work log, cost and settings pages. Try it without a daemon: `owl --demo`.
+```bash
+cd your-repo
+owl init                        # writes .nestwork/config.yaml
+owl doctor                      # checks claude, git, Node, this machine and your agents
+owl up
+owl run "add dark mode"
+owl                             # start page; `owl dash` for the dashboard
+```
 
-## Commands
+Read the `gates` commands that `owl init` wrote before the first run. `owl status` gives a short text answer, and `owl approve <task>` or `owl reject <task> --feedback "…"` answers what waits on you.
 
-`init`, `up`, `down`, `run "<task>"` (or `--from tasks.md`), `status`, `approve`/`next`, `reject --feedback`, `attach`, `mode step|gated|night`, `pause`, `resume`, `undo`, `merge`, `journal`, `replay`, `why`, `doctor`, `dash`. Exit codes: 0 ok, 1 error, 2 waiting on a person.
+## How a task runs
+
+Each task gets its own git worktree and branch, taken from the latest base. It goes through a pipeline of steps, and some steps wait for you.
+
+| Track | Steps | You approve |
+| --- | --- | --- |
+| `quick` (default) | plan, build, checks, summary, push | plan, push |
+| `feature` | requirements, design, plan, plan review, build, code review, manual check, tests, e2e, hygiene, push | design, plan, manual check, push |
+| `bugfix` | the feature track without design and e2e | plan, manual check, push |
+| `hotfix` | plan, build, checks, hygiene, push | push |
+
+Choose with `owl run "…" --track feature`, or `owl bugfix "…"` and `owl hotfix "…"`. The autonomy mode sets how often it stops: `step` after every step, `gated` at the approvals above, `night` with no one watching.
+
+## Agents and skills
+
+Nestwork uses what your repo already has. For each role it takes the agent or skill in the repo's `.claude/`, then yours in `~/.claude/`, then the built-in one. `owl doctor` shows which. `owl eject <name>` copies a built-in into the repo so you can change it.
+
+## Limits and cost
+
+- **Machine:** CPU, RAM, port and agent caps stop new runs from starting. They never stop a running one.
+- **Plan usage:** runs pause at 80% of your usage window (`pacing.pauseAt`), from what `claude` itself reports, and resume after it resets.
+- **Models:** each step has a default model; after repeated failures a step moves up a tier. Set `routing.mode: fixed` to turn that off, or `--model` for one task.
+- **Tokens:** each task has a budget. A short repo map and file summaries go into prompts so agents re-read less.
 
 ## Journal and safety
 
-Agents leave short notes about the repo and read each other's. A note counts as verified only when your checks pass or you approve the work; it goes stale when the code it describes changes. `owl journal` lists them and `owl journal export` writes the verified ones to `LEARNINGS.md`.
+Agents leave short notes about the repo and read each other's. A note is marked verified when your checks pass or you approve the work, which backs the work, not every sentence in the note. It goes stale when the code it describes changes. `owl journal` lists notes and `owl journal export` writes the verified ones to `LEARNINGS.md`.
 
-Before a push or merge, changes are scanned for secrets and scored for risk. Changes to `safety.protected` paths are never merged unless you name the task. Reviewers and planners cannot edit files, and QA edits test paths only.
+- Changes are scanned for known secret patterns and scored for risk before a push or merge. The scan will not catch every secret.
+- `safety.protected` paths (CI files, migrations, keys, `.env*` and more) are locked in night runs and never merged unless you name the task.
+- Planning and review roles cannot edit files. QA edits test paths only (`permissions.testPaths`).
+- Night runs get no web tools and no open-ended shell. See [`docs/NIGHT-SHIFT.md`](docs/NIGHT-SHIFT.md).
+
+Agents run on your machine, not in a container. The limits above are permission rules, not a sandbox: your gate commands run code the agents wrote.
 
 ## Merging
 
-`owl merge` lists finished, pushed branches. `owl merge --queue` lands them in order: each is rebased onto the latest base, your checks run again, and the base is fast-forwarded on the remote. `owl merge <task>` lands one. Nothing is merged unless you run it.
+`owl merge` lists finished, pushed branches. `owl merge --queue` lands them in order: each is rebased onto the latest base, your checks run again, and the base is fast-forwarded on the remote. `owl merge <task>` lands one. Nothing is merged unless you run it, and nothing is force-pushed.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `init`, `doctor` | set up a repo, check the machine |
+| `up`, `down` | start and stop the daemon |
+| `run`, `bugfix`, `hotfix` | queue work; `run --from tasks.md` queues a list |
+| `status`, `attach` | see what is running, follow one task |
+| `approve` / `next`, `reject` | answer what waits on you |
+| `mode`, `step` | set autonomy for the daemon or one task |
+| `pause`, `resume`, `redo`, `undo` | control a task |
+| `replay`, `why` | see what an agent did, what it was given and why that model |
+| `journal`, `merge` | shared notes, landing branches |
+| `eject`, `dash` | customise a built-in, open the dashboard |
+
+Every command has `--json`. Exit codes: 0 ok, 1 error, 2 waiting on a person.
 
 ## Checks
 
@@ -51,8 +105,18 @@ Before a push or merge, changes are scanned for secrets and scored for risk. Cha
 
 ```bash
 pnpm install && pnpm build && pnpm test
+pnpm lint && pnpm typecheck
 ```
 
-TypeScript, ESM, Node 22, pnpm workspace. Start with `CLAUDE.md` and `docs/PROGRESS.md`. The plan is `docs/02-IMPLEMENTATION-PLAN.md`; the phase 1 exit check is `docs/EXIT-CHECK.md`; night limits are in `docs/NIGHT-SHIFT.md`.
+TypeScript, ESM, Node 22, pnpm workspace. Tests use a fake `claude` and never call the real API.
+
+| Document | What is in it |
+| --- | --- |
+| [`docs/PROGRESS.md`](docs/PROGRESS.md) | what is done and what is next; read first |
+| [`docs/01-IDEATION.md`](docs/01-IDEATION.md) | the product and its terms |
+| [`docs/02-IMPLEMENTATION-PLAN.md`](docs/02-IMPLEMENTATION-PLAN.md) | the build plan |
+| [`docs/03-DESIGN-IMPLEMENTATION.md`](docs/03-DESIGN-IMPLEMENTATION.md) | how the terminal UI follows the designs |
+| [`docs/CLAUDE-CLI-CONTRACT.md`](docs/CLAUDE-CLI-CONTRACT.md) | what Nestwork relies on in the `claude` CLI |
+| [`docs/EXIT-CHECK.md`](docs/EXIT-CHECK.md) | the checks that close each phase |
 
 MIT licensed.

@@ -22,11 +22,16 @@ What Nestwork relies on, checked against the installed binary. Re-check on every
 | `--agents <json-or-file>` | confirmed | With `-p`, a path to a file works, and so does inline JSON. Each entry takes `description`, `prompt`, `tools` and `model`. |
 | `--agent <name>` | confirmed (P2.02) | Runs the session as that agent: its prompt, its `tools` list (a one-tool agent really had one tool) and its persona. Works with an agent defined in `--agents`. |
 | `--plugin-dir <folder>` | confirmed (P2.02) | Skills in `skills/<name>/SKILL.md` load as `<plugin name>:<skill>`. The model can only use them if `Skill` is in the agent's `tools`; without it the skill is listed but never used. |
-| `--mcp-config`, `--json-schema` | confirmed in `--help` | Not exercised yet. |
+| `--mcp-config <file>` | confirmed (P3.02) | Works with `--agent`/`--agents`. The agent's `tools` must list the MCP tool (`mcp__journal__search`) or it cannot call it. The CLI sends `server/discover` first; answering "method not found" (-32601) is fine and `initialize` follows. |
+| `--disallowedTools 'Edit(glob)'` | confirmed (P3.04) | Blocks both Write and Edit on matching paths; other paths stay writable. |
+| `--allowedTools 'Edit(glob)'` | confirmed (P3.05) | Permits writes, new files included, under those paths only. |
+| `--json-schema` | confirmed in `--help` | Not exercised yet. |
 | `--session-id <uuid>` | present | Lets the daemon choose the id before the run starts. |
 | `--bare` | present | Never passed for plan logins; see plan section 2. |
 
 **Is `-p` bare by default?** No. A plain `-p` run in 2.1.346 loaded the developer's login, settings and `CLAUDE.md`, and `apiKeySource` was `"none"`. `owl doctor` re-checks this.
+
+Writes under `~/.claude/` are refused in `dontAsk` mode, so run CLI experiments in a scratch folder elsewhere.
 
 ## Events seen (stream-json)
 
