@@ -22,6 +22,8 @@ export const StepDefSchema = z
     /** For a checks step: the step to reopen, with the failure output, when a check fails. */
     retryStep: z.number().int().min(0).max(16).optional(),
     allowedTools: z.array(z.string()).default([]),
+    /** `create`: write the project map into the task when the repo has none; `update`: refresh it after the work. */
+    projectMap: z.enum(["create", "update"]).optional(),
     /** A reviewing step: it answers APPROVE, CHANGES_NEEDED or WRONG_REQUIREMENT, and the engine loops back. */
     review: z
       .object({

@@ -245,6 +245,8 @@ describe("the feature track", () => {
       "qa",
       "reviewer",
       "architect",
+      // Step 15 also asks whether the map step 0 wrote is still true.
+      "architect",
     ]);
   }, 60_000);
 
@@ -410,6 +412,85 @@ describe("redo and step", () => {
     expect((await waitForApproval(task.id)).kind).toBe("approach");
     expect(store().events({ taskId: task.id, types: ["task.mode"] })).toHaveLength(1);
   }, 60_000);
+});
+
+describe("the project map", () => {
+  const MAP = "# Architecture\nThe parts.\n=== CONVENTIONS ===\n# Conventions\nThe rules.";
+  const worktreeOf = (id: number) => join(h.repo.dir, store().task(id)?.worktree ?? "");
+  const featureTask = (title: string) =>
+    call<Task>("run.enqueue", { title: `${title} [fake:plain]`, track: "feature" });
+
+  it("step 0 writes ARCHITECTURE.md and CONVENTIONS.md into the task, and MAP.md for the next steps", async () => {
+    vi.stubEnv("FAKE_CLAUDE_RESULT_TEXT", MAP);
+    await start();
+    const task = await featureTask("Map it");
+    await waitForApproval(task.id);
+    const wt = worktreeOf(task.id);
+    expect(readFileSync(join(wt, ".nestwork", "ARCHITECTURE.md"), "utf8")).toContain("The parts.");
+    expect(readFileSync(join(wt, ".nestwork", "CONVENTIONS.md"), "utf8")).toContain("The rules.");
+    expect(readFileSync(join(taskDir(h.repo.dir, task), "MAP.md"), "utf8")).toContain(
+      "=== CONVENTIONS ===",
+    );
+  }, 60_000);
+
+  it("uses the map the repo already has and does not run an agent for step 0", async () => {
+    await start();
+    h.repo.write(".nestwork/ARCHITECTURE.md", "# Committed architecture\n");
+    h.repo.write(".nestwork/CONVENTIONS.md", "# Committed conventions\n");
+    h.repo.commit("add the map");
+    h.repo.git("push", "-q", "origin", "main");
+    const task = await featureTask("Already mapped");
+    await waitForApproval(task.id);
+    expect(
+      store()
+        .runs(task.id)
+        .filter((r) => r.step === 0),
+    ).toHaveLength(0);
+    expect(
+      store()
+        .steps(task.id)
+        .find((s) => s.n === 0)?.status,
+    ).toBe("done");
+    expect(readFileSync(join(taskDir(h.repo.dir, task), "MAP.md"), "utf8")).toContain(
+      "Committed architecture",
+    );
+  }, 60_000);
+
+  it("step 15 rewrites the map when the answer is a new one, and leaves it alone on NO CHANGE", async () => {
+    await start();
+    h.repo.write(".nestwork/ARCHITECTURE.md", "# Old architecture\n");
+    h.repo.write(".nestwork/CONVENTIONS.md", "# Old conventions\n");
+    h.repo.commit("add the map");
+    h.repo.git("push", "-q", "origin", "main");
+
+    vi.stubEnv("FAKE_CLAUDE_RESULT_TEXT", "NO CHANGE");
+    const same = await featureTask("Nothing new");
+    await runToPush(same.id);
+    expect(
+      readFileSync(join(worktreeOf(same.id), ".nestwork", "ARCHITECTURE.md"), "utf8"),
+    ).toContain("Old architecture");
+
+    vi.stubEnv(
+      "FAKE_CLAUDE_RESULT_TEXT",
+      "# New architecture\n=== CONVENTIONS ===\n# New conventions",
+    );
+    const changed = await featureTask("Something new");
+    await runToPush(changed.id);
+    expect(
+      readFileSync(join(worktreeOf(changed.id), ".nestwork", "ARCHITECTURE.md"), "utf8"),
+    ).toContain("New architecture");
+    expect(readFileSync(join(taskDir(h.repo.dir, changed), "SUMMARY.md"), "utf8")).toContain(
+      "Project map: updated",
+    );
+  }, 120_000);
+
+  async function runToPush(id: number) {
+    for (;;) {
+      const approval = await waitForApproval(id);
+      if (approval.kind === "push") return;
+      await approve(id);
+    }
+  }
 });
 
 describe("a failed push", () => {

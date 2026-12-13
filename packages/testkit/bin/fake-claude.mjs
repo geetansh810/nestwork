@@ -12,6 +12,7 @@
 //   FAKE_CLAUDE_SLOW=1     long pauses, so a signal can arrive mid-run
 //   FAKE_CLAUDE_IGNORE_SIGINT=1  ignore SIGINT, so the caller has to escalate to SIGTERM
 //   FAKE_CLAUDE_ARGS_LOG   append each run's argv, as a JSON line, to this file
+//   FAKE_CLAUDE_RESULT_TEXT  replace every result text (and the answer shown) with this
 //   FAKE_CLAUDE_CPU_MS     busy-loop this long per line, to simulate CPU load
 import { randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -169,6 +170,15 @@ function verdictFor(name) {
   writeFileSync(file, String(calls + 1));
   if (calls > 0) return "APPROVE";
   return name === "verdict-wrong-once" ? "WRONG_REQUIREMENT" : "CHANGES_NEEDED";
+}
+
+if (process.env.FAKE_CLAUDE_RESULT_TEXT) {
+  lines = lines.map((line) => {
+    const event = JSON.parse(line);
+    if (event.type === "result")
+      return JSON.stringify({ ...event, result: process.env.FAKE_CLAUDE_RESULT_TEXT });
+    return line;
+  });
 }
 
 // Any run asked for a structured answer gets a verdict; unless a scenario says otherwise, it approves.

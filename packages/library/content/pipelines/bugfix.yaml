@@ -11,6 +11,7 @@ steps:
     model: sonnet
     promptFile: step-map.md
     writes: MAP.md
+    projectMap: create
     allowedTools: [Read, Glob, Grep]
 
   - n: 1
@@ -131,6 +132,7 @@ steps:
     promptFile: step-summary.md
     reads: [PLAN.md, BUILD.md, REVIEW.md, GATES.md]
     writes: SUMMARY.md
+    projectMap: update
     allowedTools: [Read, Glob, Grep]
 
   - n: 16

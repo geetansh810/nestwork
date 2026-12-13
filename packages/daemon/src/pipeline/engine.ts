@@ -9,6 +9,7 @@ import { newRunId, recordRun } from "../scheduler/run-recorder.js";
 import { describeGates, runGates } from "./gates.js";
 import { agentsJsonFor, ensureLibraryPlugin, resolveAgent } from "../library-lookup.js";
 import { nightTools } from "./night-limits.js";
+import { isNoChange, joinMap, readMap, splitMap, writeMap } from "./project-map.js";
 import { VERDICT_SCHEMA, formatReview, readVerdict } from "./verdict.js";
 import { loadPipeline, readPrompt } from "./load.js";
 import { buildPrompt, buildSystemAddition } from "./prompt.js";
@@ -184,6 +185,38 @@ export class PipelineExecutor implements Executor {
     return { kind: "finished" };
   }
 
+  /**
+   * After the work, ask whether the project map is still true. A changed map is written into
+   * the worktree so it is committed with the task. Returns the step's text with a note on it.
+   */
+  private async updateMap(
+    task: Task,
+    def: StepDef,
+    text: string,
+    worktree: string,
+    ctx: DaemonContext,
+    alloc: Alloc,
+    dir: string,
+  ): Promise<string> {
+    const current = readMap(worktree);
+    if (!current) return text;
+    writeFileSync(join(dir, "MAP-CURRENT.md"), joinMap(current));
+    const step: StepDef = {
+      ...def,
+      name: "update the project map",
+      promptFile: "step-map-update.md",
+      reads: ["MAP-CURRENT.md", ...def.reads],
+      allowedTools: ["Read", "Glob", "Grep"],
+      projectMap: undefined,
+      review: undefined,
+    };
+    const outcome = await this.runAgent(task, step, undefined, ctx, alloc, dir);
+    if (outcome.stop || isNoChange(outcome.text))
+      return `${text}\n\nProject map: still true, not changed.`;
+    writeMap(worktree, splitMap(outcome.text).map);
+    return `${text}\n\nProject map: updated (.nestwork/ARCHITECTURE.md and CONVENTIONS.md).`;
+  }
+
   /** A task's own mode (`owl step`) wins over the daemon's. */
   private modeOf(task: Task, ctx: DaemonContext): Mode {
     const own = ctx.store.events({ taskId: task.id, types: ["task.mode"] }).at(-1);
@@ -318,9 +351,19 @@ export class PipelineExecutor implements Executor {
     let text: string;
     switch (def.kind) {
       case "agent": {
+        const worktree = join(repoRoot, store.task(task.id)?.worktree ?? "");
+        const known = def.projectMap === "create" ? readMap(worktree) : undefined;
+        if (known) {
+          // The repo already has a map: use it and save the run.
+          text = `Using the project map in .nestwork/.\n\n${joinMap(known)}`;
+          break;
+        }
         const outcome = await this.runAgent(task, def, feedback, ctx, alloc, dir);
         if (outcome.stop) return "stop";
         text = outcome.text;
+        if (def.projectMap === "create") writeMap(worktree, splitMap(text).map);
+        if (def.projectMap === "update")
+          text = await this.updateMap(task, def, text, worktree, ctx, alloc, dir);
         if (def.review) {
           const looped = await this.afterReview(task, pipeline, def, outcome, ctx, dir);
           if (looped.text === undefined) return looped.outcome;

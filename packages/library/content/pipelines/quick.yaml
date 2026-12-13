@@ -40,6 +40,7 @@ steps:
     promptFile: quick-summary.md
     reads: [PLAN.md, BUILD.md, GATES.md]
     writes: SUMMARY.md
+    projectMap: update
     allowedTools: [Read, Glob, Grep]
 
   - n: 16
