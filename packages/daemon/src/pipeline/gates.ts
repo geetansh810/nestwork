@@ -14,6 +14,11 @@ export interface GateResult {
   output: string;
 }
 
+/** Names a step asks for that the config has no entry for: a mistake a retry cannot fix. */
+export function unknownChecks(gates: Config["gates"], only: readonly string[] = []): string[] {
+  return only.filter((name) => gates[name] === undefined);
+}
+
 /** Runs one check command in the worktree. The command comes from the repo's own config. */
 export function runCommand(
   command: string,
@@ -38,10 +43,12 @@ export async function runGates(
   gates: Config["gates"],
   cwd: string,
   env: Record<string, string>,
+  only?: readonly string[],
   timeoutMs = GATE_TIMEOUT_MS,
 ): Promise<GateResult[]> {
   const results: GateResult[] = [];
-  for (const [gate, command] of Object.entries(gates)) {
+  for (const gate of only ?? Object.keys(gates)) {
+    const command = gates[gate];
     if (!command) continue;
     const { exitCode, output } = await runCommand(command, cwd, env, timeoutMs);
     results.push({ gate, command, passed: exitCode === 0, exitCode, output });
@@ -50,6 +57,7 @@ export async function runGates(
 }
 
 export function describeGates(results: GateResult[]): string {
+  if (results.length === 0) return "No checks are configured, so none ran.";
   return results
     .map(
       (r) =>

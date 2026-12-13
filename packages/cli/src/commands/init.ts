@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "yaml";
+import { detectRepoGates } from "./detect-gates.js";
 import { rolesReport, stackNames } from "./library.js";
 import { BUILTIN_PIPELINES } from "@nestwork/library";
 import { ConfigSchema, CONFIG_FILE, NESTWORK_DIR, configPath, type Config } from "@nestwork/core";
@@ -23,7 +24,7 @@ export interface InitReport {
   created: boolean;
   base: string;
   gates: Partial<Config["gates"]>;
-  gatesFrom: "CLAUDE.md" | "defaults";
+  gatesFrom: "CLAUDE.md" | "repo";
   agents: string[];
   skills: string[];
   gitignoreAdded: string[];
@@ -109,7 +110,14 @@ export function runInit(cwd: string): InitReport {
   const file = configPath(repoRoot);
   const created = !existsSync(file);
 
-  const config = ConfigSchema.parse({ base: detectBase(repoRoot), gates: detected });
+  const read = (name: string) => {
+    const path = join(repoRoot, name);
+    return existsSync(path) ? readFileSync(path, "utf8") : undefined;
+  };
+  const config = ConfigSchema.parse({
+    base: detectBase(repoRoot),
+    gates: { ...detectRepoGates(read), ...detected },
+  });
   if (created) {
     writeFileSync(file, `# ${CONFIG_FILE}: written by owl init, edit freely\n${stringify(config)}`);
   }
@@ -126,7 +134,7 @@ export function runInit(cwd: string): InitReport {
     created,
     base: config.base,
     gates: created ? config.gates : {},
-    gatesFrom: Object.keys(detected).length > 0 ? "CLAUDE.md" : "defaults",
+    gatesFrom: Object.keys(detected).length > 0 ? "CLAUDE.md" : "repo",
     agents: listEntries(join(repoRoot, ".claude", "agents")),
     skills: listEntries(join(repoRoot, ".claude", "skills")),
     gitignoreAdded,
@@ -147,7 +155,9 @@ export function formatInitReport(report: InitReport): string {
   if (report.created) {
     for (const [name, command] of Object.entries(report.gates)) {
       lines.push(
-        `  ${name.padEnd(9)} ${command}  (from ${report.gatesFrom}, confirm in .nestwork/config.yaml)`,
+        command
+          ? `  ${name.padEnd(9)} ${command}  (from ${report.gatesFrom}, confirm in .nestwork/config.yaml)`
+          : `  ${name.padEnd(9)} none found: add one in .nestwork/config.yaml`,
       );
     }
   }

@@ -75,11 +75,14 @@ const context = z.object({
   maxSummaries: z.number().int().min(1).max(100).default(12),
 });
 
-const gates = z.object({
-  test: z.string().default("pnpm test"),
-  lint: z.string().default("pnpm lint"),
-  types: z.string().default("pnpm tsc --noEmit"),
-});
+const gates = z
+  .object({
+    test: z.string().default("pnpm test"),
+    lint: z.string().default("pnpm lint"),
+    types: z.string().default("pnpm tsc --noEmit"),
+  })
+  // Teams add their own named checks, which a pipeline step can then ask for.
+  .catchall(z.string());
 
 export const ConfigSchema = z.object({
   version: z.literal(CONFIG_VERSION).default(CONFIG_VERSION),

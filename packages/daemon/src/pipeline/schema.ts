@@ -22,6 +22,8 @@ export const StepDefSchema = z
     /** For a checks step: the step to reopen, with the failure output, when a check fails. */
     retryStep: z.number().int().min(0).max(16).optional(),
     allowedTools: z.array(z.string()).default([]),
+    /** For a checks step: which of the config's gates to run; all of them when left out. */
+    checks: z.array(z.string().min(1)).min(1).optional(),
     /** `create`: write the project map into the task when the repo has none; `update`: refresh it after the work. */
     projectMap: z.enum(["create", "update"]).optional(),
     /** A reviewing step: it answers APPROVE, CHANGES_NEEDED or WRONG_REQUIREMENT, and the engine loops back. */
@@ -37,6 +39,8 @@ export const StepDefSchema = z
       .optional(),
   })
   .superRefine((step, ctx) => {
+    if (step.checks && step.kind !== "gates")
+      ctx.addIssue({ code: "custom", path: ["checks"], message: "only a gates step has checks" });
     if (step.kind === "agent") {
       for (const field of ["role", "model", "promptFile"] as const) {
         if (!step[field])

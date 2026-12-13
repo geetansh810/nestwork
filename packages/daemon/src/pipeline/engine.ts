@@ -6,7 +6,7 @@ import type { DaemonContext } from "../context.js";
 import { logsDir } from "../paths.js";
 import type { Executor } from "../scheduler/executor.js";
 import { newRunId, recordRun } from "../scheduler/run-recorder.js";
-import { describeGates, runGates } from "./gates.js";
+import { describeGates, runGates, unknownChecks } from "./gates.js";
 import { execFile } from "node:child_process";
 import { agentsJsonFor, ensureLibraryPlugin, resolveAgent } from "../library-lookup.js";
 import { nightTools } from "./night-limits.js";
@@ -463,7 +463,18 @@ export class PipelineExecutor implements Executor {
       }
       case "gates": {
         const worktree = join(repoRoot, store.task(task.id)?.worktree ?? "");
-        const results = await runGates(ctx.config().gates, worktree, alloc.env);
+        const { gates } = ctx.config();
+        const unknown = unknownChecks(gates, def.checks);
+        if (unknown.length > 0) {
+          return this.escalate(
+            task,
+            pipeline,
+            def,
+            `The pipeline asks for checks with no command: ${unknown.join(", ")}. Add them under gates in .nestwork/config.yaml, then approve to try again.`,
+            ctx,
+          );
+        }
+        const results = await runGates(gates, worktree, alloc.env, def.checks);
         for (const r of results) {
           store.append({
             type: r.passed ? "gate.passed" : "gate.failed",

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Approval, Task } from "@nestwork/core";
+import { BUILTIN_PIPELINES } from "@nestwork/library";
 import { FAKE_CLAUDE } from "@nestwork/testkit";
 import { startHarness, type Harness } from "../test-helpers.js";
 import { schedulerService } from "../scheduler/scheduler.js";
@@ -652,7 +653,10 @@ describe("context for agents", () => {
     const b = await enqueue("Second task");
     await waitForApproval(a.id);
     await waitForApproval(b.id);
-    const [first, second] = argsOf(log).map(promptOf);
+    // The two tasks run side by side, so either prompt may be logged first.
+    const prompts = argsOf(log).map(promptOf);
+    const first = prompts.find((p) => p.includes("# Task\nFirst task"));
+    const second = prompts.find((p) => p.includes("# Task\nSecond task"));
     const stable = (p: string | undefined) => (p ?? "").split("# Task")[0];
     expect(stable(first)).toContain("# Repo context");
     expect(stable(first)).toContain("# Repo map (");
@@ -892,5 +896,41 @@ describe("failures", () => {
     const task = await call<Task>("run.enqueue", { title: "Crashy [fake:crash]" });
     await until(() => store().task(task.id)?.state === "failed", "failed");
     expect(store().steps(task.id)[0]?.status).toBe("blocked");
+  });
+});
+
+describe("gates chosen per pipeline", () => {
+  const useChecks = (checks: string) => {
+    const gatesStep = "kind: gates\n";
+    h.repo.write(
+      ".nestwork/pipelines/quick.yaml",
+      BUILTIN_PIPELINES.quick?.replace(gatesStep, `${gatesStep}    checks: [${checks}]\n`) ?? "",
+    );
+  };
+
+  it("runs only the checks the step names, including ones the team added", async () => {
+    await start({}, { test: "false", lint: "true", types: "true", e2e: "true" });
+    useChecks("lint, e2e");
+    const task = await enqueue("Add dark mode");
+    await waitForApproval(task.id);
+    await approve(task.id);
+    expect((await waitForApproval(task.id)).kind).toBe("push");
+    const passed = store().events({ taskId: task.id, types: ["gate.passed", "gate.failed"] });
+    expect(passed.map((e) => (e.data as { gate: string }).gate)).toEqual(["lint", "e2e"]);
+  });
+
+  it("asks a person at once when a named check has no command, without building again", async () => {
+    await start();
+    useChecks("smoke");
+    const task = await enqueue("Add dark mode");
+    await waitForApproval(task.id);
+    await approve(task.id);
+    const escalation = await waitForApproval(task.id);
+    expect(escalation.summary).toContain("no command: smoke");
+    expect(
+      store()
+        .runs(task.id)
+        .filter((r) => r.step === 7),
+    ).toHaveLength(1);
   });
 });

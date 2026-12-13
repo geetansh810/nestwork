@@ -22,6 +22,17 @@ Then `owl` opens the start page, `owl dash` the dashboard, `owl status` a short 
 
 `init`, `up`, `down`, `run "<task>"` (or `--from tasks.md`), `status`, `approve`/`next`, `reject --feedback`, `attach`, `mode step|gated|night`, `pause`, `resume`, `undo`, `doctor`, `dash`. Exit codes: 0 ok, 1 error, 2 waiting on a person.
 
+## Checks
+
+`owl init` reads the test, lint and type commands from `CLAUDE.md`, else from the repo's build files. They live under `gates` in `.nestwork/config.yaml`, where you can add your own. A `gates` step in a pipeline runs all of them, or only those it lists:
+
+```yaml
+- n: 11
+  name: run tests
+  kind: gates
+  checks: [lint, e2e]
+```
+
 ## Claude Code plugin
 
 `packages/plugin` adds `/owl:status`, `/owl:run` and `/owl:approve`. Load it with `claude --plugin-dir packages/plugin`.
