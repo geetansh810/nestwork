@@ -133,7 +133,7 @@ Started before the phase 3 exit check was fully met, at the developer's request.
 | 2026-12-13 | – | Prepared 0.1.0 for npm: version and install instructions | Not yet published: the developer runs `pnpm publish` from packages/cli, then pushes. |
 | 2026-12-13 | – | Fixed, from the developer's screenshot: a long output line stretched the agent screen past the terminal; output now wraps and scrolls with j/k; the settings key bar fits 80 columns | Not in npm 0.1.0: needs a 0.1.1 release. |
 | 2026-12-13 | – | Redesigned the overview at the developer's request: one task list grouped by state with a preview of the selection, one line of figures, and pages merged with key hints into one bottom bar (design notes screen 1 updated) | Waiting for the developer to look at it. Not in npm 0.1.0. |
-| 2026-12-13 | – | Prepared 0.1.1 for npm: the agent screen fix, the new overview and the time on each task | Not yet published: the developer runs `pnpm publish` from packages/cli. |
+| 2026-12-13 | – | Prepared 0.1.1 for npm: the agent screen fix, the new overview and the time on each task | Published: `nestwork@0.1.1` is latest on npm. |
 
 ## Phase 4 exit
 
