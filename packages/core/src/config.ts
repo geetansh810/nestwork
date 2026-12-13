@@ -75,6 +75,13 @@ const modules = z.object({
   qualityGates: z.boolean().default(true),
 });
 
+const journal = z.object({
+  /** Agents read and write shared notes about the repo. */
+  enabled: z.boolean().default(true),
+  /** How many entries go into a prompt: a few relevant ones, never the whole journal. */
+  maxInPrompt: z.number().int().min(1).max(20).default(5),
+});
+
 const context = z.object({
   /** Off stops both the repo map and the file summaries. */
   enabled: z.boolean().default(true),
@@ -109,6 +116,7 @@ export const ConfigSchema = z.object({
   lean: lean.prefault({}),
   context: context.prefault({}),
   modules: modules.prefault({}),
+  journal: journal.prefault({}),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

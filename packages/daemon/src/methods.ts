@@ -1,4 +1,7 @@
 import { execFileSync } from "node:child_process";
+import { journalRepo } from "./journal/capture.js";
+import { refreshStale } from "./journal/journal.js";
+import { formatEntries, rankEntries } from "./journal/rank.js";
 import { modulesReport } from "./modules-report.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
@@ -44,6 +47,7 @@ const target = z.union([z.number().int().positive(), z.string().min(1)]);
 const schemas = {
   tasksList: z.object({ state: z.enum(TASK_STATES).optional() }).default({}),
   tasksGet: z.object({ target }),
+  journalSearch: z.object({ query: z.string(), files: z.array(z.string()).default([]) }),
   cost: z.object({ days: z.number().int().min(1).max(90).default(1) }).default({ days: 1 }),
   enqueue: z.object({
     title: z.string().min(1),
@@ -338,6 +342,8 @@ export function repoFacts(root: string): { root: string; branch: string; user: s
   return value;
 }
 
+const SEARCH_RESULTS = 8;
+
 export function buildMethods(
   context: DaemonContext,
   lifecycle: { pid: number; startedAt: number; services: string[]; stop: () => void },
@@ -521,6 +527,13 @@ export function buildMethods(
       const { days } = parse(schemas.cost, params);
       const since = days === 1 ? startOfToday() : Date.now() - days * 24 * 60 * 60 * 1000;
       return costSince(store, since);
+    },
+
+    "journal.search": async (params) => {
+      const { query, files } = parse(schemas.journalSearch, params);
+      await refreshStale(journalRepo(context));
+      const found = rankEntries(store.journal(), { text: query, files }, SEARCH_RESULTS);
+      return { text: found.length ? formatEntries(found) : "Nothing in the journal about that." };
     },
 
     "modules.get": () => modulesReport(store, context.repoRoot, startOfToday()),

@@ -6,6 +6,12 @@ import type { DaemonContext } from "../context.js";
 import { logsDir } from "../paths.js";
 import type { Executor } from "../scheduler/executor.js";
 import { newRunId, recordRun } from "../scheduler/run-recorder.js";
+import { recordFixedGates, journalRepo, verifyTaskEntries } from "../journal/capture.js";
+import { addEntry, refreshStale } from "../journal/journal.js";
+import { JOURNAL_TOOL, writeMcpConfig } from "../journal/mcp.js";
+import { splitNotes } from "../journal/notes.js";
+import { formatEntries, rankEntries } from "../journal/rank.js";
+import { planFiles } from "../context/repo-map.js";
 import { leanActive } from "../plugin-overlap.js";
 import { describeGates, runGates, unknownChecks } from "./gates.js";
 import { execFile } from "node:child_process";
@@ -499,6 +505,11 @@ export class PipelineExecutor implements Executor {
         this.writeArtifact(dir, def, text);
         if (results.some((r) => !r.passed))
           return this.gatesFailed(task, pipeline, def, text, ctx, dir);
+        if (results.length > 0 && ctx.config().journal.enabled) {
+          const changed = await git.diffAgainstBase(task.slug);
+          await recordFixedGates(ctx, task, worktree, changedFiles(changed));
+          await verifyTaskEntries(ctx, task, "checks passed", worktree);
+        }
         break;
       }
       case "push": {
@@ -509,6 +520,16 @@ export class PipelineExecutor implements Executor {
             : undefined;
           const pushed = await git.push(task.slug);
           text = `${sha ? `Committed ${sha.slice(0, 7)}. ` : ""}Pushed ${pushed.branch} to ${pushed.remote}.`;
+          if (config.journal.enabled) {
+            await addEntry(journalRepo(ctx), {
+              kind: "output",
+              text: `Pushed ${pushed.branch}: ${task.title.split("\n")[0] ?? task.slug}`,
+              agent: "git",
+              taskId: task.id,
+              verified: true,
+              proof: "approved by you",
+            });
+          }
         } catch (error) {
           // No remote, no permission, a rejected push: the person can fix it and say to try again.
           const reason = error instanceof Error ? error.message.split("\n")[0] : String(error);
@@ -594,14 +615,19 @@ export class PipelineExecutor implements Executor {
       readsPlan: def.reads.includes("PLAN.md"),
       taskDir: dir,
     });
+    const journal = config.journal.enabled
+      ? await this.journalForRun(task, def, dir, ctx)
+      : undefined;
     const handle = new ClaudeRunner({
       binary: config.claude.binary,
       extraArgs: config.claude.extraArgs,
       onUnknown: (reason) => ctx.log(`${task.slug}: skipped ${reason}`),
     }).start({
       cwd: worktree,
-      prompt: buildPrompt(task, def, dir, feedback, prefix),
+      prompt: buildPrompt(task, def, dir, feedback, `${prefix}${journal?.notes ?? ""}`),
       appendPrompt: [
+        // A review answers in a fixed shape, which leaves no room for a notes block.
+        journal && !def.review ? readPrompt(repoRoot, "journal.md") : undefined,
         buildSystemAddition(readPrompt(repoRoot, def.promptFile ?? ""), def),
         leanActive(repoRoot, config.lean.enabled) && writesCode(def)
           ? readPrompt(repoRoot, "lean.md")
@@ -610,9 +636,13 @@ export class PipelineExecutor implements Executor {
         .filter(Boolean)
         .join("\n\n"),
       model,
-      ...(agent && { agent: agent.name, agentsJson: agentsJsonFor(agent) }),
+      ...(agent && {
+        agent: agent.name,
+        agentsJson: agentsJsonFor(agent, journal ? [JOURNAL_TOOL] : []),
+      }),
+      ...(journal && { mcpConfig: journal.mcpConfig }),
       pluginDirs: [plugin],
-      allowedTools: rules.allowed,
+      allowedTools: journal ? [...rules.allowed, JOURNAL_TOOL] : rules.allowed,
       ...(rules.disallowed.length && { disallowedTools: rules.disallowed }),
       permissionMode: "dontAsk",
       permissionPrompts: "none",
@@ -660,10 +690,49 @@ export class PipelineExecutor implements Executor {
       store.append({ type: "task.failed", taskId: task.id, data: { reason, step: def.n } });
       return { stop: true };
     }
+    const answer = String(result["resultText"] ?? result["result"] ?? "");
+    const { text, notes } = splitNotes(answer);
+    if (journal) {
+      for (const note of notes) {
+        await addEntry(
+          journalRepo(ctx),
+          { ...note, agent: `${role}-${task.id}`, taskId: task.id },
+          worktree,
+        );
+      }
+    }
+    return { stop: false, text, structured: result["structuredOutput"] };
+  }
+
+  /** The notes worth putting in this step's prompt, and what lets the agent search for more. */
+  private async journalForRun(
+    task: Task,
+    def: StepDef,
+    dir: string,
+    ctx: DaemonContext,
+  ): Promise<{ notes: string; mcpConfig: string }> {
+    const repo = journalRepo(ctx);
+    await refreshStale(repo);
+    const plan = join(dir, "PLAN.md");
+    const planned =
+      def.reads.includes("PLAN.md") && existsSync(plan)
+        ? planFiles(readFileSync(plan, "utf8"))
+        : [];
+    const found = rankEntries(
+      ctx.store.journal(),
+      { text: task.title, files: [...task.files, ...planned] },
+      ctx.config().journal.maxInPrompt,
+    );
+    if (found.length > 0) {
+      ctx.store.append({
+        type: "journal.used",
+        taskId: task.id,
+        data: { ids: found.map((entry) => entry.id), step: def.n },
+      });
+    }
     return {
-      stop: false,
-      text: String(result["resultText"] ?? result["result"] ?? ""),
-      structured: result["structuredOutput"],
+      notes: found.length ? `## Notes from earlier runs\n\n${formatEntries(found)}\n\n` : "",
+      mcpConfig: writeMcpConfig(ctx.repoRoot),
     };
   }
 
@@ -835,4 +904,10 @@ function grepDefinition(cwd: string, name: string): Promise<string[]> {
       },
     );
   });
+}
+
+/** Paths a task changed or added, from its diff against the base. */
+function changedFiles(changed: { diff: string; untracked: readonly { path: string }[] }): string[] {
+  const inDiff = [...changed.diff.matchAll(/^diff --git a\/.+ b\/(.+)$/gm)].map((m) => m[1] ?? "");
+  return [...inDiff, ...changed.untracked.map((f) => f.path)].filter(Boolean);
 }

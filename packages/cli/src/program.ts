@@ -11,6 +11,7 @@ import {
   runUndo,
 } from "./commands/control.js";
 import { runAttach } from "./commands/attach.js";
+import { RpcClient, serveJournalMcp, socketPath } from "@nestwork/daemon";
 import { runDaemonProcess, runDown, runUp, type UpOptions } from "./commands/daemon.js";
 import { runDoctor } from "./commands/doctor.js";
 import { findRepoRoot, formatInitReport, runInit } from "./commands/init.js";
@@ -256,6 +257,20 @@ export function buildProgram(): Command {
         return ok("", {});
       }),
   );
+
+  program
+    .command("__journal-mcp", { hidden: true })
+    .requiredOption("--repo <path>")
+    .action(async (o: { repo: string }) => {
+      await serveJournalMcp(process.stdin, process.stdout, async (query, files) => {
+        const client = await RpcClient.connect(socketPath(o.repo));
+        try {
+          return (await client.call<{ text: string }>("journal.search", { query, files })).text;
+        } finally {
+          client.close();
+        }
+      });
+    });
 
   program
     .command("__daemon", { hidden: true })

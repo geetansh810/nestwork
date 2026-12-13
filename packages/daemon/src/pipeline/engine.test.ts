@@ -9,6 +9,7 @@ import { FAKE_CLAUDE } from "@nestwork/testkit";
 import { startHarness, type Harness } from "../test-helpers.js";
 import { schedulerService } from "../scheduler/scheduler.js";
 import { PipelineExecutor } from "./engine.js";
+import { journalService } from "../journal/service.js";
 import { pipelineService, reconcileFromStateFiles } from "./reconcile.js";
 import { readStateSteps, taskDir } from "./state-file.js";
 
@@ -30,6 +31,7 @@ async function start(config: Record<string, unknown> = {}, gates: Record<string,
   h = await startHarness(
     {
       services: [
+        journalService(),
         pipelineService(),
         schedulerService({ executor: new PipelineExecutor(), spacingMs: 0, sampleMs: 100 }),
       ],
@@ -997,5 +999,76 @@ describe("modules", () => {
     expect((await call<ModulesReport>("modules.get")).overlaps).toEqual([
       { module: "lean", plugin: "ponytail@market" },
     ]);
+  });
+});
+
+describe("the journal", () => {
+  const argsOf = (log: string) =>
+    readFileSync(log, "utf8")
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l) as string[]);
+  const after = (args: string[], flag: string) => args[args.indexOf(flag) + 1] ?? "";
+  const NOTE =
+    "Done.\n=== JOURNAL ===\nfinding | README.md | Themes are switched from the settings page";
+
+  it("keeps what agents note, verifies it when checks pass, and hands it to the next task", async () => {
+    const log = join(scratch, "args.log");
+    vi.stubEnv("FAKE_CLAUDE_ARGS_LOG", log);
+    vi.stubEnv("FAKE_CLAUDE_RESULT_TEXT", NOTE);
+    await start();
+    const first = await enqueue("Add a settings page for themes");
+    await waitForApproval(first.id);
+    expect(store().journal()).toHaveLength(1);
+    expect(store().journal()[0]).toMatchObject({ verified: false, kind: "finding" });
+
+    await approve(first.id);
+    expect((await waitForApproval(first.id)).kind).toBe("push");
+    expect(store().journal()[0]).toMatchObject({ verified: true });
+    // The notes block is for the journal, not for the step's own output.
+    expect(readFileSync(join(taskDir(h.repo.dir, first), "PLAN.md"), "utf8")).not.toContain(
+      "=== JOURNAL ===",
+    );
+
+    const second = await enqueue("Remember the themes");
+    await waitForApproval(second.id);
+    const plan = argsOf(log).find((a) => after(a, "-p").includes("Remember the themes")) ?? [];
+    expect(after(plan, "-p")).toContain("## Notes from earlier runs");
+    expect(after(plan, "-p")).toContain("Themes are switched from the settings page");
+    expect(after(plan, "--append-system-prompt")).toContain("=== JOURNAL ===");
+    expect(after(plan, "--allowedTools")).toContain("mcp__journal__search");
+    expect(after(plan, "--agents")).toContain("mcp__journal__search");
+    expect(readFileSync(after(plan, "--mcp-config"), "utf8")).toContain("__journal-mcp");
+    expect(store().journal()[0]?.uses).toBeGreaterThan(0);
+
+    const answer = await call<{ text: string }>("journal.search", { query: "themes settings" });
+    expect(answer.text).toContain("Verified:");
+  });
+
+  it("records a failed check that was later fixed, and a person's feedback", async () => {
+    const counter = join(scratch, "count");
+    writeFileSync(counter, "0");
+    const flaky = `n=$(cat ${counter}); n=$((n+1)); echo $n > ${counter}; echo "error: flaky thing"; test $n -ge 2`;
+    await start({}, { test: flaky, lint: "true", types: "true" });
+    const task = await enqueue("Add dark mode");
+    await waitForApproval(task.id);
+    await reject(task.id, "Keep the old colours as the default");
+    await waitForApproval(task.id);
+    await approve(task.id);
+    await waitForApproval(task.id);
+
+    const entries = store().journal();
+    expect(entries.map((e) => e.kind).sort()).toEqual(["decision", "failure"]);
+    expect(entries.every((e) => e.verified)).toBe(true);
+    expect(entries.find((e) => e.kind === "failure")?.text).toContain("flaky thing");
+  });
+
+  it("adds nothing to a run when it is switched off", async () => {
+    const log = join(scratch, "args.log");
+    vi.stubEnv("FAKE_CLAUDE_ARGS_LOG", log);
+    await start({ journal: { enabled: false } });
+    const task = await enqueue("Add dark mode");
+    await waitForApproval(task.id);
+    for (const args of argsOf(log)) expect(args).not.toContain("--mcp-config");
   });
 });

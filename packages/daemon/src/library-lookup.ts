@@ -197,8 +197,10 @@ export function ensureLibraryPlugin(
 }
 
 /** The `--agents` JSON for one resolved agent, whichever scope it came from. */
-export function agentsJsonFor(agent: ResolvedAgent): string {
-  const { description, prompt, tools, model } = agent.def;
+export function agentsJsonFor(agent: ResolvedAgent, extraTools: readonly string[] = []): string {
+  const { description, prompt, model } = agent.def;
+  // An agent with no list of its own already has every tool; adding one would take the rest away.
+  const tools = agent.def.tools?.length ? [...agent.def.tools, ...extraTools] : agent.def.tools;
   return JSON.stringify({ [agent.name]: { description, prompt, tools, model } });
 }
 

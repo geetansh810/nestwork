@@ -10,6 +10,8 @@ export interface RunOptions {
   agent?: string;
   /** JSON Schema the final answer must follow; the parsed object comes back as `structuredOutput`. */
   jsonSchema?: Record<string, unknown>;
+  /** A JSON file naming extra MCP servers for this session. */
+  mcpConfig?: string;
   /** Plugin folders to load, e.g. the built-in skills. */
   pluginDirs?: string[];
   /** File whose text is appended to the system prompt. */
@@ -52,6 +54,7 @@ export function buildArgs(options: RunOptions, config: ArgsConfig = {}): string[
   if (options.settingSources) args.push("--setting-sources", options.settingSources);
   if (options.agent) args.push("--agent", options.agent);
   for (const dir of options.pluginDirs ?? []) args.push("--plugin-dir", dir);
+  if (options.mcpConfig) args.push("--mcp-config", options.mcpConfig);
   if (options.jsonSchema) args.push("--json-schema", JSON.stringify(options.jsonSchema));
   if (options.agentsJson) args.push("--agents", options.agentsJson);
 

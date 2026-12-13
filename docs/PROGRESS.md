@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P3.02 Journal in prompts and as an MCP server
+**Next step:** P3.03 Merge queue
 
 ## Phase 1: scheduler and dashboard
 
@@ -49,7 +49,7 @@ Started before the phase 1 exit check was reported, at the developer's request. 
 Plan section 8.
 
 - [x] P3.01 Journal store
-- [ ] P3.02 Journal in prompts and as an MCP server
+- [x] P3.02 Journal in prompts and as an MCP server
 - [ ] P3.03 Merge queue
 - [ ] P3.04 Risk score, protected paths and secret scan
 - [ ] P3.05 Permission profiles per role
@@ -97,6 +97,7 @@ Plan section 9.
 | 2026-12-13 | P2.10 | Quality gates per pipeline: a gates step can list checks, config takes extra named gates, a named check with no command asks the person straight away, and owl init reads the real commands from the repo instead of assuming pnpm | An empty command turns a gate off. With nothing configured the gates step passes and GATES.md says nothing ran. Secret scan and risk score are phase 3. |
 | 2026-12-13 | P2.11 | Modules page is live: switches for lean mode, repo map and summaries, quality gates and the built-in library; what each module did today; overlap with a repo plugin (Ponytail) turns lean mode off and owl doctor reports it | Scheduler, work log and cost band are always on (the event log is how state is kept). Switches are lean.enabled, context.enabled, modules.qualityGates and modules.library. Only .claude/settings.json in the repo is checked for plugins, since runs load project settings only. Test deadlines were raised: the parallel suite timed out on a loaded machine. |
 | 2026-12-13 | P3.01 | Journal store: outputs, findings, failures and decisions with a verified flag, linked files and commit, and stale detection | Events journal.added/verified/stale/used/removed; projection table journal. Each linked file keeps the blob the agent saw and the blob on the base then; stale only when the base has neither. |
+| 2026-12-13 | P3.02 | Relevant journal notes go into each step's prompt; agents search with mcp__journal__search and leave notes; checks and approvals verify them; fixed check failures, your feedback and pushes are recorded | Agents end an answer with a '=== JOURNAL ===' block (prompts/journal.md), not on review steps. The tool is named search because tool names cannot contain dots. Config journal {enabled, maxInPrompt}. Checked against claude 2.1.346 with Haiku. |
 
 ## Decisions made during the build
 

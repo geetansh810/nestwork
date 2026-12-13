@@ -1,4 +1,5 @@
 import type { ServiceFactory } from "./context.js";
+import { journalService } from "./journal/service.js";
 import { libraryService } from "./library-watcher.js";
 import { pacerService } from "./pacer/pacer.js";
 import { PipelineExecutor } from "./pipeline/engine.js";
@@ -9,6 +10,7 @@ import { schedulerService } from "./scheduler/scheduler.js";
 export function defaultServices(): ServiceFactory[] {
   return [
     libraryService(),
+    journalService(),
     pacerService(),
     pipelineService(),
     schedulerService({ executor: new PipelineExecutor() }),
