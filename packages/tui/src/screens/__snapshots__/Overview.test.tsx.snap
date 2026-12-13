@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`overview snapshots from the sample state > 60 columns x 24 rows 1`] = `
-"nestwork shop-web ⎇ main · gated                 ●4 ◐2 ‖1 ○8
+"nestwork_ shop-web ⎇ main · gated                ●4 ◐2 ‖1 ○8
 1           2      3          4         5       6
 overview    log    modules    journal   cost    settings
 ━━━━━━━━━────────── ────────────────────────────── ─────────
@@ -28,7 +28,7 @@ dashboard.
 `;
 
 exports[`overview snapshots from the sample state > 80 columns x 24 rows 1`] = `
-"nestwork shop-web ⎇ main · gated                                     ●4 ◐2 ‖1 ○8
+"nestwork_ shop-web ⎇ main · gated                                    ●4 ◐2 ‖1 ○8
 1 overview   2 log   3 modules   4 journal   5 cost   6 settings
 ━━━━━━━━━━──────────────────────────────────────────────────────────────────────
 cpu ██████░░░░ 61%         ram ██████░░░░ 9.8G        use ██████░░░░ 58%
@@ -55,7 +55,7 @@ fe-dev-1 · wt/dark-mode · :3001 · feature · step 7 build
 `;
 
 exports[`overview snapshots from the sample state > 80 columns x 26 rows 1`] = `
-"nestwork shop-web ⎇ main · gated                                     ●4 ◐2 ‖1 ○8
+"nestwork_ shop-web ⎇ main · gated                                    ●4 ◐2 ‖1 ○8
 1 overview   2 log   3 modules   4 journal   5 cost   6 settings
 ━━━━━━━━━━──────────────────────────────────────────────────────────────────────
 cpu ██████░░░░ 61%         ram ██████░░░░ 9.8G        use ██████░░░░ 58%
@@ -84,7 +84,7 @@ fe-dev-1 · wt/dark-mode · :3001 · feature · step 7 build
 `;
 
 exports[`overview snapshots from the sample state > 120 columns x 24 rows 1`] = `
-"nestwork  dir ~/code/shop-web  ⎇ main  mode gated         ● 4 running ◐ 2 need you ‖ 1 paused ○ 8 queued ✓ 11 done today
+"nestwork_  dir ~/code/shop-web  ⎇ main  mode gated        ● 4 running ◐ 2 need you ‖ 1 paused ○ 8 queued ✓ 11 done today
 1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
 ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 cpu             61% / cap 75  ram           9.8G / cap 12G  claude usage 58% · pacing on  tokens today 412k -38% saved
@@ -111,7 +111,7 @@ cpu             61% / cap 75  ram           9.8G / cap 12G  claude usage 58% · 
 `;
 
 exports[`overview snapshots from the sample state > 120 columns x 36 rows 1`] = `
-"nestwork  dir ~/code/shop-web  ⎇ main  mode gated         ● 4 running ◐ 2 need you ‖ 1 paused ○ 8 queued ✓ 11 done today
+"nestwork_  dir ~/code/shop-web  ⎇ main  mode gated        ● 4 running ◐ 2 need you ‖ 1 paused ○ 8 queued ✓ 11 done today
 1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
 ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 cpu             61% / cap 75  ram           9.8G / cap 12G  claude usage 58% · pacing on  tokens today 412k -38% saved
@@ -150,7 +150,7 @@ cpu             61% / cap 75  ram           9.8G / cap 12G  claude usage 58% · 
 `;
 
 exports[`overview snapshots from the sample state > 200 columns x 36 rows 1`] = `
-"nestwork  dir ~/code/shop-web  ⎇ main  mode gated                                                                                         ● 4 running ◐ 2 need you ‖ 1 paused ○ 8 queued ✓ 11 done today
+"nestwork_  dir ~/code/shop-web  ⎇ main  mode gated                                                                                        ● 4 running ◐ 2 need you ‖ 1 paused ○ 8 queued ✓ 11 done today
 1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
 ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 cpu                                 61% / cap 75  ram                               9.8G / cap 12G  claude usage                     58% · pacing on  tokens today                     412k -38% saved

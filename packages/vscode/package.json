@@ -3,6 +3,7 @@
   "displayName": "Nestwork",
   "description": "See the agents Nestwork is running, and answer what waits on you.",
   "publisher": "nestwork",
+  "icon": "media/icon.png",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -20,7 +21,7 @@
         {
           "id": "nestwork",
           "title": "Nestwork",
-          "icon": "media/owl.svg"
+          "icon": "media/owl.png"
         }
       ]
     },

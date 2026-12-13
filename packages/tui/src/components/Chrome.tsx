@@ -57,7 +57,21 @@ export interface HeaderProps {
   page?: { name: string; right: string };
 }
 
-/** `nestwork  dir ~/code/shop-web  ⎇ main  mode gated`, counts on the right. */
+/** The logo's wordmark in text: the second half in the brand colour, then its cursor. */
+function Wordmark() {
+  return (
+    <Box>
+      <T role="textStrong" bold>
+        nest
+      </T>
+      <T role="brand" bold>
+        work_
+      </T>
+    </Box>
+  );
+}
+
+/** `nestwork_  dir ~/code/shop-web  ⎇ main  mode gated`, counts on the right. */
 export function Header({ repo, counts, location, page }: HeaderProps) {
   const { breakpoint } = useLayout();
   const theme = useTheme();
@@ -68,16 +82,12 @@ export function Header({ repo, counts, location, page }: HeaderProps) {
     <Box justifyContent="space-between">
       {narrow ? (
         <Box>
-          <T role="textStrong" bold>
-            nestwork
-          </T>
+          <Wordmark />
           <T role="muted">{` ${repoName} ${branch} ${repo.branch} ${theme.symbol("separator")} ${repo.mode}`}</T>
         </Box>
       ) : (
         <Box>
-          <T role="textStrong" bold>
-            nestwork
-          </T>
+          <Wordmark />
           <T role="muted">{"  dir "}</T>
           <T>{location?.dir ?? repo.dir}</T>
           <T role="muted">{`  ${branch} `}</T>

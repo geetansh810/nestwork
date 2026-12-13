@@ -42,6 +42,7 @@ describe("theme contrast", () => {
     "text",
     "textStrong",
     "muted",
+    "brand",
     "needsYou",
     "ok",
     "paused",

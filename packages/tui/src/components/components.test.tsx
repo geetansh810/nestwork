@@ -40,7 +40,7 @@ describe("Header, TabBar and KeyBar", () => {
       </Box>,
       at(80),
     );
-    expect(out).toContain("nestwork shop-web ⎇ main · gated");
+    expect(out).toContain("nestwork_ shop-web ⎇ main · gated");
     expect(out).toContain("●4 ◐2 ‖1 ○8");
     expect(out).toContain("2 log");
     expect(out).toMatchSnapshot();

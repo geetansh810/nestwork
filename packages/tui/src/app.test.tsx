@@ -36,7 +36,7 @@ describe("App", () => {
     await settle();
     const frame = app.lastFrame() ?? "";
     expect(frame).toContain("5 cost");
-    expect(frame).toContain("nestwork  dir ~/code/shop-web");
+    expect(frame).toContain("nestwork_  dir ~/code/shop-web");
     expect(frame).toContain("1-6  pages");
   });
 

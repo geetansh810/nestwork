@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`cost (screen 12) > 120 x 36 1`] = `
-"nestwork  dir ~/code/shop-web  ⎇ main  · cost          today · tokens only on a Claude plan; money shown with an API key
+"nestwork_  dir ~/code/shop-web  ⎇ main  · cost         today · tokens only on a Claude plan; money shown with an API key
 1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
 ──────────────────────────────────────────────────━━━━━━────────────────────────────────────────────────────────────────
 ╭───────────────────────────╮ ╭───────────────────────────╮ ╭───────────────────────────╮ ╭───────────────────────────╮
@@ -40,7 +40,7 @@ exports[`cost (screen 12) > 120 x 36 1`] = `
 `;
 
 exports[`modules (screen 10) > 120 x 36 1`] = `
-"nestwork  dir ~/code/shop-web  ⎇ main  · modules                                8 of 8 on · config .nestwork/config.yaml
+"nestwork_  dir ~/code/shop-web  ⎇ main  · modules                               8 of 8 on · config .nestwork/config.yaml
 1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
 ──────────────────────────━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
 ╭─────────────────────────────────────────────────────────╮ ╭─────────────────────────────────────────────────────────╮
@@ -79,7 +79,7 @@ exports[`modules (screen 10) > 120 x 36 1`] = `
 `;
 
 exports[`settings (screen 13) > 80 x 24 stacks the panels 1`] = `
-"nestwork shop-web ⎇ main · gated                                     ●4 ◐2 ‖1 ○8
+"nestwork_ shop-web ⎇ main · gated                                    ●4 ◐2 ‖1 ○8
 1 overview   2 log   3 modules   4 journal   5 cost   6 settings
 ──────────────────────────────────────────────────────━━━━━━━━━━────────────────
 ╭─────────────────────────────────────────────────────────────────────────────╮
@@ -106,7 +106,7 @@ exports[`settings (screen 13) > 80 x 24 stacks the panels 1`] = `
 `;
 
 exports[`settings (screen 13) > 120 x 36 1`] = `
-"nestwork  dir ~/code/shop-web  ⎇ main  · settings                  saved to .nestwork/config.yaml · shared with the team
+"nestwork_  dir ~/code/shop-web  ⎇ main  · settings                 saved to .nestwork/config.yaml · shared with the team
 1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
 ───────────────────────────────────────────────────────────━━━━━━━━━━───────────────────────────────────────────────────
 ╭────────────────────────────────────╮ ╭────────────────────────────────────╮ ╭────────────────────────────────────╮
@@ -145,7 +145,7 @@ exports[`settings (screen 13) > 120 x 36 1`] = `
 `;
 
 exports[`work log (screen 9) > 80 x 24 has no entry panel 1`] = `
-"nestwork shop-web ⎇ main · gated                                     ●4 ◐2 ‖1 ○8
+"nestwork_ shop-web ⎇ main · gated                                    ●4 ◐2 ‖1 ○8
 1 overview   2 log   3 modules   4 journal   5 cost   6 settings
 ─────────────━━━━━──────────────────────────────────────────────────────────────
 find  text, file or task id                                         f  following
@@ -172,7 +172,7 @@ find  text, file or task id                                         f  following
 `;
 
 exports[`work log (screen 9) > 120 x 36 1`] = `
-"nestwork  dir ~/code/shop-web  ⎇ main  · work log                               1,932 events today · 41 tasks · 9 agents
+"nestwork_  dir ~/code/shop-web  ⎇ main  · work log                              1,932 events today · 41 tasks · 9 agents
 1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
 ─────────────━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────────────────
 find  text, file or task id          agent: all   task: all   kind: test, gate, route, git           f  following

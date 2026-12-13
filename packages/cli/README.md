@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/geetansh810/nestwork/main/brand/logo.png" alt="Nestwork" width="660">
+</p>
+
 # Nestwork
 
 Run many Claude Code agents in parallel on one machine. Nestwork keeps them inside your CPU, RAM and plan-usage limits, picks a model for each step, and shows everything in a terminal dashboard. It drives your own signed-in `claude`; it never reads or stores credentials.

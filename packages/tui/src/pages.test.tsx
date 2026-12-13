@@ -51,7 +51,7 @@ describe("work log (screen 9)", () => {
     const out = await mount(2).frame();
     expect(out).toMatchSnapshot();
     for (const t of [
-      "nestwork  dir ~/code/shop-web  ⎇ main  · work log",
+      "nestwork_  dir ~/code/shop-web  ⎇ main  · work log",
       "1,932 events today · 41 tasks · 9 agents",
       "find",
       "agent: all",
