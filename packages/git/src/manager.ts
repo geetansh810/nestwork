@@ -354,6 +354,55 @@ export class GitManager {
     return { branch: info.branch, remote };
   }
 
+  /** Commits the task's branch has that its base does not. */
+  async aheadCount(slug: string): Promise<number> {
+    const info = this.requireWorktree(slug);
+    const absolute = join(this.repoRoot, info.path);
+    return Number(await git(absolute, ["rev-list", "--count", `${info.baseSha}..HEAD`]));
+  }
+
+  /**
+   * Fast-forwards the base branch to the task's branch, on the remote when there is one. Never
+   * forces: a base that moved in the meantime refuses, and the caller rebases again. The
+   * developer's checkout is never changed; if the local base branch is checked out, the answer
+   * is the command for them to run.
+   */
+  async landBranch(
+    slug: string,
+  ): Promise<{ landed: true; sha: string } | { landed: false; reason: string; moved?: boolean }> {
+    const info = this.requireWorktree(slug);
+    const absolute = join(this.repoRoot, info.path);
+    const sha = await git(absolute, ["rev-parse", "HEAD"]);
+    const remote = this.remote;
+    if (remote) {
+      try {
+        await git(absolute, ["push", "--quiet", remote.name, `HEAD:refs/heads/${remote.branch}`]);
+      } catch (error) {
+        const text = error instanceof Error ? error.message : String(error);
+        return {
+          landed: false,
+          reason: `the push was refused: ${text.split("\n").find((l) => /rejected|error|fatal/i.test(l)) ?? text.split("\n")[0]}`,
+          moved: /non-fast-forward|fetch first/i.test(text),
+        };
+      }
+      return { landed: true, sha };
+    }
+    const base = this.config.base;
+    const checkedOut = await git(this.repoRoot, ["branch", "--show-current"]);
+    if (checkedOut === base) {
+      return {
+        landed: false,
+        reason: `${base} is checked out here. Run: git merge --ff-only ${info.branch}`,
+      };
+    }
+    const old = await git(this.repoRoot, ["rev-parse", `refs/heads/${base}`]);
+    if (!(await gitOk(absolute, ["merge-base", "--is-ancestor", old, sha]))) {
+      return { landed: false, reason: `${base} moved while landing`, moved: true };
+    }
+    await git(this.repoRoot, ["update-ref", `refs/heads/${base}`, sha, old]);
+    return { landed: true, sha };
+  }
+
   private async identity(cwd: string): Promise<string[]> {
     const name = await gitOk(cwd, ["config", "user.name"]);
     const email = await gitOk(cwd, ["config", "user.email"]);

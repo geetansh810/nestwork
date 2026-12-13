@@ -12,6 +12,7 @@ import {
 } from "./commands/control.js";
 import { runAttach } from "./commands/attach.js";
 import { RpcClient, serveJournalMcp, socketPath } from "@nestwork/daemon";
+import { runMerge } from "./commands/merge.js";
 import { runDaemonProcess, runDown, runUp, type UpOptions } from "./commands/daemon.js";
 import { runDoctor } from "./commands/doctor.js";
 import { findRepoRoot, formatInitReport, runInit } from "./commands/init.js";
@@ -257,6 +258,21 @@ export function buildProgram(): Command {
         return ok("", {});
       }),
   );
+
+  program
+    .command("merge [task]")
+    .description(
+      "Show the merge queue; --queue rebases, checks and lands finished branches in order",
+    )
+    .option("--queue", "land everything that is waiting")
+    .option("--json", jsonFlag)
+    .action((task: string | undefined, o: { json?: boolean; queue?: boolean }) =>
+      execute(o.json, () =>
+        runMerge(cwd(), task, o, (line) => {
+          if (!o.json) process.stderr.write(`${line}\n`);
+        }),
+      ),
+    );
 
   program
     .command("__journal-mcp", { hidden: true })

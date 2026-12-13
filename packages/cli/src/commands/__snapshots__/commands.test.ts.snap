@@ -359,7 +359,8 @@ exports[`owl status > is calm when there is nothing to do 1`] = `
     "root": "<repo>",
     "branch": "main",
     "user": "<user>"
-  }
+  },
+  "mergeQueue": []
 }",
   "text": "Nestwork · gated mode · daemon pid <pid>
 0/8 agents · cpu 0% · ram 3.0/16 GB
@@ -507,7 +508,8 @@ exports[`owl status > lists tasks and exits 2 while something waits on a person 
     "root": "<repo>",
     "branch": "main",
     "user": "<user>"
-  }
+  },
+  "mergeQueue": []
 }",
   "text": "Nestwork · gated mode · daemon pid <pid>
 0/8 agents · cpu 0% · ram 3.0/16 GB

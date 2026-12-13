@@ -1,5 +1,5 @@
 import { homedir } from "node:os";
-import type { EventType, NestworkEvent } from "@nestwork/core";
+import type { EventType, MergeItem, MergeState, NestworkEvent } from "@nestwork/core";
 import { buildStartPage, emptyHome, suggest, type HomeState } from "./start.js";
 import type { AgentVm, ApprovalVm, DetailVm, ViewModel, VmState, WorkLogVm } from "./types.js";
 
@@ -48,6 +48,7 @@ export interface OverviewTask {
 }
 
 export interface Overview {
+  mergeQueue?: MergeItem[];
   status: {
     mode: string;
     counts: Record<string, number>;
@@ -314,6 +315,14 @@ function approvalVm(
 }
 
 /** The dashboard's view of the daemon: counts, meters, tasks, agents, queues and the work log. */
+const MERGE_STATUS: Record<MergeState, string> = {
+  waiting: "ready · owl merge --queue",
+  rebasing: "rebasing",
+  checking: "QA running",
+  landed: "landed",
+  blocked: "blocked",
+};
+
 export function buildViewModel(input: BuildInput): ViewModel {
   const { overview, config, events } = input;
   const now = input.now ?? Date.now();
@@ -447,9 +456,15 @@ export function buildViewModel(input: BuildInput): ViewModel {
     output: {},
     queue,
     queueMore: Math.max(0, queued.length - queue.length),
-    mergeQueue: waiting
-      .filter((t) => t.approval?.kind === "push")
-      .map((t) => ({ branch: t.branch, status: "✓ checks · push waits" })),
+    mergeQueue: [
+      ...(overview.mergeQueue ?? []).map((m) => ({
+        branch: m.branch,
+        status: MERGE_STATUS[m.state] + (m.state === "blocked" ? ` · ${m.detail}` : ""),
+      })),
+      ...waiting
+        .filter((t) => t.approval?.kind === "push")
+        .map((t) => ({ branch: t.branch, status: "✓ checks · push waits" })),
+    ],
     workLog: rows,
     workLogTotals: {
       eventsToday: events.length,

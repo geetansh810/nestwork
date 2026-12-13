@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { NESTWORK_DIR, loadConfig, type Config, type Mode } from "@nestwork/core";
+import { mergeItems } from "./merge/queue.js";
 import { GitManager, PortAllocator } from "@nestwork/git";
 import { EventStore } from "@nestwork/store";
 import type { DaemonContext, DaemonService, ServiceFactory } from "./context.js";
@@ -151,6 +152,7 @@ export class Daemon {
           savings: costSince(store, startOfToday()).savings,
         },
         repo: repoFacts(repoRoot),
+        mergeQueue: mergeItems(store, false),
       });
       this.server = new RpcServer(methods, (error) => log(`rpc error: ${String(error)}`));
       await this.server.listen(this.socket);

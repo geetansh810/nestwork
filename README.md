@@ -20,7 +20,11 @@ Then `owl` opens the start page, `owl dash` the dashboard, `owl status` a short 
 
 ## Commands
 
-`init`, `up`, `down`, `run "<task>"` (or `--from tasks.md`), `status`, `approve`/`next`, `reject --feedback`, `attach`, `mode step|gated|night`, `pause`, `resume`, `undo`, `doctor`, `dash`. Exit codes: 0 ok, 1 error, 2 waiting on a person.
+`init`, `up`, `down`, `run "<task>"` (or `--from tasks.md`), `status`, `approve`/`next`, `reject --feedback`, `attach`, `mode step|gated|night`, `pause`, `resume`, `undo`, `merge`, `doctor`, `dash`. Exit codes: 0 ok, 1 error, 2 waiting on a person.
+
+## Merging
+
+`owl merge` lists finished, pushed branches. `owl merge --queue` lands them in order: each is rebased onto the latest base, your checks run again, and the base is fast-forwarded on the remote. `owl merge <task>` lands one. Nothing is merged unless you run it.
 
 ## Checks
 

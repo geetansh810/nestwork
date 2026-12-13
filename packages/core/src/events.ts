@@ -32,6 +32,10 @@ export const EVENT_TYPES = [
   "git.fetched",
   "git.drift",
   "git.checkpoint",
+  "merge.started",
+  "merge.checking",
+  "merge.landed",
+  "merge.blocked",
   "mode.changed",
   "config.changed",
   "library.changed",
@@ -51,7 +55,7 @@ export type LogKind = "test" | "gate" | "route" | "git" | "run" | "task";
 
 export function logKind(type: EventType): LogKind {
   if (type.startsWith("gate.")) return "gate";
-  if (type.startsWith("git.")) return "git";
+  if (type.startsWith("git.") || type.startsWith("merge.")) return "git";
   if (type.startsWith("run.")) return "run";
   if (type === "mode.changed" || type.startsWith("pacer.")) return "route";
   return "task";
