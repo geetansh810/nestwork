@@ -1,3 +1,4 @@
+import { TRACKS } from "./records.js";
 import { z } from "zod";
 
 export const MODES = ["step", "gated", "night"] as const;
@@ -171,6 +172,15 @@ const gates = z
   // Teams add their own named checks, which a pipeline step can then ask for.
   .catchall(z.string());
 
+const intake = z.object({
+  /** Only issues carrying this label are queued: who may label is who may give agents work. */
+  label: z.string().min(1).default("owl"),
+  track: z.enum(TRACKS).default("quick"),
+  limit: z.number().int().min(1).max(100).default(20),
+  /** GitHub's CLI, signed in by the developer. */
+  gh: z.string().min(1).default("gh"),
+});
+
 const organisation = z.object({
   /** Git repo holding the organisation's `policy.yaml`. */
   policy: z.string().min(1).optional(),
@@ -185,6 +195,7 @@ export const ConfigSchema = z.object({
   /** The most unattended mode that may be chosen, from `step` up to `night`. */
   maxMode: z.enum(MODES).default("night"),
   organisation: organisation.prefault({}),
+  intake: intake.prefault({}),
   git: git.prefault({}),
   longCommands: z.enum(["run", "hand-over"]).default("run"),
   claude: claude.prefault({}),

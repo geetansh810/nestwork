@@ -97,3 +97,7 @@ export const PipelineSchema = z
     });
   });
 export type Pipeline = z.output<typeof PipelineSchema>;
+
+/** Steps that change files are the ones lean mode applies to. */
+export const writesCode = (def: StepDef) =>
+  def.kind === "agent" && def.allowedTools.some((t) => t === "Edit" || t === "Write");

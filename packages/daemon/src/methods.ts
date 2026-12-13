@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { journalRepo } from "./journal/capture.js";
 import { missingSteps } from "./organisation/pipeline-policy.js";
+import { listIssues } from "./intake/github.js";
 import { exportLearnings } from "./journal/export.js";
 import { refreshStale, removeEntry, verifyEntry } from "./journal/journal.js";
 import { formatEntries, rankEntries } from "./journal/rank.js";
@@ -55,6 +56,11 @@ const schemas = {
     runId: z.string().optional(),
     target: z.union([z.number().int(), z.string()]).optional(),
     step: z.number().int().min(0).optional(),
+  }),
+  intake: z.object({
+    label: z.string().min(1).optional(),
+    track: z.enum(TRACKS).optional(),
+    dryRun: z.boolean().default(false),
   }),
   journalList: z.object({ taskId: z.number().int().optional() }).default({}),
   journalEntry: z.object({ id: z.number().int().positive() }),
@@ -440,6 +446,45 @@ export function buildMethods(
         runs: store.runs(task.id),
         approvals: store.approvals({ taskId: task.id }),
       };
+    },
+
+    "intake.github": async (params) => {
+      const input = parse(schemas.intake, params);
+      const config = context.config();
+      const label = input.label ?? config.intake.label;
+      const track = input.track ?? config.intake.track;
+      const found = await listIssues(context.repoRoot, { ...config.intake, label }).catch(
+        (error: unknown) => {
+          throw appError(error instanceof Error ? error.message : "could not list issues");
+        },
+      );
+      // Queued once, ever: a task that failed or finished is not silently started again.
+      const known = new Set(store.tasks().map((t) => t.source?.url));
+      const fresh = found.filter((issue) => !known.has(issue.url));
+      const skipped = found.filter((issue) => known.has(issue.url)).map((i) => i.number);
+      if (input.dryRun) return { found: fresh, queued: [], skipped };
+      const refused = fresh.length ? policyRefusal(context, track) : undefined;
+      if (refused) throw appError(refused);
+      const queued = fresh.map(({ title, ...issue }) =>
+        store.queueTask({
+          slug: uniqueSlug(
+            `issue-${issue.number}-${title}`,
+            new Set(store.tasks().map((t) => t.slug)),
+          ),
+          title: `#${issue.number} ${title}`,
+          track,
+          pipeline: track,
+          base: config.base,
+          branch: "",
+          worktree: "",
+          dependsOn: [],
+          files: [],
+          priority: 0,
+          night: false,
+          source: { kind: "github", ...issue },
+        }),
+      );
+      return { found: fresh, queued, skipped };
     },
 
     "run.enqueue": (params) => {

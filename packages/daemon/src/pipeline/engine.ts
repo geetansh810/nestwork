@@ -20,7 +20,7 @@ import { saveRunInput } from "../replay.js";
 import { leanActive } from "../plugin-overlap.js";
 import { describeGates, runGates, unknownChecks } from "./gates.js";
 import { execFile } from "node:child_process";
-import { missingSteps, withPersonGates } from "../organisation/pipeline-policy.js";
+import { gateBeforeBuild, missingSteps, withPersonGates } from "../organisation/pipeline-policy.js";
 import { agentsJsonFor, ensureLibraryPlugin, resolveAgent } from "../library-lookup.js";
 import { nightTools, expandGates, GATES_RULE } from "./night-limits.js";
 import { isNoChange, joinMap, readMap, splitMap, writeMap } from "./project-map.js";
@@ -36,6 +36,7 @@ import { VERDICT_SCHEMA, VERDICT_TOOL, formatReview, readVerdict } from "./verdi
 import { loadPipeline, readPrompt } from "./load.js";
 import { buildPrompt, buildSystemAddition } from "./prompt.js";
 import type { Pipeline, StepDef } from "./schema.js";
+import { writesCode } from "./schema.js";
 import { taskDir, writeState } from "./state-file.js";
 
 /** How often a failing step may run again before the task escalates to a person. */
@@ -83,7 +84,8 @@ export class PipelineExecutor implements Executor {
 
   async execute(task: Task, ctx: DaemonContext): Promise<void> {
     const { store, git, ports, repoRoot } = ctx;
-    const pipeline = withPersonGates(loadPipeline(repoRoot, task.pipeline), ctx.policy());
+    const gated = withPersonGates(loadPipeline(repoRoot, task.pipeline), ctx.policy());
+    const pipeline = task.source ? gateBeforeBuild(gated) : gated;
     // The policy can change while a task waits in the queue.
     const refused = missingSteps(pipeline, ctx.policy());
     if (refused) {
@@ -401,6 +403,11 @@ export class PipelineExecutor implements Executor {
       source && existsSync(source) ? readFileSync(source, "utf8") : `Step ${def.n} ${def.name}`;
     // A push is judged by what is in it, so the person sees that first.
     if (def.kind === "push") text = `${describeSafety(await assessTask(ctx, task))}\n\n${text}`;
+    // Whoever approves should know a stranger may have written what the agents are acting on.
+    if (task.source) {
+      const { number, author, url } = task.source;
+      text = `From GitHub issue #${number} by ${author}: ${url}\n\n${text}`;
+    }
     // STATE.md first: the moment the approval exists, a person (or a test) may read it.
     await this.writeState(task, pipeline, ctx, [], `waiting for approval of ${def.n} ${def.name}`);
     this.requestApproval(task, def.n, gate.kind, text, ctx);
@@ -606,10 +613,11 @@ export class PipelineExecutor implements Executor {
     const role = def.role ?? "agent";
     const resumeSessionId = this.resumable(task, def.n, ctx);
     // Unattended runs get the strict list; the step's own tools only apply while someone is around.
-    const night = this.modeOf(task, ctx) === "night" || task.night;
+    // An issue was written by someone else, so it gets the limits of a run nobody is watching.
+    const restricted = this.modeOf(task, ctx) === "night" || task.night || Boolean(task.source);
     // `Skill` lets the agent load the skills its instructions name.
     const stepTools = [...expandGates(def.allowedTools, config.gates), "Skill"];
-    const unprofiled = night
+    const unprofiled = restricted
       ? nightTools(stepTools, config.gates, config.safety.protected)
       : { allowed: stepTools, disallowed: [] as string[] };
     const rules = applyProfile(
@@ -935,10 +943,6 @@ export class PipelineExecutor implements Executor {
 }
 
 const MAX_REUSE_LOOKUPS = 25;
-
-/** Steps that change files are the ones lean mode applies to. */
-const writesCode = (def: StepDef) =>
-  def.kind === "agent" && def.allowedTools.some((t) => t === "Edit" || t === "Write");
 
 /** Lines where `name` is defined in the tracked files, as `file:line:text`. */
 function grepDefinition(cwd: string, name: string): Promise<string[]> {

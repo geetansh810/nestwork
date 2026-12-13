@@ -16,6 +16,16 @@ export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 export const APPROVAL_DECISIONS = ["approved", "rejected"] as const;
 export const RUN_SOURCES = ["repo", "user", "team", "built-in"] as const;
 
+/** Where a task came from when a person did not type it. Its text is not to be trusted. */
+export const TaskSourceSchema = z.object({
+  kind: z.literal("github"),
+  number: z.number().int().positive(),
+  url: z.string().min(1),
+  author: z.string(),
+  body: z.string(),
+});
+export type TaskSource = z.infer<typeof TaskSourceSchema>;
+
 export const TaskSchema = z.object({
   id: z.number().int().positive(),
   slug: z.string().min(1),
@@ -33,6 +43,7 @@ export const TaskSchema = z.object({
   night: z.boolean().default(false),
   /** A model the person set for the whole task; the router leaves it alone. */
   model: z.string().optional(),
+  source: TaskSourceSchema.optional(),
 });
 export type Task = z.infer<typeof TaskSchema>;
 

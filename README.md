@@ -69,6 +69,18 @@ Agents run on your machine, not in a container. The limits above are permission 
 
 `owl merge` lists finished, pushed branches. `owl merge --queue` lands them in order: each is rebased onto the latest base, your checks run again, and the base is fast-forwarded on the remote. `owl merge <task>` lands one. Nothing is merged unless you run it, and nothing is force-pushed.
 
+## GitHub issues
+
+`owl intake` queues the open issues labelled `owl`, each one once, using your own signed-in [`gh`](https://cli.github.com) (install it and run `gh auth login`). `owl intake --dry-run` only lists them. The label, track and limit are under `intake` in the config.
+
+Anyone can write an issue, so treat the label as the decision to hand it to an agent. Read the issue before you label it, and read the plan before you approve it. A task from an issue always:
+
+- runs with the night-run tool limits: no web tools, no open-ended shell, protected paths locked
+- stops for your approval of the plan before any code is written
+- gets the issue text quoted and marked as someone else's
+
+The author can still edit an issue after you label it, and your gate commands run whatever code the agent wrote. These limits lower the risk; they are not a sandbox.
+
 ## Organisations
 
 Put a `policy.yaml` in a git repo your developers can read, and name it in each project's config:
@@ -111,6 +123,7 @@ The policy is applied on each developer's machine, by their own copy of Nestwork
 | `pause`, `resume`, `redo`, `undo` | control a task |
 | `replay`, `why` | see what an agent did, what it was given and why that model |
 | `journal`, `merge` | shared notes, landing branches |
+| `intake` | queue labelled GitHub issues |
 | `eject`, `dash` | customise a built-in, open the dashboard |
 
 Every command has `--json`. Exit codes: 0 ok, 1 error, 2 waiting on a person.

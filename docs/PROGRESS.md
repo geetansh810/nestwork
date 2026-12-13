@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P4.02 work intake. Still open: P3.06 (needs a decision on how claude signs in inside the container) and the routing comparison.
+**Next step:** P4.03 approvals away from the desk. Still open: P3.06 (needs a decision on how claude signs in inside the container) and the routing comparison.
 
 ## Phase 1: scheduler and dashboard
 
@@ -118,11 +118,12 @@ Plan section 9.
 Started before the phase 3 exit check was fully met, at the developer's request. Steps from plan section 9:
 
 - [x] P4.01 Organisation policy repo, shared registry and audit log
-- [ ] P4.02 Work intake from GitHub, GitLab or Jira issues and CI failures
+- [x] P4.02 Work intake from GitHub, GitLab or Jira issues and CI failures
 - [ ] P4.03 Approvals away from the desk
 - [ ] P4.04 Golden tasks and skill health
 - [ ] P4.05 Codex and Gemini CLI adapters
 - [ ] P4.06 VS Code panel
+| 2026-12-13 | P4.02 | owl intake queues open GitHub issues with the intake label, once each; issue tasks get night tool limits, a plan gate and quoted text | GitHub only, by the developer's choice. Not tried against real GitHub: gh is not installed here, so tests use a stand-in. |
 
 ## Decisions made during the build
 

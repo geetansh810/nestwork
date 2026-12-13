@@ -1,5 +1,5 @@
 import type { Policy } from "@nestwork/core";
-import type { Pipeline } from "../pipeline/schema.js";
+import { writesCode, type Pipeline } from "../pipeline/schema.js";
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -22,5 +22,22 @@ export function withPersonGates(pipeline: Pipeline, policy: Policy | undefined):
     steps: pipeline.steps.map((step) =>
       names.some((n) => same(step.name, n)) ? { ...step, gate: "person" as const } : step,
     ),
+  };
+}
+
+/**
+ * The pipeline with a person between the plan and the first step that changes files, for work
+ * whose text a stranger may have written. One that already stops there is left alone.
+ */
+export function gateBeforeBuild(pipeline: Pipeline): Pipeline {
+  const build = pipeline.steps.findIndex(writesCode);
+  if (build < 0) return pipeline;
+  const before = pipeline.steps.slice(0, build);
+  if (before.some((s) => s.gate === "person")) return pipeline;
+  const last = before.findLast((s) => s.kind === "agent");
+  if (!last) return pipeline;
+  return {
+    ...pipeline,
+    steps: pipeline.steps.map((s) => (s === last ? { ...s, gate: "person" as const } : s)),
   };
 }

@@ -447,6 +447,8 @@ Plan each milestone in detail (Opus) when phase 1's exit check passes; the outli
 | P4.05 | **Codex and Gemini CLI adapters**, each with recorded-output tests like P1.04. |
 | P4.06 | **VS Code panel**, reading the same RPC. |
 
+**P4.02 as built:** GitHub issues only, by the developer's choice (13 December 2026). GitLab, Jira and fix attempts for CI failures are not built. Running untrusted repos with `--bare` and an API key is not needed for issues in the developer's own repo and is not built.
+
 ## 10. Testing strategy
 
 | Layer | How |

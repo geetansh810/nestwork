@@ -12,6 +12,7 @@ import {
 } from "./commands/control.js";
 import { runAttach } from "./commands/attach.js";
 import { RpcClient, serveJournalMcp, socketPath } from "@nestwork/daemon";
+import { runIntake, type IntakeOptions } from "./commands/intake.js";
 import { runJournal } from "./commands/journal.js";
 import { runMerge } from "./commands/merge.js";
 import { runTranscript } from "./commands/replay.js";
@@ -288,6 +289,15 @@ export function buildProgram(): Command {
         execute(o.json, () => runTranscript(cwd(), method, task, step)),
       );
   }
+
+  program
+    .command("intake")
+    .description("Queue open GitHub issues that carry the intake label")
+    .option("--label <name>", "the label to look for")
+    .option("--track <track>", "feature, bugfix, hotfix or quick")
+    .option("--dry-run", "list them without queueing")
+    .option("--json", jsonFlag)
+    .action((o: IntakeOptions & { json?: boolean }) => execute(o.json, () => runIntake(cwd(), o)));
 
   program
     .command("journal [action] [id]")
