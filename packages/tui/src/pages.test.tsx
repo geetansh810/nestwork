@@ -1,0 +1,206 @@
+import { render } from "ink-testing-library";
+import { afterEach, describe, expect, it } from "vitest";
+import { App } from "./app.js";
+import { demoActions, demoModel } from "./demo/index.js";
+import { noActions, type Actions } from "./model/actions.js";
+import { DashboardStore } from "./model/store.js";
+
+const settle = (ms = 60) => new Promise((r) => setTimeout(r, ms));
+let unmount: (() => void) | undefined;
+afterEach(() => unmount?.());
+
+function mount(page: number, size = { columns: 120, rows: 36 }, extra: Partial<Actions> = {}) {
+  const vm = demoModel();
+  const calls: string[] = [];
+  const actions: Actions = {
+    ...demoActions(vm),
+    setConfig: (p, v) => (calls.push(`config ${p}=${JSON.stringify(v)}`), Promise.resolve()),
+    setMode: (m) => (calls.push(`mode ${m}`), Promise.resolve()),
+    exportCsv: (name, _h, rows) => (
+      calls.push(`export ${name} ${rows.length}`),
+      Promise.resolve(`${name}.csv`)
+    ),
+    ...extra,
+  };
+  const app = render(
+    <App
+      store={new DashboardStore(vm)}
+      actions={actions}
+      initialPage={page}
+      size={size}
+      theme={{ color: false }}
+      reducedMotion
+    />,
+  );
+  unmount = app.unmount;
+  const press = async (keys: string) => {
+    app.stdin.write(keys);
+    await settle();
+    return app.lastFrame() ?? "";
+  };
+  return {
+    press,
+    calls,
+    frame: async () => (await settle(), app.lastFrame() ?? ""),
+    actions: noActions,
+  };
+}
+
+describe("work log (screen 9)", () => {
+  it("120 x 36", async () => {
+    const out = await mount(2).frame();
+    expect(out).toMatchSnapshot();
+    for (const t of [
+      "nestwork  dir ~/code/shop-web  ⎇ main  · work log",
+      "1,932 events today · 41 tasks · 9 agents",
+      "find",
+      "agent: all",
+      "kind: test, gate, route, git",
+      "following",
+      "21:42",
+      "✓ vitest --changed · 18 passed",
+      "◐ push feat/settings-tabs waits for you",
+      "showing 14 of 213 matching",
+      "ENTRY 21:42",
+    ]) {
+      expect(out, t).toContain(t);
+    }
+  });
+  it("80 x 24 has no entry panel", async () => {
+    const out = await mount(2, { columns: 80, rows: 24 }).frame();
+    expect(out).toMatchSnapshot();
+    expect(out).not.toContain("ENTRY");
+  });
+  it("kind filter cycles, find narrows, selection opens the entry", async () => {
+    const { press } = mount(2);
+    await settle();
+    let out = await press("k");
+    expect(out).toContain("kind: test ");
+    expect(out).not.toContain("route");
+    for (let i = 0; i < 3; i++) await press("k");
+    expect(await press("k")).toContain("kind: test, gate, route, git");
+    await press("/");
+    out = await press("qa-1");
+    expect(out).toContain("checkout.spec 3/20 failed");
+    expect(out).not.toContain("tsc --noEmit");
+    out = await press("\r");
+    expect(out).toContain("ENTRY 21:39 · qa-1 · T-414");
+    expect(out).toContain("npx vitest");
+    expect(out).toContain("--repeat 20");
+  });
+  it("e exports what is shown", async () => {
+    const { press, calls } = mount(2);
+    await settle();
+    await press("e");
+    expect(calls).toContain("export work-log 14");
+  });
+});
+
+describe("cost (screen 12)", () => {
+  it("120 x 36", async () => {
+    const out = await mount(5).frame();
+    expect(out).toMatchSnapshot();
+    for (const t of [
+      "tokens today",
+      "412k",
+      "across 41 tasks",
+      "saved vs all-opus",
+      "claude usage",
+      "58%",
+      "tokens per merged task",
+      "BY TASK",
+      "search-v2 plan",
+      "◐ waiting",
+      "✓ done",
+      "BY MODEL",
+      "sonnet",
+      "289k",
+    ]) {
+      expect(out, t).toContain(t);
+    }
+  });
+  it("t switches to the week and g changes the grouping", async () => {
+    const { press } = mount(5);
+    await settle();
+    expect(await press("t")).toContain("tokens this week");
+    expect(await press("g")).toContain("BY AGENT");
+  });
+});
+
+describe("settings (screen 13)", () => {
+  it("120 x 36", async () => {
+    const out = await mount(6).frame();
+    expect(out).toMatchSnapshot();
+    for (const t of [
+      "LIMITS",
+      "max cpu",
+      "‹ 75% ›",
+      "PACING",
+      "usage pacing",
+      "night shift",
+      "MODELS",
+      "SAFETY",
+      "ask me",
+      "LOOK",
+      "LOGIN AND DATA",
+      "PIPELINE",
+      "FROM CLAUDE.MD",
+      "GIT",
+      "default 75%",
+      "saved to .nestwork/config.yaml · shared with the team",
+    ]) {
+      expect(out, t).toContain(t);
+    }
+  });
+  it("80 x 24 stacks the panels", async () => {
+    expect(await mount(6, { columns: 80, rows: 24 }).frame()).toMatchSnapshot();
+  });
+  it("left and right change a number, saved through config.set", async () => {
+    const { press, calls } = mount(6);
+    await settle();
+    expect(await press("\u001B[C")).toContain("80%");
+    expect(calls).toContain("config limits.maxCpu=80");
+    await press("\u001B[D");
+    await press("\u001B[D");
+    expect(calls).toContain("config limits.maxCpu=70");
+  });
+  it("down moves to the next row, and a toggle flips", async () => {
+    const { press, calls } = mount(6);
+    for (let i = 0; i < 4; i++) await press("\u001B[B");
+    await press("\u001B[C");
+    expect(calls).toContain("config pacing.enabled=false");
+  });
+  it("enter edits a text row and writes it on enter", async () => {
+    const { press, calls } = mount(6);
+    for (let i = 0; i < 3; i++) await press("\u001B[B");
+    let out = await press("\r");
+    expect(out).toContain("3001-3020▍");
+    for (let i = 0; i < 9; i++) await press("\u007F");
+    await press("4000-4010");
+    await press("\r");
+    expect(calls).toContain('config limits.ports="4000-4010"');
+    out = await press("");
+    expect(out).toContain("4000-4010");
+  });
+  it("r resets to the default, and the mode row uses mode.set", async () => {
+    const { press, calls } = mount(6);
+    await press("\u001B[C");
+    await press("r");
+    expect(calls.at(-1)).toBe("config limits.maxCpu=75");
+    for (let i = 0; i < 12; i++) await press("\u001B[B");
+    await press("\u001B[C");
+    expect(calls.some((c) => c.startsWith("mode "))).toBe(true);
+  });
+});
+
+describe("stubs", () => {
+  it("modules lists what is on and what arrives later", async () => {
+    const out = await mount(3).frame();
+    expect(out).toContain("· modules");
+    expect(out).toContain("phase 2");
+    expect(out).toContain("phase 3");
+  });
+  it("journal says phase 3", async () => {
+    expect(await mount(4).frame()).toContain("The journal arrives in phase 3.");
+  });
+});

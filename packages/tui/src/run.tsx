@@ -1,6 +1,6 @@
 import { render } from "ink";
 import { App } from "./app.js";
-import { demoModel } from "./demo/index.js";
+import { demoActions, demoModel } from "./demo/index.js";
 import { LiveSource } from "./model/live-source.js";
 import { DashboardStore } from "./model/store.js";
 import { offlineModel } from "./model/live.js";
@@ -47,7 +47,7 @@ export async function runDash(options: DashOptions): Promise<void> {
       store={store}
       theme={theme}
       reducedMotion={reducedMotion}
-      actions={source?.actions()}
+      actions={source ? source.actions() : demoActions(store.snapshot)}
       initialPage={options.start ? 0 : (options.initialPage ?? 1)}
     />,
     { exitOnCtrlC: true },

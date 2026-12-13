@@ -37,7 +37,7 @@ describe("App", () => {
     const frame = app.lastFrame() ?? "";
     expect(frame).toContain("5 cost");
     expect(frame).toContain("nestwork  dir ~/code/shop-web");
-    expect(frame).toContain("q  quit");
+    expect(frame).toContain("1-6  pages");
   });
 
   it("says the daemon is off when none answers", async () => {

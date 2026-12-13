@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { Box, useApp, useInput, useWindowSize } from "ink";
+import { Box, useApp, useInput, useWindowSize, type Key } from "ink";
 import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { KeyBar } from "./components/Chrome.js";
 import { T } from "./components/primitives.js";
@@ -16,6 +16,12 @@ import { DETAIL_HELP, Help, NewTask, OVERVIEW_HELP } from "./screens/Overlays.js
 import { Overview } from "./screens/Overview.js";
 import { Palette, buildPaletteItems, matchItems } from "./screens/Palette.js";
 import { Shell, faceFor } from "./screens/Shell.js";
+import { Cost, initialCost, type CostState } from "./screens/Cost.js";
+import { Journal, Modules } from "./screens/Stubs.js";
+import { Settings, initialSettings, valueOf, type SettingsState } from "./screens/Settings.js";
+import { editableSettings, getPath, DEFAULTS, nudge, parseEdit } from "./screens/settings-defs.js";
+import { KIND_PRESETS, WorkLog, initialLog, type LogState } from "./screens/WorkLog.js";
+import type { CostVm, LogPage } from "./model/types.js";
 import { StartPage } from "./screens/StartPage.js";
 import { ThemeProvider, makeTheme, type ThemeOptions } from "./theme/theme.js";
 import { initialUi, uiReducer, type Modal } from "./ui-state.js";
@@ -23,6 +29,7 @@ import { initialUi, uiReducer, type Modal } from "./ui-state.js";
 export { initialUi, uiReducer, MAX_PAGE, type UiAction, type UiState } from "./ui-state.js";
 
 const TOAST_MS = 3000;
+const LOG_LIMIT = 200;
 const PAGE_NAMES = ["start", "overview", "work log", "modules", "journal", "cost", "settings"];
 
 export interface AppProps {
@@ -43,7 +50,72 @@ function Placeholder({ title }: { title: string }) {
   );
 }
 
-function PageBody({ page, vm, selected }: { page: number; vm: ViewModel; selected: number }) {
+interface PageData {
+  log: LogPage;
+  logState: LogState;
+  cost: CostVm;
+  costState: CostState;
+  settings: SettingsState;
+}
+
+const PAGE_INFO: Record<number, (vm: ViewModel, d: PageData) => { name: string; right: string }> = {
+  2: (vm) => ({
+    name: "work log",
+    right: `${vm.workLogTotals.eventsToday.toLocaleString("en-US")} events today · ${vm.workLogTotals.tasks} tasks · ${vm.workLogTotals.agents} agents`,
+  }),
+  3: () => ({ name: "modules", right: "3 of 8 on · config .nestwork/config.yaml" }),
+  4: () => ({ name: "journal", right: "arrives in phase 3" }),
+  5: (_vm, d) => ({
+    name: "cost",
+    right: `${d.costState.days === 1 ? "today" : "this week"} · tokens only on a Claude plan; money shown with an API key`,
+  }),
+  6: () => ({ name: "settings", right: "saved to .nestwork/config.yaml · shared with the team" }),
+};
+
+const k = (key: string, label: string, optional = false) => ({
+  k: key,
+  label,
+  ...(optional && { optional }),
+});
+const PAGE_KEYS: Record<number, readonly { k: string; label: string; optional?: boolean }[]> = {
+  2: [
+    k("1-6", "pages"),
+    k("/", "find"),
+    k("a", "agent filter"),
+    k("k", "kind filter"),
+    k("e", "export", true),
+    k("?", "help"),
+  ],
+  3: [k("1-6", "pages"), k("?", "help")],
+  4: [k("1-6", "pages"), k("?", "help")],
+  5: [
+    k("1-6", "pages"),
+    k("t", "today / week"),
+    k("g", "group by task, agent, model"),
+    k("e", "export csv", true),
+    k("?", "help"),
+  ],
+  6: [
+    k("1-6", "pages"),
+    k("↑↓ tab", "move"),
+    k("←→", "change"),
+    k("enter", "edit"),
+    k("r", "reset to default"),
+    k("?", "help"),
+  ],
+};
+
+function PageBody({
+  page,
+  vm,
+  selected,
+  data,
+}: {
+  page: number;
+  vm: ViewModel;
+  selected: number;
+  data: PageData;
+}) {
   if (vm.daemon === "off") {
     return (
       <Box marginTop={1} flexDirection="column">
@@ -53,6 +125,19 @@ function PageBody({ page, vm, selected }: { page: number; vm: ViewModel; selecte
     );
   }
   if (page === 1) return <Overview vm={vm} selected={selected} />;
+  if (page === 2)
+    return (
+      <WorkLog
+        rows={data.log.rows}
+        total={data.log.total}
+        state={data.logState}
+        kinds={KIND_PRESETS[data.logState.kindPreset] ?? []}
+      />
+    );
+  if (page === 3) return <Modules />;
+  if (page === 4) return <Journal />;
+  if (page === 5) return <Cost vm={vm} cost={data.cost} state={data.costState} />;
+  if (page === 6) return <Settings config={vm.config} state={data.settings} />;
   return <Placeholder title={PAGE_NAMES[page] ?? "page"} />;
 }
 
@@ -84,6 +169,35 @@ export function App({
   const [thinking, setThinking] = useState(false);
   const [sent, setSent] = useState<{ request: string; reply: string } | undefined>();
   const themeValue = useMemo(() => makeTheme(theme), [theme]);
+  const [logState, setLogState] = useState<LogState>(initialLog());
+  const [logPage, setLogPage] = useState<LogPage>({ rows: [], total: 0 });
+  const [costState, setCostState] = useState<CostState>(initialCost());
+  const [cost, setCost] = useState<CostVm>({
+    tasks: [],
+    models: [],
+    agents: [],
+    totals: { tokens: 0, tasks: 0, merged: 0 },
+  });
+  const [settings, setSettings] = useState<SettingsState>(initialSettings());
+
+  // The work log reloads when a filter changes, and while following, whenever the dashboard data does.
+  const logKinds = KIND_PRESETS[logState.kindPreset] ?? [];
+  const followKey = logState.follow ? vm : null;
+  useEffect(() => {
+    if (ui.page !== 2) return;
+    void actions
+      .loadLog({
+        text: logState.find,
+        kinds: logKinds,
+        ...(logState.agent !== "all" && { agent: logState.agent }),
+        limit: LOG_LIMIT,
+      })
+      .then(setLogPage, () => undefined);
+  }, [ui.page, actions, logState.find, logState.agent, logState.kindPreset, followKey]);
+  useEffect(() => {
+    if (ui.page !== 5) return;
+    void actions.loadCost(costState.days).then(setCost, () => undefined);
+  }, [ui.page, actions, costState.days]);
 
   const say = useCallback((text: string) => {
     dispatch({ type: "toast", text });
@@ -220,6 +334,134 @@ export function App({
     [suspendTerminal],
   );
 
+  /** Keys that belong to pages 2 to 6. Returns true when it used the key. */
+  const handlePageKey = (input: string, key: Key): boolean => {
+    const typing = (text: string, set: (v: string) => void) => {
+      if (key.backspace || key.delete) set(text.slice(0, -1));
+      else if (input && !key.ctrl && !key.meta && !key.tab) set(text + input);
+    };
+    if (ui.page === 2) {
+      if (logState.finding) {
+        if (key.return || key.escape) setLogState((st) => ({ ...st, finding: false }));
+        else typing(logState.find, (find) => setLogState((st) => ({ ...st, find, selected: 0 })));
+        return true;
+      }
+      if (/^[0-6]$/.test(input)) return false;
+      const rows = logPage.rows;
+      if (input === "/") setLogState((st) => ({ ...st, finding: true }));
+      else if (input === "a") {
+        const agents = ["all", ...new Set(rows.map((r) => r.agent))];
+        setLogState((st) => ({
+          ...st,
+          agent: agents[(agents.indexOf(st.agent) + 1) % agents.length] ?? "all",
+          selected: 0,
+        }));
+      } else if (input === "k")
+        setLogState((st) => ({
+          ...st,
+          kindPreset: (st.kindPreset + 1) % KIND_PRESETS.length,
+          selected: 0,
+        }));
+      else if (input === "f") setLogState((st) => ({ ...st, follow: !st.follow }));
+      else if (key.downArrow || input === "j")
+        setLogState((st) => ({
+          ...st,
+          selected: Math.min(rows.length - 1, st.selected + 1),
+          follow: false,
+        }));
+      else if (key.upArrow)
+        setLogState((st) => ({ ...st, selected: Math.max(0, st.selected - 1), follow: false }));
+      else if (input === "e") {
+        const header = ["time", "agent", "task", "step", "kind", "event", "tokens"];
+        const lines = rows.map((r) => [
+          r.time,
+          r.agent,
+          r.task ?? "",
+          String(r.step),
+          r.kind,
+          r.text,
+          r.tokens ?? "",
+        ]);
+        attempt(actions.exportCsv("work-log", header, lines).then((file) => say(`Saved ${file}`)));
+      } else if (input === "r" || input === "w") say("Replay and why? arrive in phase 3.");
+      else if (input === "d") say("Open the agent's diff from the dashboard (d).");
+      else return false;
+      return true;
+    }
+    if (ui.page === 5) {
+      if (input === "t") setCostState((st) => ({ ...st, days: st.days === 1 ? 7 : 1 }));
+      else if (input === "g")
+        setCostState((st) => ({
+          ...st,
+          group: st.group === "task" ? "agent" : st.group === "agent" ? "model" : "task",
+        }));
+      else if (input === "e") {
+        const header = ["task", "models", "tokens", "tries", "result"];
+        const lines = cost.tasks.map((t) => [
+          t.name,
+          t.models.join("+"),
+          String(t.tokens),
+          String(t.tries),
+          t.result,
+        ]);
+        attempt(actions.exportCsv("cost", header, lines).then((file) => say(`Saved ${file}`)));
+      } else return false;
+      return true;
+    }
+    if (ui.page === 6) {
+      const rows = editableSettings();
+      const row = rows[settings.focus]?.setting;
+      if (settings.editing !== null) {
+        if (key.escape) setSettings((st) => ({ ...st, editing: null }));
+        else if (key.return && row?.path) {
+          const value = parseEdit(row, settings.editing);
+          if (value === undefined) say("That value is not valid for this setting.");
+          else changeSetting(row.path, value);
+          setSettings((st) => ({ ...st, editing: null }));
+        } else typing(settings.editing, (editing) => setSettings((st) => ({ ...st, editing })));
+        return true;
+      }
+      if (/^[0-6]$/.test(input)) return false;
+      if (key.downArrow || key.tab)
+        setSettings((st) => ({
+          ...st,
+          focus: (st.focus + (key.shift ? -1 : 1) + rows.length) % rows.length,
+        }));
+      else if (key.upArrow)
+        setSettings((st) => ({ ...st, focus: (st.focus - 1 + rows.length) % rows.length }));
+      else if (row?.path && (key.leftArrow || key.rightArrow))
+        changeSetting(
+          row.path,
+          nudge(row, valueOf(vm.config, settings.local, row.path), key.leftArrow ? -1 : 1),
+        );
+      else if (row?.path && key.return) {
+        if (row.kind.t === "text" || row.kind.t === "number") {
+          const current = valueOf(vm.config, settings.local, row.path);
+          setSettings((st) => ({
+            ...st,
+            editing:
+              row.kind.t === "number" && row.kind.scale
+                ? String(Number(current) / row.kind.scale)
+                : String(current ?? ""),
+          }));
+        } else changeSetting(row.path, nudge(row, valueOf(vm.config, settings.local, row.path), 1));
+      } else if (row?.path && input === "r") changeSetting(row.path, getPath(DEFAULTS, row.path));
+      else return false;
+      return true;
+    }
+    return false;
+  };
+
+  const changeSetting = (path: string, value: unknown) => {
+    setSettings((st) => ({ ...st, local: { ...st.local, [path]: value } }));
+    attempt(
+      path === "mode"
+        ? actions.setMode(value as "step" | "gated" | "night")
+        : actions.setConfig(path, value),
+      "Saved.",
+    );
+  };
+
   useInput((input, key) => {
     const modal = ui.modal;
 
@@ -320,6 +562,7 @@ export function App({
       return;
     }
 
+    if (ui.page >= 2 && handlePageKey(input, key)) return;
     if (/^[0-6]$/.test(input)) dispatch({ type: "page", page: Number(input) });
     else if (key.upArrow || input === "k")
       dispatch({ type: "move", delta: -1, count: vm.agents.length });
@@ -339,6 +582,8 @@ export function App({
     }
   });
 
+  const pageData: PageData = { log: logPage, logState, cost, costState, settings };
+  const pageInfo = PAGE_INFO[ui.page]?.(vm, pageData);
   const modal = ui.modal;
   const approval = modal?.kind === "approval" ? vm.approvals[modal.index] : undefined;
   const palette = modal?.kind === "palette" ? modal : undefined;
@@ -415,8 +660,14 @@ export function App({
             onSubmit={(value) => void send(value)}
           />
         ) : (
-          <Shell vm={vm} page={ui.page} {...(ui.toast && { note: ui.toast })}>
-            <PageBody page={ui.page} vm={vm} selected={ui.selected} />
+          <Shell
+            vm={vm}
+            page={ui.page}
+            {...(ui.toast && { note: ui.toast })}
+            {...(pageInfo && { pageInfo })}
+            {...(PAGE_KEYS[ui.page] && { keys: PAGE_KEYS[ui.page] })}
+          >
+            <PageBody page={ui.page} vm={vm} selected={ui.selected} data={pageData} />
           </Shell>
         )}
       </LayoutProvider>

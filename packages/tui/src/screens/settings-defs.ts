@@ -22,7 +22,7 @@ export interface SettingsPanel {
   settings: Setting[];
 }
 
-const later = (phase: string): SettingKind => ({ t: "readonly", value: `arrives in ${phase}` });
+const later = (phase: string): SettingKind => ({ t: "readonly", value: phase });
 
 /** The nine panels of screen 13. Rows with no config key yet are shown but cannot be changed. */
 export const SETTINGS_PANELS: SettingsPanel[] = [

@@ -94,7 +94,7 @@ export function Settings({
   const editable = editableSettings();
   const focusedRow = editable[state.focus];
   const columns = narrow ? 1 : PANEL_COLUMNS;
-  const each = Math.floor((width - PANEL_GAP * (columns - 1)) / columns);
+  const each = Math.floor((width - PANEL_GAP * (columns - 1)) / columns) - 1;
   const theme = useTheme();
 
   const panels = SETTINGS_PANELS.map((panel, i) => ({ panel, i }));

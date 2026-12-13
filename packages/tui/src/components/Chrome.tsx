@@ -53,10 +53,12 @@ export interface HeaderProps {
   counts: Counts;
   /** Agent screens show the worktree and branch instead of the repo line. */
   location?: { dir: string; branch: string };
+  /** On pages 2 to 6: the page's name after the branch, and its own note at the right instead of the counts. */
+  page?: { name: string; right: string };
 }
 
 /** `nestwork  dir ~/code/shop-web  ⎇ main  mode gated`, counts on the right. */
-export function Header({ repo, counts, location }: HeaderProps) {
+export function Header({ repo, counts, location, page }: HeaderProps) {
   const { breakpoint } = useLayout();
   const theme = useTheme();
   const narrow = breakpoint === "narrow" || breakpoint === "minimal";
@@ -80,11 +82,21 @@ export function Header({ repo, counts, location }: HeaderProps) {
           <T>{location?.dir ?? repo.dir}</T>
           <T role="muted">{`  ${branch} `}</T>
           <T>{location?.branch ?? repo.branch}</T>
-          <T role="muted">{"  mode "}</T>
-          <T role="textStrong">{repo.mode}</T>
+          {page ? (
+            <T role="muted">{`  ${theme.symbol("separator")} ${page.name}`}</T>
+          ) : (
+            <>
+              <T role="muted">{"  mode "}</T>
+              <T role="textStrong">{repo.mode}</T>
+            </>
+          )}
         </Box>
       )}
-      <CountChips counts={counts} short={narrow} />
+      {page && !narrow ? (
+        <T role="muted">{page.right}</T>
+      ) : (
+        <CountChips counts={counts} short={narrow} />
+      )}
     </Box>
   );
 }

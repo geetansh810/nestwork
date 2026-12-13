@@ -138,7 +138,7 @@ describe("command palette", () => {
     await press("cost");
     const frame = await press(ENTER);
     expect(frame).toContain("5 cost");
-    expect(frame).toContain("arrives in a later step");
+    expect(frame).toContain("BY TASK");
   });
 
   it("recent commands come first next time", async () => {

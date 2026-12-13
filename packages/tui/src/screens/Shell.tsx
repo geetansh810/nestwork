@@ -50,17 +50,24 @@ export interface ShellProps {
   location?: { dir: string; branch: string };
   /** A short message at the right end of the key bar, e.g. "Approved." */
   note?: string;
+  /** See Header: the page name and its note, for pages 2 to 6. */
+  pageInfo?: { name: string; right: string };
   children: ReactNode;
 }
 
 /** The parts every page shares: header, tab bar and key bar stay put while the page changes. */
-export function Shell({ vm, page, keys, location, note, children }: ShellProps) {
+export function Shell({ vm, page, keys, location, note, pageInfo, children }: ShellProps) {
   const { height, breakpoint, width } = useLayout();
   const narrow = breakpoint === "narrow" || breakpoint === "minimal";
   const bar = keys ?? (narrow ? NARROW_KEYS : STANDARD_KEYS);
   return (
     <Box flexDirection="column" width={width} height={height}>
-      <Header repo={vm.repo} counts={vm.counts} {...(location && { location })} />
+      <Header
+        repo={vm.repo}
+        counts={vm.counts}
+        {...(location && { location })}
+        {...(pageInfo && { page: pageInfo })}
+      />
       <TabBar active={page} />
       <Box flexDirection="column" flexGrow={1}>
         {children}

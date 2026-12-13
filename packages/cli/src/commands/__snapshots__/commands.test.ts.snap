@@ -208,7 +208,9 @@ exports[`owl init > text and JSON 1`] = `
     ".nestwork/daemon.pid",
     ".nestwork/wt/",
     ".nestwork/tasks/",
-    ".nestwork/logs/"
+    ".nestwork/logs/",
+    ".nestwork/home.json",
+    ".nestwork/exports/"
   ]
 }",
   "text": "Nestwork set up in <repo>

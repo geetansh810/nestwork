@@ -1,0 +1,172 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`cost (screen 12) > 120 x 36 1`] = `
+"nestwork  dir ~/code/shop-web  ⎇ main  · cost          today · tokens only on a Claude plan; money shown with an API key
+1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
+──────────────────────────────────────────────────━━━━━━────────────────────────────────────────────────────────────────
+╭───────────────────────────╮ ╭───────────────────────────╮ ╭───────────────────────────╮ ╭───────────────────────────╮
+│ tokens today              │ │ saved vs all-opus         │ │ claude usage              │ │ tokens per merged task│
+│ 412k                      │ │ —                         │ │ 58%                       │ │ 32k     │
+│ across 41 tasks           │ │ arrives with model routi… │ │ of window · pacing on     │ │ 13 merged│
+╰───────────────────────────╯ ╰───────────────────────────╯ ╰───────────────────────────╯ ╰───────────────────────────╯
+╭───────────────────────────────────────────────────────────────────────────────╮ ╭────────────────────────────────────╮
+│ BY TASK · MOST TOKENS FIRST                                                   │ │ BY MODEL        │
+│  task                  models                         tokens tries result     │ │ haiku           61k│
+│  search-v2 plan        opus                              27k     2 ◐ waiting  │ │ ███████░░░░░░░░░░░░░░░░░░░░░░░░░░░│
+│  settings tabs         sonnet, haiku                     45k     1 ✓ done     │ │ sonnet          289k│
+│  rate limit /login     sonnet                            31k     1 ● running  │ │ ██████████████████████████████████│
+│  export CSV            sonnet, opus                      29k     3 ● running  │ │ opus            62k│
+│  flaky checkout test   haiku                             18k     1 ● running  │ │ ███████░░░░░░░░░░░░░░░░░░░░░░░░░░░│
+│  empty states          sonnet                            12k     1 ● running  │ │                 │
+│  7 test fixes          haiku                             21k     1 ✓ done     │ │ THIS WEEK       │
+│                                                                               │ │ 412k tokens · 13 merged│
+╰───────────────────────────────────────────────────────────────────────────────╯ ╰────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  1-6  pages  t  today / week  g  group by task, agent, model  e  export csv  ?  help               (O,O)"
+`;
+
+exports[`settings (screen 13) > 80 x 24 stacks the panels 1`] = `
+"──────────────────────────────────────────────────────━━━━━━━━━━────────────────
+╭─────────────────────────────────────────────────────────────────────────────╮
+╰─ portsgents at once───────────────────────────────────────────────3001-3020─╯
+╭─────────────────────────────────────────────────────────────────────────────╮
+╰─ token budget per task────────────────────────────────────────8023:00-0760k─╯
+╭─────────────────────────────────────────────────────────────────────────────╮
+╰─ never aboveter─────────────────────────────────────────────────────phase 2─╯
+╭─────────────────────────────────────────────────────────────────────────────╮
+╰─ night shift sandbox─────────────────────────────────off · git: remotlimits─╯
+╭─────────────────────────────────────────────────────────────────────────────╮
+╰─ colourd motion───────────────────────────────────auto · NO_COLOR respected─╯
+╭─────────────────────────────────────────────────────────────────────────────╮
+╰─ telemetrykeptack───────────────────────────────────────────────────30 doff─╯
+╭─────────────────────────────────────────────────────────────────────────────╮
+╰─ pipelinesands MUCH RUNS ALONE─────────────────────────.nestwork/pipelines/─╯
+╭─────────────────────────────────────────────────────────────────────────────╮
+╰─ typesLAUDE.MD · USED BY GATES────────────────────────────pnpm tsc --noEmit─╯
+╭─────────────────────────────────────────────────────────────────────────────╮
+╰─ agent commitsted filesTEST CODE─────────────────────────────────origi5 mon─╯
+╭──────────────────────────────────────────────────────────────────────────────╮
+│ max cpu New agents wait in the queue once the machine passes t…  default 75% │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  1-6  pages  ↑↓ tab  move  ←→  change  enter  edit  r  reset to default  (O,O)lp"
+`;
+
+exports[`settings (screen 13) > 120 x 36 1`] = `
+"nestwork  dir ~/code/shop-web  ⎇ main  · settings                  saved to .nestwork/config.yaml · shared with the team
+1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
+───────────────────────────────────────────────────────────━━━━━━━━━━───────────────────────────────────────────────────
+╭────────────────────────────────────╮ ╭────────────────────────────────────╮ ╭────────────────────────────────────╮
+│ LIMITS                             │ │ PACING                             │ │ MODELS              │
+│ ▎max cpu                   ‹ 75% › │ │  usage pacing                   on │ │  routing            phase 2│
+│  max ram                       12G │ │  pause new runs at   80% of window │ │  escalate after     phase 2│
+│  max agents at once              8 │ │  night shift           23:00-07:00 │ │  never above        phase 2│
+│  ports                   3001-3020 │ │  token budget per task         60k │ │                     │
+╰────────────────────────────────────╯ ╰────────────────────────────────────╯ ╰────────────────────────────────────╯
+╭────────────────────────────────────╮ ╭────────────────────────────────────╮ ╭────────────────────────────────────╮
+│ SAFETY                             │ │ LOOK                               │ │ LOGIN AND DATA      │
+│  push and merge             ask me │ │  theme                        dark │ │  claude command     claude│
+│  protected paths           phase 3 │ │  Owlly                          on │ │  api key fallback   not set│
+│  agent netw…off · git: remote only │ │  reduced motion                off │ │  work log kept      30 days│
+│  night shift sandbox        limits │ │  colour  auto · NO_COLOR respected │ │  telemetry          off│
+╰────────────────────────────────────╯ ╰────────────────────────────────────╯ ╰────────────────────────────────────╯
+╭────────────────────────────────────╮ ╭────────────────────────────────────╮ ╭────────────────────────────────────╮
+│ PIPELINE · HOW MUCH RUNS ALONE     │ │ FROM CLAUDE.MD · USED BY GATES     │ │ GIT · START FROM THE LATEST CODE│
+│  autonomy mode               gated │ │  test                    pnpm test │ │  base branch        origin/dev│
+│  long commands                 run │ │  lint                    pnpm lint │ │  fetch before each taskon│
+│  pipelines    .nestwork/pipelines/ │ │  types           pnpm tsc --noEmit │ │  re-fetch every     5 min│
+│                                    │ │                                    │ │  copy uncommitted fileson│
+│                                    │ │                                    │ │  agent commits      on│
+╰────────────────────────────────────╯ ╰────────────────────────────────────╯ ╰────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ max cpu · New agents wait in the queue once the machine passes this. Running agents are never killed.default 75%│
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+  1-6  pages  ↑↓ tab  move  ←→  change  enter  edit  r  reset to default  ?  help                   (O,O)"
+`;
+
+exports[`work log (screen 9) > 80 x 24 has no entry panel 1`] = `
+"nestwork shop-web ⎇ main · gated                                     ●4 ◐2 ‖1 ○8
+1 overview   2 log   3 modules   4 journal   5 cost   6 settings
+─────────────━━━━━──────────────────────────────────────────────────────────────
+find  text, file or task id                                         f  following
+╭──────────────────────────────────────────────────────────────────────────────╮
+│  time  agent     task   step kind  event                                tok  │
+│ ▎21:42 fe-dev-1  T-412  7    test  ✓ vitest --changed · 18 passed      0.4k  │
+│  21:41 git-1     T-410  16   gate  ◐push feat/settings-tabs waits for …0.2k  │
+│  21:41 reviewer  T-410  13   gate  ✓ risk low · 6 files · no auth paths3.1k  │
+│  21:40 owlly     T-418  7    route export CSV → opus · 2 fails on sonn…0.3k  │
+│  21:39 qa-1      T-414  11   test  ✗ checkout.spec 3/20 failed         1.2k  │
+│  21:39 qa-1      T-414  11   route subtask T-419 → fe-dev-2 · sonnet   0.2k  │
+│  21:38 owlly     —      6    git   fetched origin/dev · 3 new · no ove…   —  │
+│  21:37 be-dev-2  T-418  7    gate  ‖ paused · usage at 58%, pacing        —  │
+│  21:35 fe-dev-1  T-412  7    test  ✓ tsc --noEmit                      0.1k  │
+│  21:33 be-dev-1  T-416  7    test  ✓ mvn -q verify · 64 passed         0.6k  │
+│  21:31 owlly     T-417  11   route contract test run → haiku · routine 0.2k  │
+│  21:30 arch-1    T-415  5    gate  ◐ plan search-v2 waits for you       27k  │
+│  21:28 reviewer  T-411  13   gate  ✗ secret in .env.example · blocked  2.4k  │
+│  21:26 fe-dev-2  T-413  7    test  ✓ vitest EmptyState · 9 passed      0.3k  │
+│ ──────────────────────────────────────────────────────────────────────────── │
+│ showing 14 of 213 matching · j  move  enter  open entry                      │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  1-6  pages  /  find  a  agent filter  k  kind filter  ?  help           (O,O)"
+`;
+
+exports[`work log (screen 9) > 120 x 36 1`] = `
+"nestwork  dir ~/code/shop-web  ⎇ main  · work log                               1,932 events today · 41 tasks · 9 agents
+1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
+─────────────━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────────────────
+find  text, file or task id          agent: all   task: all   kind: test, gate, route, git           f  following
+╭─────────────────────────────────────────────────────────────────────────────────╮ ╭──────────────────────────────────╮
+│  time  agent     task   step kind  event                                   tok  │ │ ENTRY 21:42 · fe-dev-1 · T-412 …│
+│ ▎21:42 fe-dev-1  T-412  7    test  ✓ vitest --changed · 18 passed         0.4k  │ │               │
+│  21:41 git-1     T-410  16   gate  ◐ push feat/settings-tabs waits for you0.2k  │ │ ✓ vitest --changed · 18 passed│
+│  21:41 reviewer  T-410  13   gate  ✓ risk low · 6 files · no auth paths   3.1k  │ │ ────────────────────────────────│
+│  21:40 owlly     T-418  7    route export CSV → opus · 2 fails on sonnet  0.3k  │ │ No more detail was recorded for │
+│  21:39 qa-1      T-414  11   test  ✗ checkout.spec 3/20 failed            1.2k  │ │ this event.   │
+│  21:39 qa-1      T-414  11   route subtask T-419 → fe-dev-2 · sonnet      0.2k  │ │               │
+│  21:38 owlly     —      6    git   fetched origin/dev · 3 new · no overlap   —  │ │               │
+│  21:37 be-dev-2  T-418  7    gate  ‖ paused · usage at 58%, pacing           —  │ │               │
+│  21:35 fe-dev-1  T-412  7    test  ✓ tsc --noEmit                         0.1k  │ │               │
+│  21:33 be-dev-1  T-416  7    test  ✓ mvn -q verify · 64 passed            0.6k  │ │               │
+│  21:31 owlly     T-417  11   route contract test run → haiku · routine    0.2k  │ │               │
+│  21:30 arch-1    T-415  5    gate  ◐ plan search-v2 waits for you          27k  │ │               │
+│  21:28 reviewer  T-411  13   gate  ✗ secret in .env.example · blocked     2.4k  │ │               │
+│  21:26 fe-dev-2  T-413  7    test  ✓ vitest EmptyState · 9 passed         0.3k  │ │               │
+│                                                                                 │ │               │
+│                                                                                 │ │               │
+│                                                                                 │ │               │
+│                                                                                 │ │               │
+│                                                                                 │ │               │
+│                                                                                 │ │               │
+│                                                                                 │ │               │
+│                                                                                 │ │               │
+│                                                                                 │ │               │
+│                                                                                 │ │               │
+│                                                                                 │ │               │
+│                                                                                 │ │               │
+│ ─────────────────────────────────────────────────────────────────────────────── │ │               │
+│ showing 14 of 213 matching · j  move  enter  open entry                         │ │  r  replay   w  why?│
+╰─────────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
+  1-6  pages  /  find  a  agent filter  k  kind filter  e  export  ?  help                          (O,O)"
+`;
