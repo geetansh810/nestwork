@@ -15,8 +15,6 @@ export interface MeterProps {
   suffix?: string;
   tone: Tone;
   width: number;
-  /** One line: `cpu ██████░░░░ 61%`. */
-  compact?: boolean;
 }
 
 /** `█` filled, `░` empty, and the cap as `│`. */
@@ -85,26 +83,7 @@ export function Bar({
   );
 }
 
-export function Meter({
-  label,
-  valueText,
-  percent,
-  capPercent,
-  suffix,
-  tone,
-  width,
-  compact,
-}: MeterProps) {
-  if (compact) {
-    const bar = Math.max(4, Math.min(10, width - label.length - valueText.length - 3));
-    return (
-      <Box width={width}>
-        <T role="muted">{`${label} `}</T>
-        <Bar width={bar} percent={percent} tone={tone} />
-        <T>{` ${valueText}`}</T>
-      </Box>
-    );
-  }
+export function Meter({ label, valueText, percent, capPercent, suffix, tone, width }: MeterProps) {
   return (
     <Box width={width} flexDirection="column">
       <Box justifyContent="space-between">

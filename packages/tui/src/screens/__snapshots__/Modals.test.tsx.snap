@@ -155,9 +155,10 @@ exports[`overlays > help lists the keys of the current screen 1`] = `
  ╭────────────────────────────────────────────────────────────────────────────────────────────────╮
  │  Keys · dashboard                                                                              │
  │                                                                                                │
- │   ↑↓       move between agents (j k work too)                                                  │
- │   enter    open the selected agent                                                             │
+ │   ↑↓       move between tasks (j k work too)                                                   │
+ │   enter    open the selected task's agent                                                      │
  │   a        review what is waiting for you                                                      │
+ │   r        reject the selected task, with a note                                               │
  │   d        open the diff                                                                       │
  │   l        full work log                                                                       │
  │   p        pause or resume the selected task                                                   │
@@ -168,7 +169,6 @@ exports[`overlays > help lists the keys of the current screen 1`] = `
  │                                                                                                │
  │  Press esc to close.                                                                           │
  ╰────────────────────────────────────────────────────────────────────────────────────────────────╯
-
 
 
 

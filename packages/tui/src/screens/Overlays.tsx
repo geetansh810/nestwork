@@ -95,9 +95,10 @@ export function NewTask({
 }
 
 export const OVERVIEW_HELP: HelpEntry[] = [
-  { k: "↑↓", label: "move between agents (j k work too)" },
-  { k: "enter", label: "open the selected agent" },
+  { k: "↑↓", label: "move between tasks (j k work too)" },
+  { k: "enter", label: "open the selected task's agent" },
   { k: "a", label: "review what is waiting for you" },
+  { k: "r", label: "reject the selected task, with a note" },
   { k: "d", label: "open the diff" },
   { k: "l", label: "full work log" },
   { k: "p", label: "pause or resume the selected task" },

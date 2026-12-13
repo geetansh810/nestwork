@@ -48,6 +48,8 @@ const DOWN = "\u001B[B";
 describe("agent screen", () => {
   it("enter opens the selected agent, tabs and files move, esc goes back", async () => {
     const { press, calls } = mount();
+    await press(DOWN);
+    await press(DOWN);
     let frame = await press(ENTER);
     expect(frame).toContain("nestwork › agents › fe-dev-1");
     expect(frame).toContain("1 output");
@@ -60,12 +62,14 @@ describe("agent screen", () => {
     frame = await press("4");
     expect(frame).toContain("attempt");
     frame = await press(ESC);
-    expect(frame).toContain("TASKS · PIPELINE 7");
+    expect(frame).toContain("NEEDS YOU");
     expect(calls.at(-1)).toBe("watch null");
   });
 
   it("d opens the diff directly, and tab switches agent", async () => {
     const { press } = mount();
+    await press(DOWN);
+    await press(DOWN);
     let frame = await press("d");
     expect(frame).toContain("file 1 of 6");
     frame = await press(TAB);
@@ -74,6 +78,8 @@ describe("agent screen", () => {
 
   it("p pauses a running task and resumes a paused one", async () => {
     const { press, calls } = mount();
+    await press(DOWN);
+    await press(DOWN);
     await press(ENTER);
     await press("p");
     expect(calls).toContain("pause 412");
@@ -81,8 +87,9 @@ describe("agent screen", () => {
 });
 
 describe("approvals", () => {
-  it("a opens the modal for the first waiting item, a again approves it", async () => {
+  it("a opens the modal for the selected task, a again approves it", async () => {
     const { press, calls } = mount();
+    await press(DOWN);
     let frame = await press("a");
     expect(frame).toContain("Approve plan · step 5 · arch-1 · 415 search-v2");
     frame = await press("a");
@@ -92,13 +99,14 @@ describe("approvals", () => {
 
   it("tab moves to the next waiting item", async () => {
     const { press } = mount();
+    await press(DOWN);
     await press("a");
     expect(await press(TAB)).toContain("Approve push");
   });
 
   it("r types feedback and enter rejects with it", async () => {
     const { press, calls } = mount();
-    await press("a");
+    await press(DOWN);
     await press("r");
     await press("use cursor paging");
     await press(ENTER);
@@ -109,15 +117,21 @@ describe("approvals", () => {
     const { press, calls } = mount();
     await press("a");
     const frame = await press(ESC);
-    expect(frame).toContain("TASKS · PIPELINE 7");
+    expect(frame).toContain("NEEDS YOU");
     expect(calls.filter((c) => c.startsWith("approve") || c.startsWith("reject"))).toEqual([]);
   });
 
-  it("selecting an agent with a waiting item opens that one first", async () => {
+  it("a with a task selected that is not waiting opens the first waiting item", async () => {
     const { press } = mount();
-    // arch-1 is the 4th agent and has the plan waiting; git-1 is the last and has the push.
     for (let i = 0; i < 6; i++) await press(DOWN);
-    expect(await press("a")).toContain("Approve push · step 16");
+    expect(await press("a")).toContain("Approve plan · step 5");
+  });
+
+  it("r on a task that is not waiting says so", async () => {
+    const { press } = mount();
+    await press(DOWN);
+    await press(DOWN);
+    expect(await press("r")).toContain("not waiting on you");
   });
 });
 
@@ -152,7 +166,7 @@ describe("command palette", () => {
   it("esc closes it", async () => {
     const { press } = mount();
     await press(":");
-    expect(await press(ESC)).toContain("TASKS · PIPELINE 7");
+    expect(await press(ESC)).toContain("NEEDS YOU");
   });
 });
 
@@ -168,13 +182,13 @@ describe("other keys", () => {
   it("? shows the keys and any key closes it", async () => {
     const { press } = mount();
     expect(await press("?")).toContain("Keys · overview");
-    expect(await press("x")).toContain("TASKS · PIPELINE 7");
+    expect(await press("x")).toContain("NEEDS YOU");
   });
 
   it("l goes to the work log page, and m explains the merge queue", async () => {
     const { press } = mount();
-    expect(await press("m")).toContain("merge queue arrives in phase 3");
-    expect(await press("l")).toContain("2 work log");
+    expect(await press("m")).toContain("run: owl merge --queue");
+    expect(await press("l")).toContain("main · work log");
   });
 
   it("a with nothing waiting says so", async () => {
@@ -199,7 +213,7 @@ describe("rendering cost", () => {
     const { app } = mount();
     const started = performance.now();
     app.stdin.write(DOWN);
-    await vi.waitFor(() => expect(app.lastFrame()).toContain("▎● be-dev-1"));
+    await vi.waitFor(() => expect(app.lastFrame()).toContain("▎◐ 415"));
     expect(performance.now() - started).toBeLessThan(500);
   });
 });

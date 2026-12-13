@@ -1,120 +1,78 @@
-import type { Breakpoint } from "../layout.js";
-import type { ViewModel } from "../model/types.js";
+import type { TaskVm, ViewModel, VmState } from "../model/types.js";
 
-/** Rows that never move: header 1, tab bar 2, meters 2, key bar 1 (the narrow meters take one). */
-export const CHROME_ROWS = { header: 1, tabs: 2, meters: 2, keys: 1 } as const;
-const MAX_TASK_ROWS = 9;
-const MIN_TASK_ROWS = 3;
-const PANEL_BORDER_ROWS = 2;
-const TITLE_ROWS = 1;
-const COLUMN_HEADER_ROWS = 1;
-const MAX_LOG_LINES = 4;
+/** Header, the line under it, the rule over the bottom bar and the bar itself. */
+export const SHELL_ROWS = 4;
+const METER_ROWS = 1;
+/** A blank line and a heading, before every section but the meters. */
+const SECTION_ROWS = 2;
+/** A blank line, the titled rule and the actions: the least a preview can be. */
+const PREVIEW_CHROME_ROWS = 3;
+const MIN_PREVIEW_LINES = 1;
+const MAX_PREVIEW_LINES = 8;
+const MAX_QUEUE_ROWS = 3;
+const MAX_MERGE_ROWS = 3;
+const MAX_RECENT_ROWS = 4;
+
+const ORDER: Record<VmState, number> = {
+  needsYou: 0,
+  running: 1,
+  paused: 2,
+  failed: 3,
+  queued: 4,
+  done: 5,
+};
+
+/** The list in the order it is drawn and moved through: what waits on the person comes first. */
+export const orderedTasks = (vm: ViewModel): TaskVm[] =>
+  [...vm.tasks].sort((a, b) => ORDER[a.state] - ORDER[b.state]);
 
 export interface OverviewPlan {
-  /** Task rows shown; the rest become a "+ n more" line. */
-  taskRows: number;
-  taskMore: number;
-  /** Height of the tasks panel, borders included. */
-  tasksHeight: number;
-  /** Height of the lower area holding agents and the right column. */
-  bottomHeight: number;
-  agentRows: number;
-  agentMore: number;
-  logLines: number;
+  tasks: TaskVm[];
+  /** Tasks left out below or above the ones shown. */
+  hidden: number;
+  /** Text lines of the selected task's preview; -1 when there is no room for one. */
+  previewLines: number;
   queueRows: number;
-  /** Panels of the right column that fit; needs you always does. */
-  showQueue: boolean;
-  showMerge: boolean;
+  mergeRows: number;
+  recentRows: number;
 }
 
-const panelHeight = (rows: number, more: boolean) =>
-  PANEL_BORDER_ROWS + TITLE_ROWS + COLUMN_HEADER_ROWS + rows + (more ? 1 : 0);
+/** Rows the list takes: a line per task and a heading for each state present. */
+const listHeight = (tasks: TaskVm[], hidden: boolean) =>
+  tasks.length + SECTION_ROWS * new Set(tasks.map((t) => t.state)).size + (hidden ? 1 : 0);
 
 /**
- * Splits the rows between the panels. When space is short, the tasks panel
- * shrinks first (to 3 plus "+ n more"), then the work-log lines, then the
- * queue. Needs you is never hidden.
+ * Fits the screen into the rows there are. The list comes first and scrolls with the selection;
+ * then the preview, the queue, the merge queue and the recent lines take what is left.
  */
-export function planOverview(vm: ViewModel, rows: number): OverviewPlan {
-  const available =
-    rows - (CHROME_ROWS.header + CHROME_ROWS.tabs + CHROME_ROWS.meters + CHROME_ROWS.keys);
-  const tasks = vm.tasks.length;
-  const agentsFixed = PANEL_BORDER_ROWS + TITLE_ROWS + COLUMN_HEADER_ROWS;
-  const logCost = (lines: number) => (lines > 0 ? 2 + lines : 0);
+export function planOverview(vm: ViewModel, rows: number, selected = 0): OverviewPlan {
+  const all = orderedTasks(vm);
+  const body = rows - SHELL_ROWS - METER_ROWS;
+  const listRoom = body - (all.length ? PREVIEW_CHROME_ROWS + MIN_PREVIEW_LINES : 0);
 
-  const queueTotal = vm.queue.length + vm.queueMore;
-  const needsHeight = PANEL_BORDER_ROWS + TITLE_ROWS + Math.max(1, vm.needsYou.length);
-  const mergeHeight =
-    PANEL_BORDER_ROWS + TITLE_ROWS + Math.min(Math.max(1, vm.mergeQueue.length), 3);
-  const queueHeight = (shown: number) =>
-    queueTotal === 0 ? 0 : PANEL_BORDER_ROWS + TITLE_ROWS + shown + (queueTotal > shown ? 1 : 0);
-  const rightFull = needsHeight + queueHeight(Math.min(vm.queue.length, 3)) + mergeHeight;
-  const leftFull = agentsFixed + vm.agents.length + logCost(MAX_LOG_LINES);
-  const desired = Math.max(leftFull, rightFull);
+  let start = 0;
+  let end = all.length;
+  const fits = () => listHeight(all.slice(start, end), end - start < all.length) <= listRoom;
+  while (end - start > 1 && !fits()) {
+    if (end - 1 > selected) end--;
+    else start++;
+  }
+  const tasks = all.slice(start, end);
+  const hidden = all.length - tasks.length;
+  let left = body - (all.length ? listHeight(tasks, hidden > 0) : SECTION_ROWS);
 
-  // 1. The tasks panel gives up rows first, down to three.
-  let taskRows = Math.min(tasks, MAX_TASK_ROWS);
-  while (taskRows > MIN_TASK_ROWS && available - panelHeight(taskRows, taskRows < tasks) < desired)
-    taskRows--;
-  const tasksHeight =
-    tasks === 0 ? PANEL_BORDER_ROWS + TITLE_ROWS + 1 : panelHeight(taskRows, taskRows < tasks);
-  const bottomHeight = Math.max(0, available - tasksHeight);
-
-  // 2. Then the work-log lines, then agent rows (shown as "+ n more").
-  let logLines = MAX_LOG_LINES;
-  while (
-    logLines > 0 &&
-    agentsFixed + Math.min(vm.agents.length, 3) + logCost(logLines) > bottomHeight
-  )
-    logLines--;
-  while (
-    logLines > 0 &&
-    agentsFixed + vm.agents.length + logCost(logLines) > bottomHeight &&
-    logLines > 2
-  )
-    logLines--;
-  // A "+ n more" line costs a row of its own.
-  const agentSpace = bottomHeight - agentsFixed - logCost(logLines);
-  const agentRows = Math.max(0, vm.agents.length <= agentSpace ? vm.agents.length : agentSpace - 1);
-
-  // 3. Then the queue; needs you and the merge queue keep their rows.
-  const queueSpace =
-    bottomHeight - needsHeight - mergeHeight - (PANEL_BORDER_ROWS + TITLE_ROWS + 1);
-  const queueRows = Math.max(0, Math.min(vm.queue.length, queueSpace));
-
-  const queueShown = queueSpace >= 0 && queueTotal > 0;
-  const rightUsed = needsHeight + (queueShown ? queueHeight(queueRows) : 0);
-  const showQueue = queueShown;
-  const showMerge = bottomHeight - rightUsed >= mergeHeight;
-
-  return {
-    showQueue,
-    showMerge,
-    taskRows,
-    taskMore: tasks - taskRows,
-    tasksHeight,
-    bottomHeight,
-    agentRows,
-    agentMore: vm.agents.length - agentRows,
-    logLines,
-    queueRows,
+  let previewLines = -1;
+  if (tasks.length && left >= PREVIEW_CHROME_ROWS) {
+    previewLines = Math.min(MAX_PREVIEW_LINES, left - PREVIEW_CHROME_ROWS);
+    left -= PREVIEW_CHROME_ROWS + previewLines;
+  }
+  const take = (wanted: number) => {
+    const given = Math.max(0, Math.min(wanted, left - SECTION_ROWS));
+    if (given > 0) left -= SECTION_ROWS + given;
+    return given;
   };
+  const queueRows = take(Math.min(vm.queue.length, MAX_QUEUE_ROWS));
+  const mergeRows = take(Math.min(vm.mergeQueue.length, MAX_MERGE_ROWS));
+  const recentRows = take(Math.min(vm.workLog.length, MAX_RECENT_ROWS));
+  return { tasks, hidden, previewLines, queueRows, mergeRows, recentRows };
 }
-
-/** The agents-only list of the narrow layout: how many fit above the output lines. */
-export function planNarrow(
-  vm: ViewModel,
-  rows: number,
-): { agentRows: number; outputLines: number } {
-  const available = rows - (1 + 1 + 2 + 1);
-  const outputLines = Math.max(0, Math.min(6, available - vm.agents.length - 2));
-  return {
-    agentRows: Math.min(
-      vm.agents.length,
-      Math.max(1, available - (outputLines > 0 ? outputLines + 2 : 0)),
-    ),
-    outputLines,
-  };
-}
-
-export type { Breakpoint };

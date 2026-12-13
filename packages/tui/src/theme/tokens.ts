@@ -212,6 +212,18 @@ export const TOKENS = {
       "glyph": "│",
       "ascii": "|"
     },
+    "stepDone": {
+      "glyph": "●",
+      "ascii": "#"
+    },
+    "stepNow": {
+      "glyph": "◉",
+      "ascii": ">"
+    },
+    "stepTodo": {
+      "glyph": "○",
+      "ascii": "."
+    },
     "selEdge": {
       "glyph": "▎",
       "ascii": ">"
@@ -359,30 +371,6 @@ export const TOKENS = {
     },
     "redrawMaxPerSecond": 30,
     "columns": {
-      "overviewAgents": {
-        "status": 2,
-        "agent": 12,
-        "role": 10,
-        "model": 8,
-        "task": "flex",
-        "tokens": 7,
-        "time": 6
-      },
-      "overviewTasks": {
-        "task": 20,
-        "track": 8,
-        "steps": 19,
-        "nowAt": 19,
-        "who": "flex"
-      },
-      "narrowAgents": {
-        "status": 2,
-        "agent": 11,
-        "model": 8,
-        "task": "flex",
-        "step": 8,
-        "time": 5
-      },
       "workLog": {
         "time": 6,
         "agent": 9,

@@ -1,9 +1,8 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`cost (screen 12) > 120 x 36 1`] = `
-"nestwork_  dir ~/code/shop-web  ⎇ main  · cost         today · tokens only on a Claude plan; money shown with an API key
-1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
-──────────────────────────────────────────────────━━━━━━────────────────────────────────────────────────────────────────
+" nestwork_  shop-web · main · cost                    today · tokens only on a Claude plan; money shown with an API key
+
 ╭───────────────────────────╮ ╭───────────────────────────╮ ╭───────────────────────────╮ ╭───────────────────────────╮
 │ tokens today              │ │ saved vs all-opus         │ │ claude usage              │ │ tokens per merged task│
 │ 412k                      │ │ —                         │ │ 58%                       │ │ 32k     │
@@ -36,13 +35,13 @@ exports[`cost (screen 12) > 120 x 36 1`] = `
 
 
 
-  1-6  pages  t  today / week  g  group by task, agent, model  e  export csv  ?  help               (O,O)"
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ 1 overview  2 log  3 modules  4 journal  5 cost  6 settings                             t  today / week ?  help(O,O)"
 `;
 
 exports[`modules (screen 10) > 120 x 36 1`] = `
-"nestwork_  dir ~/code/shop-web  ⎇ main  · modules                               8 of 8 on · config .nestwork/config.yaml
-1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
-──────────────────────────━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+" nestwork_  shop-web · main · modules                                          8 of 8 on · config .nestwork/config.yaml
+
 ╭─────────────────────────────────────────────────────────╮ ╭─────────────────────────────────────────────────────────╮
 │ Lean mode                                          ● on │ │ Cost band                             ● always on│
 │ smallest correct change; reuse before writing           │ │ tokens, cost and time per task        │
@@ -75,13 +74,13 @@ exports[`modules (screen 10) > 120 x 36 1`] = `
 
 
 
-  1-6  pages  ↑↓ ←→  move  space  on / off  enter  module details  ?  help                          (O,O)"
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ 1 overview  2 log  3 modules  4 journal  5 cost  6 settings                ↑↓ ←→  move  space  on / off ?  help(O,O)"
 `;
 
 exports[`settings (screen 13) > 80 x 24 stacks the panels 1`] = `
-"nestwork_ shop-web ⎇ main · gated                                    ●4 ◐2 ‖1 ○8
-1 overview   2 log   3 modules   4 journal   5 cost   6 settings
-──────────────────────────────────────────────────────━━━━━━━━━━────────────────
+" nestwork_  shop-web · main · settings                           ●4  ◐2  ‖1  ○8
+
 ╭─────────────────────────────────────────────────────────────────────────────╮
 │ LIMITS                                                                      │
 │ ▎max cpu                                                            ‹ 75% › │
@@ -102,13 +101,13 @@ exports[`settings (screen 13) > 80 x 24 stacks the panels 1`] = `
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
-  1-6  pages  ↑↓ tab  move  ←→  change  enter  edit  ?  help              (O,O)"
+────────────────────────────────────────────────────────────────────────────────
+ 1  2  3  4  5  6 settings              ↑↓ tab  move  ←→  change  ?  help (O,O)"
 `;
 
 exports[`settings (screen 13) > 120 x 36 1`] = `
-"nestwork_  dir ~/code/shop-web  ⎇ main  · settings                 saved to .nestwork/config.yaml · shared with the team
-1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
-───────────────────────────────────────────────────────────━━━━━━━━━━───────────────────────────────────────────────────
+" nestwork_  shop-web · main · settings                            saved to .nestwork/config.yaml · shared with the team
+
 ╭────────────────────────────────────╮ ╭────────────────────────────────────╮ ╭────────────────────────────────────╮
 │ LIMITS                             │ │ PACING                             │ │ MODELS              │
 │ ▎max cpu                   ‹ 75% › │ │  usage pacing                   on │ │  routing            auto│
@@ -141,13 +140,13 @@ exports[`settings (screen 13) > 120 x 36 1`] = `
 
 
 
-  1-6  pages  ↑↓ tab  move  ←→  change  enter  edit  r  reset to default  ?  help                   (O,O)"
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ 1 overview  2 log  3 modules  4 journal  5 cost  6 settings                    ↑↓ tab  move  ←→  change ?  help(O,O)"
 `;
 
 exports[`work log (screen 9) > 80 x 24 has no entry panel 1`] = `
-"nestwork_ shop-web ⎇ main · gated                                    ●4 ◐2 ‖1 ○8
-1 overview   2 log   3 modules   4 journal   5 cost   6 settings
-─────────────━━━━━──────────────────────────────────────────────────────────────
+" nestwork_  shop-web · main · work log                           ●4  ◐2  ‖1  ○8
+
 find  text, file or task id                                         f  following
 ╭──────────────────────────────────────────────────────────────────────────────╮
 │  time  agent     task   step kind  event                                tok  │
@@ -168,13 +167,13 @@ find  text, file or task id                                         f  following
 │ ──────────────────────────────────────────────────────────────────────────── │
 │ showing 14 of 213 matching · j  move  enter  open entry                      │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-  1-6  pages  /  find  a  agent filter  k  kind filter  ?  help           (O,O)"
+────────────────────────────────────────────────────────────────────────────────
+ 1  2 log  3  4  5  6                   /  find  a  agent filter  ?  help (O,O)"
 `;
 
 exports[`work log (screen 9) > 120 x 36 1`] = `
-"nestwork_  dir ~/code/shop-web  ⎇ main  · work log                              1,932 events today · 41 tasks · 9 agents
-1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
-─────────────━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────────────────
+" nestwork_  shop-web · main · work log                                         1,932 events today · 41 tasks · 9 agents
+
 find  text, file or task id          agent: all   task: all   kind: test, gate, route, git           f  following
 ╭─────────────────────────────────────────────────────────────────────────────────╮ ╭──────────────────────────────────╮
 │  time  agent     task   step kind  event                                   tok  │ │ ENTRY 21:42 · fe-dev-1 · T-412 …│
@@ -207,5 +206,6 @@ find  text, file or task id          agent: all   task: all   kind: test, gate, 
 │ ─────────────────────────────────────────────────────────────────────────────── │ │               │
 │ showing 14 of 213 matching · j  move  enter  open entry                         │ │  r  replay   w  why?│
 ╰─────────────────────────────────────────────────────────────────────────────────╯ ╰──────────────────────────────────╯
-  1-6  pages  /  find  a  agent filter  k  kind filter  e  export  ?  help                          (O,O)"
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ 1 overview  2 log  3 modules  4 journal  5 cost  6 settings                    /  find  a  agent filter ?  help(O,O)"
 `;

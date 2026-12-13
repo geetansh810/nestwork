@@ -24,7 +24,17 @@ function crowded(): ViewModel {
     minutes: i,
     source: "built-in",
   }));
-  return { ...vm, agents, counts: { ...vm.counts, running: AGENTS } };
+  const tasks = agents.map((a) => ({
+    id: a.task,
+    slug: a.name,
+    track: "feature",
+    step: 7,
+    stepName: "build",
+    skipped: [],
+    who: a.name,
+    state: "running" as const,
+  }));
+  return { ...vm, agents, tasks, counts: { ...vm.counts, running: AGENTS } };
 }
 
 describe("key to screen with 15 agents streaming", () => {
@@ -58,7 +68,7 @@ describe("key to screen with 15 agents streaming", () => {
       for (let i = 0; i < 10; i++) {
         // Down to the second agent, then back up to the first, so the target is always known.
         const down = i % 2 === 0;
-        const target = `▎● dev-${down ? 2 : 1}`;
+        const target = `▎● ${down ? 401 : 400}`;
         const start = performance.now();
         app.stdin.write(down ? "\u001B[B" : "\u001B[A");
         while (!app.lastFrame()?.includes(target) && performance.now() - start < 2000) {

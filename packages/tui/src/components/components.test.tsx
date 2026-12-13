@@ -2,7 +2,7 @@ import { Box } from "ink";
 import { describe, expect, it } from "vitest";
 import { demoModel } from "../demo/index.js";
 import { renderScreen } from "../testing.js";
-import { Header, KeyBar, TabBar } from "./Chrome.js";
+import { Header, KeyBar, NavBar } from "./Chrome.js";
 import { Meter } from "./Meter.js";
 import { Owlly, owllyState, type OwllyState } from "./Owlly.js";
 import { Panel } from "./Panel.js";
@@ -12,12 +12,12 @@ import { Row, type Column } from "./Table.js";
 const vm = demoModel();
 const at = (columns: number, rows = 36) => ({ columns, rows });
 
-describe("Header, TabBar and KeyBar", () => {
+describe("Header, NavBar and KeyBar", () => {
   it("standard width (120)", () => {
     const out = renderScreen(
       <Box flexDirection="column">
         <Header repo={vm.repo} counts={vm.counts} />
-        <TabBar active={1} />
+        <NavBar active={1} keys={[{ k: "?", label: "help" }]} face="idle" />
         <KeyBar
           keys={[
             { k: "enter", label: "open" },
@@ -36,12 +36,12 @@ describe("Header, TabBar and KeyBar", () => {
     const out = renderScreen(
       <Box flexDirection="column">
         <Header repo={vm.repo} counts={vm.counts} />
-        <TabBar active={2} />
+        <NavBar active={2} keys={[{ k: "?", label: "help" }]} face="idle" />
       </Box>,
       at(80),
     );
-    expect(out).toContain("nestwork_ shop-web ⎇ main · gated");
-    expect(out).toContain("●4 ◐2 ‖1 ○8");
+    expect(out).toContain("nestwork_  shop-web · main · gated");
+    expect(out).toContain("●4  ◐2  ‖1  ○8");
     expect(out).toContain("2 log");
     expect(out).toMatchSnapshot();
   });
@@ -50,7 +50,7 @@ describe("Header, TabBar and KeyBar", () => {
     const out = renderScreen(
       <Box flexDirection="column">
         <Header repo={vm.repo} counts={vm.counts} />
-        <TabBar active={1} />
+        <NavBar active={1} keys={[{ k: "?", label: "help" }]} face="idle" />
       </Box>,
       at(120),
       { ascii: true },
@@ -76,15 +76,6 @@ describe("Meter", () => {
     );
     expect(out).toMatchSnapshot();
     expect(out).toContain("│");
-  });
-
-  it("compact form is one line", () => {
-    const out = renderScreen(
-      <Meter label="cpu" valueText="61%" percent={61} tone="ok" width={26} compact />,
-      at(80),
-    );
-    expect(out.trim().split("\n")).toHaveLength(1);
-    expect(out).toMatchSnapshot();
   });
 });
 

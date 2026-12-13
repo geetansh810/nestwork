@@ -2,7 +2,7 @@ import { Box } from "ink";
 import { Panel } from "../components/Panel.js";
 import { T, type Tone } from "../components/primitives.js";
 import { useLayout } from "../layout.js";
-import { SHELL_ROWS } from "./Shell.js";
+import { SHELL_ROWS } from "./plan.js";
 import { useTheme } from "../theme/theme.js";
 import {
   DEFAULTS,

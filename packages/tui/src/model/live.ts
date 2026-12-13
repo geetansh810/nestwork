@@ -345,6 +345,7 @@ export function buildViewModel(input: BuildInput): ViewModel {
       return {
         id: t.id,
         slug: t.slug,
+        title: t.title.split("\n")[0] ?? t.slug,
         track: t.track,
         step: t.currentStep,
         stepName: t.step?.name ?? t.pipelineSteps.find((s) => s.n === t.currentStep)?.name ?? "",

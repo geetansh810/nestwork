@@ -111,7 +111,7 @@ describe("start page keys", () => {
 
   it("d opens the dashboard and 0 comes back", async () => {
     const { press } = mount();
-    expect(await press("d")).toContain("TASKS · PIPELINE 7");
+    expect(await press("d")).toContain("NEEDS YOU");
     expect(await press("0")).toContain("Tell the architect what you need");
   });
 
@@ -153,6 +153,6 @@ describe("start page keys", () => {
 
   it("a opens what is waiting, : opens the palette", async () => {
     const { press } = mount();
-    expect(await press("a")).toContain("Approve plan");
+    expect(await press("a")).toContain("Approve push");
   });
 });

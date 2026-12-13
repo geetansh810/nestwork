@@ -34,7 +34,7 @@ The live canvas is at https://claude.ai/artifact/4Jj7xJtfW3Diiy7qbdwuW5. If it c
 
 The designs are drawn in a browser at 13 px JetBrains Mono, with one text row every 20 px and one character about 7.8 px wide. Treat them as a guide to layout, content and colour, not as pixel specs.
 
-- **Character width:** a width in px divided by 7.8 gives the width in characters. The overview's agent table is 2 · 12 · 10 · 8 · flexible · 7 · 6 characters (status, agent, role, model, task, tokens, time).
+- **Character width:** a width in px divided by 7.8 gives the width in characters. The overview's rows are status, id, title (as wide as the longest, at most 56), what it is doing, step dots, agent and tokens.
 - **Rows:** a height in px divided by 20 gives rows. Panel padding is one space inside a box-drawing border (`borderStyle: "round"` in Ink).
 - **The grey bar at the top of each drawing** ("owl dash — shop-web — 120×36") stands for the terminal window's own title. Don't draw it; set the terminal title to the same text with an OSC escape where supported.
 - **Height:** the real terminal decides it. Every screen must work at 24 rows, look as drawn at 36, and use extra rows for longer lists. Section 5 gives each screen's vertical budget.
@@ -42,10 +42,10 @@ The designs are drawn in a browser at 13 px JetBrains Mono, with one text row ev
 
 | Width | Layout |
 | --- | --- |
-| under 80 | A single list with header and key bar only, plus a note asking for a wider terminal for the dashboard |
+| under 80 | A single list with header and bottom bar only, plus a note asking for a wider terminal for the dashboard |
 | 80 to 119 | The narrow layout of screen 5: one column, short labels, Owlly as a face only |
 | 120 to 199 | As drawn |
-| 200 and up | Overview gets a third column (work log beside agents); detail shows file list and diff side by side wider |
+| 200 and up | Detail shows file list and diff side by side wider |
 
 ## 3. Tokens and themes
 
@@ -71,8 +71,8 @@ Build these in `packages/tui/src/components/`, each with a snapshot test. Props 
 | Component | Props | Used on screens | Notes |
 | --- | --- | --- | --- |
 | `Header` | `repoDir`, `branch`, `mode`, `pageName?`, `counts` | all dashboard screens | `nestwork  dir ~/code/shop-web  ⎇ main  mode gated`; counts on the right: `● 4 running  ◐ 2 need you  ‖ 1 paused  ○ 8 queued  ✓ 11 done today`. Agent screens show the worktree and branch instead. At 80 columns: `nestwork shop-web ⎇ main · gated` and short counts `●4 ◐2 ‖1 ○8`. |
-| `TabBar` | `pages`, `active` | 1, 9–13 | `1 overview … 6 settings`; active page bold with a blue underline row; at 80 columns `2 log` instead of `2 work log`. |
-| `KeyBar` | `keys[]`, `mascotFace` | all | Bottom row on `surface`; key chips on `selection`; Owlly's face at the right end. |
+| `NavBar` | `active`, `keys[]`, `face`, `note?` | 1, 9–13 | The one bottom row of a page: a rule, then `1 overview … 6 settings` (current bold and underlined), the few keys that work here and Owlly's face. When narrow, only the current page is named and keys are dropped, never `? help`. |
+| `KeyBar` | `keys[]`, `mascotFace` | agent and start screens | Bottom row on `surface`; key chips on `selection`; Owlly's face at the right end. |
 | `StatusGlyph` | `state` | all | running, needsYou, paused, queued, done, failed, with colour and symbol from tokens. |
 | `Meter` | `label`, `value`, `cap?`, `tone` | 1, 5, 12 | Bar with a cap marker. In the terminal: `█` filled and `░` empty, with the cap shown as `│` at its position. |
 | `PipelineBar` | `steps[]` (each done, now, todo, skipped) | 1, 2, 6 | 17 cells: `█` done (green), `▓` now (blue), `░` to do (muted), `·` skipped by the track (muted). Always followed by the step number and name, so it never relies on colour. |
@@ -96,29 +96,19 @@ For each screen: what it shows, where the data comes from (daemon RPC), keys, an
 
 ### Screen 1: Dashboard overview (`owl dash`, page 1)
 
+This replaces the panels drawn in `01-main.png` and `05-narrow.png`, which the developer found cluttered in use (13 December 2026). The pictures still show the old layout.
+
 - **Shows, top to bottom:**
-  1. `Header`, `TabBar`.
-  2. Four meters: cpu, ram, claude usage (with "pacing on"), tokens today with the percentage saved.
-  3. **Tasks · pipeline** panel: one `TaskRow` per active task, with a legend for the bar.
-  4. Then two columns:
-     - **left (≈ 60%):** Agents table, then the latest 4 work-log lines;
-     - **right:** Needs you (amber), Queue, Merge queue.
-  5. `KeyBar`.
-- **Data:** `status`, `tasks.list`, `events.subscribe`. The pacer state drives the usage meter and the "paused · usage pacing" rows.
-- **Keys:** `↑↓` move between rows, `tab` moves between panels, `enter` opens agent detail (screen 2), `a` approves the selected needs-you item (screen 3), `d` diff, `l` logs, `p` pause or resume, `n` new task, `m` merge, `:` palette, `?` help, `q` quit, `1`–`6` pages.
-- **Vertical budget at 36 rows:**
-
-  | Part | Rows |
-  | --- | --- |
-  | Header | 1 |
-  | Tab bar | 2 |
-  | Meters | 2 |
-  | Key bar | 1 |
-  | Tasks panel | up to 9 |
-  | Agents and right column | the rest |
-
-  When rows are short, the tasks panel shrinks first (to 3 tasks plus "+ n more"), then the work-log lines, then the queue (shown as "+ n more"). Needs you is never hidden.
-- **Empty states:** no tasks shows Owlly's idle face with "Nothing running. `n` new task, or type a request on the start page." Daemon not running shows "Daemon is off. Run `owl up`."
+  1. `Header`: wordmark, repo, branch and mode; only the counts that are not zero.
+  2. One line of figures: cpu, ram, claude usage, tokens today. A figure turns amber only near its limit.
+  3. One list, a row per task, grouped needs you, running, paused, queued. Each row: glyph, id, title, what it is doing, one dot per step of its own pipeline (`●` done, `◉` now, `○` to do), agent and tokens (from 110 columns).
+  4. A preview of the selected task: the start of the plan or text waiting for approval, otherwise its step and latest output, with the keys that act on it.
+  5. Queue, merge queue (only when not empty) and the latest work-log lines.
+  6. `NavBar`.
+- **Data:** `status`, `tasks.list`, `events.subscribe`.
+- **Keys:** `↑↓` move between tasks, `enter` opens its agent (screen 2), `a` approve (screen 3), `r` reject with a note, `d` diff, `l` log, `p` pause or resume, `n` new task, `:` palette, `?` help, `q` quit, `1`–`6` pages.
+- **When rows are short:** the list scrolls with the selection; the preview shrinks next, then the queue, merge queue and recent lines drop out.
+- **Empty states:** no tasks shows "No tasks yet. Press n to add one." Daemon not running shows "Daemon is off. Run `owl up`."
 
 ### Screen 2: Agent detail, diff tab (`enter` on an agent)
 
@@ -245,7 +235,7 @@ Nine panels in a 3 × 3 grid:
 - **Long lists render only visible rows.** This covers the work log, journal and diff. Use a fixed row height and compute the window from the scroll offset. Finished output that never changes can go in Ink's `<Static>`.
 - **No full-screen clears.** Let Ink diff the output; avoid `console.clear`. Use the alternate screen buffer for `owl dash` and restore on exit.
 - **Keys respond first.** Input handling never waits on RPC; it updates the selection at once and fetches after.
-- **Same layout on every page:** header, tab bar and key bar stay in place when switching pages.
+- **Same layout on every page:** header and bottom bar stay in place when switching pages.
 - **Measure.** Add `NESTWORK_DEBUG_RENDER=1` to log render counts and times. The P1.18 load test checks key-to-screen time under 100 ms with 15 agents streaming.
 
 ## 8. Owlly
@@ -281,7 +271,7 @@ idle       blink      thinking   needs you    done       worried    sleeping    
 
 **Reduced motion:** `look.reducedMotion`, `--no-mascot`, `CI`, or ASCII mode means no animation. The face still changes with the state.
 
-**Sizes:** full size on the start page; face only (`(O,O)`) at the right end of the key bar; face only or off at 80 columns.
+**Sizes:** full size on the start page; face only (`(O,O)`) at the right end of the bottom bar; face only or off at 80 columns.
 
 ## 9. Accessibility
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { demoModel } from "../demo/index.js";
 import { renderScreen } from "../testing.js";
 import { Overview } from "./Overview.js";
-import { planOverview } from "./plan.js";
+import { orderedTasks, planOverview } from "./plan.js";
 import { Shell } from "./Shell.js";
 
 const vm = demoModel();
@@ -28,43 +28,39 @@ describe("overview snapshots from the sample state", () => {
 });
 
 describe("overview content", () => {
-  it("shows every design element at 120x36", () => {
+  it("lists each task once, what waits on you first, and previews the selected one", () => {
     const out = screen(120, 36);
     for (const text of [
-      "cpu",
-      "61%",
-      "/ cap 75",
-      "9.8G",
-      "claude usage",
-      "58%",
-      "pacing on",
-      "412k",
-      "-38% saved",
-      "TASKS · PIPELINE 7",
-      "410 settings-tabs",
-      "git-1 · ◐ needs you",
-      "be-dev-2 · ‖ paused · next try on opus",
-      "AGENTS 7",
-      "NEEDS YOU 2",
-      "arch-1 · approve plan",
-      "QUEUE 8",
+      "nestwork_",
+      "cpu 61%",
+      "claude usage 58%",
+      "tokens today 412k",
+      "NEEDS YOU",
+      "RUNNING",
+      "PAUSED",
+      "approve push",
+      "approve plan",
+      "a approve",
+      "r reject",
+      "QUEUED 8",
       "waits for cpu",
-      "+ 5 more",
-      "MERGE QUEUE",
-      "feat/settings-tabs",
-      "WORK LOG",
+      "1 overview",
+      "6 settings",
     ]) {
       expect(out, text).toContain(text);
     }
+    expect(out.match(/settings tabs/g)).toHaveLength(2); // its row, and the preview's title
+    expect(out.indexOf("NEEDS YOU")).toBeLessThan(out.indexOf("RUNNING"));
     expect(out.split("\n")).toHaveLength(36);
   });
 
-  it("80 columns has a step column and the agent's output, and no tasks panel", () => {
-    const out = screen(80, 26);
-    expect(out).toContain("step 11");
-    expect(out).toContain("18 passed");
-    expect(out).not.toContain("TASKS");
-    expect(out.split("\n")).toHaveLength(26);
+  it("keeps the pages and keys on the last line at every width", () => {
+    for (const columns of [200, 135, 100, 80]) {
+      const lines = screen(columns, 30).split("\n");
+      expect(lines.at(-1), `${columns}`).toContain("1 overview");
+      expect(lines.at(-1), `${columns}`).toContain("help");
+      expect(Math.max(...lines.map((l) => l.length)), `${columns}`).toBeLessThanOrEqual(columns);
+    }
   });
 
   it("under 80 columns asks for a wider terminal", () => {
@@ -72,24 +68,24 @@ describe("overview content", () => {
   });
 });
 
-describe("planOverview: what shrinks first when rows are short", () => {
-  it("shows every task at 36 rows", () => {
-    expect(planOverview(vm, 36)).toMatchObject({ taskRows: 7, taskMore: 0, logLines: 4 });
+describe("planOverview: what gives way when rows are short", () => {
+  it("shows every task and the preview at 36 rows", () => {
+    const plan = planOverview(vm, 36);
+    expect(plan.tasks).toHaveLength(7);
+    expect(plan.hidden).toBe(0);
+    expect(plan.previewLines).toBeGreaterThan(0);
   });
 
-  it("cuts tasks first, to no fewer than 3 plus a more line", () => {
-    const plan = planOverview(vm, 28);
-    expect(plan.taskRows).toBeLessThan(7);
-    expect(plan.taskRows).toBeGreaterThanOrEqual(3);
-    expect(plan.taskMore).toBe(7 - plan.taskRows);
+  it("scrolls the list so the selected task is always shown", () => {
+    for (let selected = 0; selected < 7; selected++) {
+      const plan = planOverview(vm, 16, selected);
+      expect(plan.hidden).toBeGreaterThan(0);
+      expect(plan.tasks.map((t) => t.id)).toContain(orderedTasks(vm)[selected]?.id);
+    }
   });
 
-  it("then drops work-log lines, and never hides needs-you", () => {
-    const short = planOverview(vm, 24);
-    expect(short.taskRows).toBe(3);
-    expect(short.logLines).toBeLessThan(4);
-    const out = screen(120, 24);
-    expect(out).toContain("arch-1 · approve plan");
-    expect(out).toContain("git-1 · approve push");
+  it("never draws more rows than there are", () => {
+    for (let rows = 10; rows <= 50; rows++)
+      expect(screen(120, rows).split("\n").length, `${rows} rows`).toBeLessThanOrEqual(rows);
   });
 });

@@ -1,221 +1,248 @@
-import { Box, Text } from "ink";
-import { memo } from "react";
-import { Chip, T, StatusGlyph, Divider, type Tone } from "../components/primitives.js";
-import { Meter } from "../components/Meter.js";
-import { Panel } from "../components/Panel.js";
-import { PipelineBar } from "../components/PipelineBar.js";
-import { HeaderRow, Row, type Column } from "../components/Table.js";
-import { fmtMinutes, fmtTokens } from "../format.js";
+import { Box } from "ink";
+import { memo, type ReactNode } from "react";
+import { T, StatusGlyph, type Tone } from "../components/primitives.js";
+import { Row, type Column } from "../components/Table.js";
+import { fmtTokens, plain } from "../format.js";
 import { useLayout } from "../layout.js";
-import type { AgentVm, TaskVm, ViewModel, WorkLogVm } from "../model/types.js";
+import type { TaskVm, ViewModel, VmState, WorkLogVm } from "../model/types.js";
 import { useTheme } from "../theme/theme.js";
-import { TOKENS } from "../theme/tokens.js";
-import { planNarrow, planOverview } from "./plan.js";
+import { orderedTasks, planOverview } from "./plan.js";
 
 export interface OverviewProps {
   vm: ViewModel;
-  /** Index into `vm.agents`. */
+  /** Index into `orderedTasks(vm)`. */
   selected: number;
 }
 
-const GAP = 1;
-const METER_GAP = 2;
+const LAST_STEP = 16;
+const WHO_FROM_COLUMNS = 110;
+const ROW_GUTTER = 1;
+const MIN_TITLE = 24;
+const TITLE_SPACE = 4;
+const MAX_TITLE = 56;
+/** How close to a limit a meter gets before it is worth a colour. */
+const NEAR_CPU = 10;
+const NEAR_RAM_SHARE = 0.9;
+const NEAR_USAGE = 10;
+
+const GROUPS: Record<VmState, string> = {
+  needsYou: "needs you",
+  running: "running",
+  paused: "paused",
+  failed: "failed",
+  queued: "queued",
+  done: "done",
+};
 
 // ---- meters --------------------------------------------------------------------------------
 
-export function MetersRow({ vm, compact }: { vm: ViewModel; compact?: boolean }) {
-  const { width } = useLayout();
-  const theme = useTheme();
-  const count = compact ? 3 : 4;
-  const each = Math.floor((width - METER_GAP * (count - 1)) / count);
-  const { cpu, ramGb } = vm.resources;
-  const ramTotal = ramGb.total ?? Math.max(16, Math.ceil(ramGb.cap / 0.75));
-  const usage = vm.usage;
-  const saved = vm.tokensToday.savedVsAllOpusPercent;
-  const sum = vm.tokensToday.total + (vm.tokensToday.savedTokens ?? 0);
-  const meters = [
-    <Meter
-      key="cpu"
-      label="cpu"
-      valueText={`${Math.round(cpu.value)}%`}
-      suffix={`/ cap ${cpu.cap}`}
-      percent={cpu.value}
-      capPercent={cpu.cap}
-      tone="ok"
-      width={each}
-      {...(compact && { compact })}
-    />,
-    <Meter
-      key="ram"
-      label="ram"
-      valueText={`${ramGb.value.toFixed(1)}G`}
-      suffix={`/ cap ${ramGb.cap}G`}
-      percent={(ramGb.value / ramTotal) * 100}
-      capPercent={(ramGb.cap / ramTotal) * 100}
-      tone="ok"
-      width={each}
-      {...(compact && { compact })}
-    />,
-    <Meter
-      key="use"
-      label={compact ? "use" : "claude usage"}
-      valueText={usage.percent === null ? "?" : `${usage.percent}%`}
-      suffix={
-        usage.percent === null
-          ? "no signal yet"
-          : `${theme.symbol("separator")} pacing ${usage.pacing}`
-      }
-      percent={usage.percent ?? 0}
-      capPercent={usage.pauseAt}
-      tone="needsYou"
-      width={each}
-      {...(compact && { compact })}
-    />,
-  ];
-  if (!compact) {
-    meters.push(
-      <Meter
-        key="tok"
-        label="tokens today"
-        valueText={fmtTokens(vm.tokensToday.total)}
-        suffix={saved === null ? "savings: phase 2" : `-${saved}% saved`}
-        percent={sum === 0 ? 0 : (vm.tokensToday.total / sum) * 100}
-        tone="focus"
-        width={each}
-      />,
-    );
-  }
+function Figure({ label, value, near }: { label: string; value: string; near?: boolean }) {
   return (
-    <Box columnGap={METER_GAP}>
-      {meters.map((m, i) => (
-        <Box key={i}>{m}</Box>
-      ))}
+    <Box marginRight={3}>
+      <T role="muted">{`${label} `}</T>
+      <T role={near ? "needsYou" : "textStrong"}>{value}</T>
     </Box>
   );
 }
 
-// ---- tasks ---------------------------------------------------------------------------------
-
-const TASK_COLUMNS: Column[] = [
-  // One wider than the design number: its widest slug ("416 login-rate-limit") must fit.
-  { width: TOKENS.layout.columns.overviewTasks.task + 1, header: "task" },
-  { width: TOKENS.layout.columns.overviewTasks.track, header: "track" },
-  { width: TOKENS.layout.columns.overviewTasks.steps, header: "steps 0-16" },
-  { width: TOKENS.layout.columns.overviewTasks.nowAt, header: "now at" },
-  { width: "flex", header: "who" },
-];
-
-const TaskRow = memo(function TaskRow({ task }: { task: TaskVm }) {
+/** One quiet line; a figure is coloured only when it is close to its limit. */
+export function MetersLine({ vm }: { vm: ViewModel }) {
+  const { breakpoint } = useLayout();
   const theme = useTheme();
-  const waiting = task.state === "needsYou" || task.state === "paused";
-  const tone: Tone | undefined =
-    task.state === "needsYou" ? "needsYou" : task.state === "paused" ? "paused" : undefined;
-  const sep = theme.symbol("separator");
-  const who = (
-    <T {...(tone && { role: tone })} wrap="truncate-end">
-      {task.who}
-      {waiting ? ` ${sep} ` : ""}
-      {task.state === "needsYou" ? `${theme.status("needsYou").glyph} needs you` : ""}
-      {task.state === "paused" ? `${theme.status("paused").glyph} paused` : ""}
-      {task.note ? ` ${sep} ${task.note}` : ""}
-    </T>
-  );
+  const short = breakpoint === "narrow";
+  const { cpu, ramGb } = vm.resources;
+  const { percent, pauseAt, pacing } = vm.usage;
+  const saved = vm.tokensToday.savedVsAllOpusPercent;
   return (
-    <Row
-      columns={TASK_COLUMNS}
-      cells={[
-        `${task.id} ${task.slug}`,
-        task.track,
-        <Box key="bar">
-          <PipelineBar step={task.step} skipped={task.skipped} />
-        </Box>,
-        `${task.step} ${task.stepName}`,
-        who,
-      ]}
-    />
+    <Box height={1} paddingX={1}>
+      <Figure
+        label="cpu"
+        value={`${Math.round(cpu.value)}%`}
+        near={cpu.value >= cpu.cap - NEAR_CPU}
+      />
+      <Figure
+        label="ram"
+        value={`${ramGb.value.toFixed(1)}/${ramGb.cap}G`}
+        near={ramGb.value >= ramGb.cap * NEAR_RAM_SHARE}
+      />
+      <Figure
+        label={short ? "usage" : "claude usage"}
+        value={`${percent === null ? "?" : `${percent}%`}${pacing === "on" ? "" : ` ${theme.symbol("separator")} pacing ${pacing}`}`}
+        near={percent !== null && percent >= pauseAt - NEAR_USAGE}
+      />
+      <Figure
+        label={short ? "tokens" : "tokens today"}
+        value={`${fmtTokens(vm.tokensToday.total)}${saved && !short ? ` (${saved}% saved)` : ""}`}
+      />
+    </Box>
   );
-});
+}
 
-function Legend() {
+// ---- the list ------------------------------------------------------------------------------
+
+const titleOf = (task: TaskVm) => plain(task.title ?? task.slug.replaceAll("-", " "));
+
+/** One dot per step of the task's own pipeline. */
+function StepDots({ task }: { task: TaskVm }) {
   const theme = useTheme();
-  const cell = (kind: "done" | "now" | "todo") => (
-    <T role={theme.pipeline(kind).role}>{theme.pipeline(kind).glyph}</T>
+  const steps = Array.from({ length: LAST_STEP + 1 }, (_, n) => n).filter(
+    (n) => !task.skipped.includes(n),
   );
+  const before = steps.filter((n) => n < task.step).length;
+  const at = steps.includes(task.step) ? 1 : 0;
   return (
     <Box>
-      {cell("done")}
-      <T role="muted">{" done "}</T>
-      {cell("now")}
-      <T role="muted">{" now "}</T>
-      {cell("todo")}
-      <T role="muted">{` to do ${theme.symbol("separator")} skipped by the track`}</T>
+      <T role="ok">{theme.symbol("stepDone").repeat(before)}</T>
+      <T role="focus">{theme.symbol("stepNow").repeat(at)}</T>
+      <T role="muted">{theme.symbol("stepTodo").repeat(steps.length - before - at)}</T>
     </Box>
   );
 }
 
-export function TasksPanel({ vm, rows, more }: { vm: ViewModel; rows: number; more: number }) {
-  return (
-    <Panel
-      title={`tasks ${useTheme().symbol("separator")} pipeline`}
-      count={vm.tasks.length}
-      right={<Legend />}
-    >
-      {vm.tasks.length === 0 ? (
-        <T role="muted">No tasks yet. Press n to add one.</T>
-      ) : (
-        <>
-          <HeaderRow columns={TASK_COLUMNS} />
-          {vm.tasks.slice(0, rows).map((task) => (
-            <TaskRow key={task.id} task={task} />
-          ))}
-          {more > 0 ? <T role="muted">{`+ ${more} more`}</T> : null}
-        </>
-      )}
-    </Panel>
+/** Wide enough for the longest title, and no wider, so what follows stays close to it. */
+function columnsFor(width: number, narrow: boolean, longestTitle: number): Column[] {
+  const lead: Column[] = [{ width: 2 }, { width: 5 }];
+  const rest: Column[] = [{ width: narrow ? 18 : 27 }, { width: LAST_STEP + 3 }];
+  // The agent and its tokens are the first to go: they are one key away.
+  if (width >= WHO_FROM_COLUMNS) rest.push({ width: 14 }, { width: 6, align: "right" });
+  const taken = [...lead, ...rest].reduce((sum, c) => sum + Number(c.width), ROW_GUTTER);
+  const title = Math.max(
+    0,
+    Math.min(width - taken, Math.min(MAX_TITLE, Math.max(MIN_TITLE, longestTitle + TITLE_SPACE))),
   );
+  return [...lead, { width: title }, ...rest];
 }
 
-// ---- agents --------------------------------------------------------------------------------
+const toneOf = (state: VmState): Tone | undefined =>
+  state === "needsYou"
+    ? "needsYou"
+    : state === "paused"
+      ? "paused"
+      : state === "failed"
+        ? "failed"
+        : undefined;
 
-const AGENT_COLUMNS: Column[] = [
-  { width: TOKENS.layout.columns.overviewAgents.status, header: "" },
-  { width: TOKENS.layout.columns.overviewAgents.agent, header: "agent" },
-  { width: TOKENS.layout.columns.overviewAgents.role, header: "role" },
-  { width: TOKENS.layout.columns.overviewAgents.model, header: "model" },
-  { width: "flex", header: "task" },
-  { width: TOKENS.layout.columns.overviewAgents.tokens, header: "tokens", align: "right" },
-  { width: TOKENS.layout.columns.overviewAgents.time, header: "time", align: "right" },
-];
-
-const toneOf = (state: AgentVm["state"]): Tone | undefined =>
-  state === "needsYou" ? "needsYou" : state === "paused" ? "paused" : undefined;
-
-const AgentRow = memo(function AgentRow({
-  agent,
+const TaskRow = memo(function TaskRow({
+  task,
   selected,
+  status,
+  tokens,
+  columns,
 }: {
-  agent: AgentVm;
+  task: TaskVm;
   selected: boolean;
+  status: string;
+  tokens: number | undefined;
+  columns: Column[];
 }) {
-  const tone = toneOf(agent.state);
+  const tone = toneOf(task.state);
   return (
     <Row
       selected={selected}
-      columns={AGENT_COLUMNS}
+      columns={columns}
       cells={[
-        <StatusGlyph key="g" state={agent.state} />,
-        { text: agent.name, ...(selected && { bold: true }), ...(tone && { role: tone }) },
-        { text: agent.role, ...(tone && { role: tone }) },
-        { text: agent.model, ...(tone && { role: tone }) },
-        { text: agent.text, ...(tone && { role: tone }) },
-        { text: fmtTokens(agent.tokens), role: "muted" },
-        { text: fmtMinutes(agent.minutes), role: "muted" },
+        <StatusGlyph key="g" state={task.state} />,
+        { text: String(task.id), role: "muted" },
+        { text: titleOf(task), ...(selected && { bold: true }) },
+        { text: status, ...(tone ? { role: tone } : { role: "muted" as const }) },
+        <StepDots key="s" task={task} />,
+        ...(columns.length > 5
+          ? [
+              { text: task.who, role: "muted" as const },
+              { text: tokens === undefined ? "" : fmtTokens(tokens), role: "muted" as const },
+            ]
+          : []),
       ]}
     />
   );
 });
 
-const LOG_COLUMNS: Column[] = [{ width: 6 }, { width: 12 }, { width: "flex" }];
+function statusOf(vm: ViewModel, task: TaskVm, separator: string): string {
+  if (task.state === "needsYou")
+    return vm.needsYou.find((n) => n.task === task.id)?.label ?? "needs you";
+  if (task.state === "paused") return task.note ? `paused ${separator} ${task.note}` : "paused";
+  return task.stepName;
+}
+
+function Heading({ children, tone }: { children: ReactNode; tone?: Tone }) {
+  return (
+    <Box marginTop={1} paddingX={1} height={1}>
+      <T role={tone ?? "muted"} bold>
+        {children}
+      </T>
+    </Box>
+  );
+}
+
+// ---- the selected task ---------------------------------------------------------------------
+
+/** What is worth reading about a task without opening it. */
+function previewText(vm: ViewModel, task: TaskVm, separator: string): string[] {
+  if (task.state === "needsYou") {
+    const approval = vm.approvals.find((a) => a.task === task.id);
+    if (approval?.plan.length) return approval.plan;
+  }
+  const agent = vm.agents.find((a) => a.task === task.id);
+  return [
+    `step ${task.step} ${task.stepName}${task.next ? ` ${separator} next: ${task.next}` : ""}`,
+    [agent?.branch, agent?.port ? `:${agent.port}` : undefined].filter(Boolean).join(" "),
+    ...(agent ? (vm.output[agent.name] ?? []).map((line) => line.text) : []),
+  ].filter(Boolean);
+}
+
+function Preview({ vm, task, lines }: { vm: ViewModel; task: TaskVm; lines: number }) {
+  const { width } = useLayout();
+  const theme = useTheme();
+  const agent = vm.agents.find((a) => a.task === task.id);
+  const separator = theme.symbol("separator");
+  const title = titleOf(task);
+  const who = agent ? `${agent.role} ${separator} ${agent.model}` : task.track;
+  const dash = theme.ascii ? "-" : "─";
+  const room = Math.max(0, width - who.length - 8);
+  const head = title.length > room ? `${title.slice(0, Math.max(0, room - 1))}…` : title;
+  const keys: [string, string][] =
+    task.state === "needsYou"
+      ? [
+          ["a", "approve"],
+          ["r", "reject"],
+          ["enter", "open"],
+        ]
+      : [
+          ["enter", "open"],
+          ["p", task.state === "paused" ? "resume" : "pause"],
+        ];
+  return (
+    <Box flexDirection="column" marginTop={1}>
+      <Box height={1}>
+        <T role="divider">{`${dash}${dash} `}</T>
+        <T role="textStrong" bold>
+          {head}
+        </T>
+        <T role="divider">{` ${dash.repeat(Math.max(1, room - head.length + 1))} `}</T>
+        <T role="muted">{who}</T>
+      </Box>
+      {previewText(vm, task, separator)
+        .slice(0, lines)
+        .map((text, i) => (
+          <Box key={i} height={1} paddingX={2}>
+            <T wrap="truncate-end">{plain(text).replaceAll("\n", " ")}</T>
+          </Box>
+        ))}
+      <Box height={1} paddingX={2}>
+        {keys.map(([key, label]) => (
+          <Box key={key} marginRight={3}>
+            <T role="focus">{key}</T>
+            <T role="muted">{` ${label}`}</T>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  );
+}
+
+// ---- the rest ------------------------------------------------------------------------------
+
+const LOG_COLUMNS: Column[] = [{ width: 6 }, { width: 14 }, { width: "flex" }];
 
 export const LogLine = memo(function LogLine({ entry }: { entry: WorkLogVm }) {
   const theme = useTheme();
@@ -229,264 +256,100 @@ export const LogLine = memo(function LogLine({ entry }: { entry: WorkLogVm }) {
           ? "failed"
           : undefined;
   const glyph = status ? theme.status(status) : undefined;
-  const tone: Tone | undefined = entry.waiting ? "needsYou" : entry.paused ? "paused" : undefined;
   return (
     <Row
-      gutter={0}
+      gutter={1}
       columns={LOG_COLUMNS}
       cells={[
         { text: entry.time, role: "muted" },
-        entry.agent,
+        { text: entry.agent, role: "muted" },
         <Box key="e">
           {glyph ? <T role={glyph.role}>{`${glyph.glyph} `}</T> : null}
-          <T {...(tone && { role: tone })} wrap="truncate-end">
-            {entry.text}
-          </T>
+          <T wrap="truncate-end">{plain(entry.text).replaceAll("\n", " ")}</T>
         </Box>,
       ]}
     />
   );
 });
 
-export function AgentsPanel({
-  width: panelWidth,
-  vm,
-  selected,
-  rows,
-  more,
-  logLines,
-  height,
-}: {
-  vm: ViewModel;
-  selected: number;
-  rows: number;
-  more: number;
-  logLines: number;
-  height: number;
-  width: number;
-}) {
+// ---- screens -------------------------------------------------------------------------------
+
+/** Screen 1: one list of tasks, the selected one previewed below it. */
+export function OverviewList({ vm, selected }: OverviewProps) {
+  const { width, height, breakpoint } = useLayout();
+  const theme = useTheme();
+  const all = orderedTasks(vm);
+  const at = Math.max(0, Math.min(selected, all.length - 1));
+  const plan = planOverview(vm, height, at);
+  const columns = columnsFor(
+    width,
+    breakpoint === "narrow",
+    Math.max(0, ...all.map((t) => titleOf(t).length)),
+  );
+  const current = all[at];
+  const queued = vm.queue.length + vm.queueMore;
+  const separator = theme.symbol("separator");
   return (
-    <Panel title="agents" count={vm.agents.length} height={height} width={panelWidth}>
-      <HeaderRow columns={AGENT_COLUMNS} />
-      {vm.agents.slice(0, rows).map((agent, i) => (
-        <AgentRow key={agent.name} agent={agent} selected={i === selected} />
-      ))}
-      {more > 0 ? <T role="muted">{`+ ${more} more`}</T> : null}
-      <Box flexGrow={1} />
-      {logLines > 0 ? (
-        <Box flexDirection="column">
-          <Divider width={panelWidth - 4} />
-          <Box justifyContent="space-between">
-            <Box>
-              <T role="muted" bold>
-                {"WORK LOG "}
-              </T>
-              <T role="muted">{`${useTheme().symbol("separator")} latest`}</T>
-            </Box>
-            <Box>
-              <Chip label="2" active />
-              <T role="muted">full log</T>
-            </Box>
+    <Box flexDirection="column" width={width}>
+      <MetersLine vm={vm} />
+      {all.length === 0 ? (
+        <Box marginTop={1} paddingX={1}>
+          <T role="muted">No tasks yet. Press n to add one.</T>
+        </Box>
+      ) : null}
+      {plan.tasks.map((task, i) => {
+        const first = i === 0 || plan.tasks[i - 1]?.state !== task.state;
+        return (
+          <Box key={task.id} flexDirection="column">
+            {first ? (
+              <Heading {...(task.state === "needsYou" && { tone: "needsYou" as const })}>
+                {GROUPS[task.state].toUpperCase()}
+              </Heading>
+            ) : null}
+            <TaskRow
+              task={task}
+              selected={task.id === current?.id}
+              status={statusOf(vm, task, separator)}
+              tokens={vm.agents.find((a) => a.task === task.id)?.tokens}
+              columns={columns}
+            />
           </Box>
-          {vm.workLog.slice(0, logLines).map((entry, i) => (
-            <LogLine key={`${entry.time}-${i}`} entry={entry} />
+        );
+      })}
+      {plan.hidden > 0 ? <T role="muted">{`  + ${plan.hidden} more`}</T> : null}
+      {current && plan.previewLines >= 0 ? (
+        <Preview vm={vm} task={current} lines={plan.previewLines} />
+      ) : null}
+      {plan.queueRows > 0 ? (
+        <Box flexDirection="column">
+          <Heading>{`QUEUED ${queued}`}</Heading>
+          {vm.queue.slice(0, plan.queueRows).map((q) => (
+            <Box key={q.title} paddingX={1} height={1}>
+              <StatusGlyph state="queued" />
+              <T wrap="truncate-end">{` ${plain(q.title)} `}</T>
+              <T role="muted">{`${separator} waits for ${q.waitsFor}`}</T>
+            </Box>
           ))}
         </Box>
       ) : null}
-    </Panel>
-  );
-}
-
-// ---- right column --------------------------------------------------------------------------
-
-export function NeedsYouPanel({ vm }: { vm: ViewModel }) {
-  const theme = useTheme();
-  const sep = theme.symbol("separator");
-  return (
-    <Panel title="needs you" count={vm.needsYou.length} tone="needsYou">
-      {vm.needsYou.length === 0 ? <T role="muted">Nothing is waiting on you.</T> : null}
-      {vm.needsYou.map((item) => (
-        <Box key={`${item.agent}-${item.task}`} justifyContent="space-between">
-          <Box flexShrink={1}>
-            <StatusGlyph state="needsYou" />
-            <Text wrap="truncate-end">
-              <T role="needsYou">{` ${item.agent} ${sep} ${item.label} `}</T>
-              <T role="muted">{item.detail.replace(" · ", ` ${sep} `)}</T>
-            </Text>
-          </Box>
-          <Box flexShrink={0}>
-            <T role="needsYou" bg="needsYouChip">
-              a
-            </T>
-          </Box>
-        </Box>
-      ))}
-    </Panel>
-  );
-}
-
-export function QueuePanel({ vm, rows }: { vm: ViewModel; rows: number }) {
-  const theme = useTheme();
-  const total = vm.queue.length + vm.queueMore;
-  const hidden = total - Math.min(rows, vm.queue.length);
-  return (
-    <Panel title="queue" count={total}>
-      {vm.queue.slice(0, rows).map((q) => (
-        <Box key={q.title}>
-          <StatusGlyph state="queued" />
-          <T>{` ${q.title} `}</T>
-          <T role="muted">{`${theme.symbol("separator")} waits for ${q.waitsFor}`}</T>
-        </Box>
-      ))}
-      {hidden > 0 ? <T role="muted">{`+ ${hidden} more`}</T> : null}
-    </Panel>
-  );
-}
-
-export function MergeQueuePanel({ vm }: { vm: ViewModel }) {
-  return (
-    <Panel title="merge queue" count={vm.mergeQueue.length}>
-      {vm.mergeQueue.length === 0 ? <T role="muted">Nothing to merge.</T> : null}
-      {vm.mergeQueue.slice(0, 3).map((m, i) => (
-        <Box key={m.branch}>
-          <T role="muted">{`${i + 1} `}</T>
-          <T>{`${m.branch} `}</T>
-          <T role="muted" wrap="truncate-end">
-            {m.status}
-          </T>
-        </Box>
-      ))}
-    </Panel>
-  );
-}
-
-// ---- screens -------------------------------------------------------------------------------
-
-/** The work log as its own panel, for 200 columns and up. */
-export function WorkLogPanel({
-  vm,
-  lines,
-  height,
-  width,
-}: {
-  vm: ViewModel;
-  lines: number;
-  height: number;
-  width: number;
-}) {
-  return (
-    <Panel title="work log" count="latest" height={height} width={width}>
-      {vm.workLog.slice(0, Math.max(0, lines)).map((entry, i) => (
-        <LogLine key={`${entry.time}-${i}`} entry={entry} />
-      ))}
-    </Panel>
-  );
-}
-
-/** Screen 1 at 120 columns and up. At 200 and up, the work log gets its own column beside the agents. */
-export function OverviewStandard({ vm, selected }: OverviewProps) {
-  const { width, height, breakpoint } = useLayout();
-  const plan = planOverview(vm, height);
-  const wide = breakpoint === "wide";
-  const leftWidth = Math.floor(width * (wide ? 0.4 : 0.6));
-  const logWidth = wide ? Math.floor(width * 0.28) : 0;
-  const rightWidth = width - leftWidth - logWidth - GAP * (wide ? 2 : 1);
-  return (
-    <Box flexDirection="column" width={width} flexGrow={1}>
-      <MetersRow vm={vm} />
-      <TasksPanel vm={vm} rows={plan.taskRows} more={plan.taskMore} />
-      <Box columnGap={GAP} height={plan.bottomHeight}>
-        <AgentsPanel
-          vm={vm}
-          selected={selected}
-          rows={plan.agentRows}
-          more={plan.agentMore}
-          logLines={wide ? 0 : plan.logLines}
-          height={plan.bottomHeight}
-          width={leftWidth}
-        />
-        {wide ? (
-          <WorkLogPanel
-            vm={vm}
-            lines={plan.bottomHeight - 3}
-            height={plan.bottomHeight}
-            width={logWidth}
-          />
-        ) : null}
-        <Box flexDirection="column" width={rightWidth} height={plan.bottomHeight} overflow="hidden">
-          <NeedsYouPanel vm={vm} />
-          {plan.showQueue ? <QueuePanel vm={vm} rows={plan.queueRows} /> : null}
-          {plan.showMerge ? <MergeQueuePanel vm={vm} /> : null}
-        </Box>
-      </Box>
-    </Box>
-  );
-}
-
-const NARROW_COLUMNS: Column[] = [
-  { width: TOKENS.layout.columns.narrowAgents.status },
-  { width: TOKENS.layout.columns.narrowAgents.agent },
-  { width: TOKENS.layout.columns.narrowAgents.model },
-  { width: "flex" },
-  { width: TOKENS.layout.columns.narrowAgents.step, align: "left" },
-  { width: TOKENS.layout.columns.narrowAgents.time, align: "right" },
-];
-
-/** Screen 5: one column, a step column instead of the tasks panel, and the selected agent's output. */
-export function OverviewNarrow({ vm, selected }: OverviewProps) {
-  const { width, height } = useLayout();
-  const theme = useTheme();
-  const plan = planNarrow(vm, height);
-  const tasks = new Map(vm.tasks.map((t) => [t.id, t]));
-  const agent = vm.agents[selected];
-  const sep = theme.symbol("separator");
-  return (
-    <Box flexDirection="column" width={width} flexGrow={1}>
-      <MetersRow vm={vm} compact />
-      <Divider width={width} />
-      {vm.agents.slice(0, plan.agentRows).map((a, i) => {
-        const tone = toneOf(a.state);
-        const step = tasks.get(a.task)?.step;
-        return (
-          <Row
-            key={a.name}
-            selected={i === selected}
-            columns={NARROW_COLUMNS}
-            cells={[
-              <StatusGlyph key="g" state={a.state} />,
-              { text: a.name, ...(i === selected && { bold: true }), ...(tone && { role: tone }) },
-              { text: a.model, ...(tone && { role: tone }) },
-              { text: a.text, ...(tone && { role: tone }) },
-              { text: step === undefined ? "-" : `step ${step}`, role: tone ?? "muted" },
-              { text: fmtMinutes(a.minutes), role: "muted" },
-            ]}
-          />
-        );
-      })}
-      {agent && plan.outputLines > 0 ? (
-        <Box flexDirection="column" marginTop={1}>
-          <Divider width={width} />
-          <T role="muted" wrap="truncate-end">
-            {[
-              agent.name,
-              agent.worktree ? agent.worktree.replace(".nestwork/", "") : undefined,
-              agent.port ? `:${agent.port}` : undefined,
-              tasks.get(agent.task)?.track,
-              tasks.get(agent.task)
-                ? `step ${tasks.get(agent.task)?.step} ${tasks.get(agent.task)?.stepName}`
-                : undefined,
-            ]
-              .filter(Boolean)
-              .join(` ${sep} `)}
-          </T>
-          {(vm.output[agent.name] ?? []).slice(-plan.outputLines).map((line, i) => (
-            <Box key={i}>
-              <T role="muted">{`${theme.symbol("crumb")} `}</T>
-              {line.ok ? <T role="ok">{`${theme.status("done").glyph} `}</T> : null}
-              <T {...(line.ok && { role: "ok" as const })} wrap="truncate-end">
-                {line.text}
+      {plan.mergeRows > 0 ? (
+        <Box flexDirection="column">
+          <Heading>{`MERGE QUEUE ${vm.mergeQueue.length}`}</Heading>
+          {vm.mergeQueue.slice(0, plan.mergeRows).map((m) => (
+            <Box key={m.branch} paddingX={1} height={1}>
+              <T>{`${m.branch} `}</T>
+              <T role="muted" wrap="truncate-end">
+                {m.status}
               </T>
             </Box>
+          ))}
+        </Box>
+      ) : null}
+      {plan.recentRows > 0 ? (
+        <Box flexDirection="column">
+          <Heading>RECENT</Heading>
+          {vm.workLog.slice(0, plan.recentRows).map((entry, i) => (
+            <LogLine key={`${entry.time}-${i}`} entry={entry} />
           ))}
         </Box>
       ) : null}
@@ -499,11 +362,11 @@ export function OverviewMinimal({ vm, selected }: OverviewProps) {
   const { width } = useLayout();
   return (
     <Box flexDirection="column" width={width} flexGrow={1}>
-      {vm.agents.map((a, i) => (
-        <Box key={a.name}>
+      {orderedTasks(vm).map((task, i) => (
+        <Box key={task.id} height={1}>
           <T role="focus">{i === selected ? "▎" : " "}</T>
-          <StatusGlyph state={a.state} />
-          <T>{` ${a.name} ${a.text}`}</T>
+          <StatusGlyph state={task.state} />
+          <T wrap="truncate-end">{` ${task.id} ${plain(task.slug)}`}</T>
         </Box>
       ))}
       <Box marginTop={1}>
@@ -517,7 +380,5 @@ export function OverviewMinimal({ vm, selected }: OverviewProps) {
 
 export function Overview(props: OverviewProps) {
   const { breakpoint } = useLayout();
-  if (breakpoint === "minimal") return <OverviewMinimal {...props} />;
-  if (breakpoint === "narrow") return <OverviewNarrow {...props} />;
-  return <OverviewStandard {...props} />;
+  return breakpoint === "minimal" ? <OverviewMinimal {...props} /> : <OverviewList {...props} />;
 }

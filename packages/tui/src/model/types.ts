@@ -9,6 +9,8 @@ export type VmState = "running" | "needsYou" | "paused" | "queued" | "done" | "f
 export interface TaskVm {
   id: number;
   slug: string;
+  /** The first line of what was asked; the slug stands in when there is none. */
+  title?: string;
   track: string;
   step: number;
   stepName: string;

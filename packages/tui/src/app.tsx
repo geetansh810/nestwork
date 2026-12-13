@@ -11,6 +11,7 @@ import type { ViewModel } from "./model/types.js";
 import type { Command } from "./model/command.js";
 import { CHAT_REPLY, describeReply, looksLikeChat } from "./model/start.js";
 import { ApprovalModal } from "./screens/ApprovalModal.js";
+import { orderedTasks } from "./screens/plan.js";
 import { DETAIL_KEYS, Detail, outputScrollMax } from "./screens/Detail.js";
 import {
   DETAIL_HELP,
@@ -109,43 +110,38 @@ const k = (key: string, label: string, optional = false) => ({
 });
 const PAGE_KEYS: Record<number, readonly { k: string; label: string; optional?: boolean }[]> = {
   2: [
-    k("1-6", "pages"),
-    k("/", "find"),
-    k("a", "agent filter"),
-    k("k", "kind filter"),
+    k("/", "find", true),
+    k("a", "agent filter", true),
+    k("k", "kind filter", true),
     k("e", "export", true),
     k("?", "help"),
   ],
   3: [
-    k("1-6", "pages"),
-    k("↑↓ ←→", "move"),
-    k("space", "on / off"),
-    k("enter", "module details"),
+    k("↑↓ ←→", "move", true),
+    k("space", "on / off", true),
+    k("enter", "module details", true),
     k("?", "help"),
   ],
   4: [
-    k("1-6", "pages"),
-    k("j k", "move"),
-    k("t", "kind"),
-    k("s", "status"),
-    k("v", "verify"),
-    k("x", "remove"),
+    k("j k", "move", true),
+    k("t", "kind", true),
+    k("s", "status", true),
+    k("v", "verify", true),
+    k("x", "remove", true),
     k("e", "export", true),
     k("/", "find", true),
     k("?", "help"),
   ],
   5: [
-    k("1-6", "pages"),
-    k("t", "today / week"),
-    k("g", "group by task, agent, model"),
+    k("t", "today / week", true),
+    k("g", "group by task, agent, model", true),
     k("e", "export csv", true),
     k("?", "help"),
   ],
   6: [
-    k("1-6", "pages"),
-    k("↑↓ tab", "move"),
-    k("←→", "change"),
-    k("enter", "edit"),
+    k("↑↓ tab", "move", true),
+    k("←→", "change", true),
+    k("enter", "edit", true),
     k("r", "reset to default", true),
     k("?", "help"),
   ],
@@ -205,6 +201,12 @@ function readFile(path: string | undefined): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** The task under the highlight on the overview. */
+function selectedOf(vm: ViewModel, selected: number) {
+  const tasks = orderedTasks(vm);
+  return tasks[Math.max(0, Math.min(selected, tasks.length - 1))];
 }
 
 /** The dashboard: pages, modals and keys. Screens only draw; this holds what the person is looking at and runs what they ask. */
@@ -382,7 +384,7 @@ export function App({
 
   const openApprovals = useCallback(() => {
     if (!vm.approvals.length) return say("Nothing is waiting on you.");
-    const selectedTask = vm.agents[ui.selected]?.task;
+    const selectedTask = selectedOf(vm, ui.selected)?.id;
     const index = Math.max(
       0,
       vm.approvals.findIndex((a) => a.task === selectedTask),
@@ -391,7 +393,7 @@ export function App({
       type: "modal",
       modal: { kind: "approval", index, typing: false, feedback: "", full: false },
     });
-  }, [say, ui.selected, vm.agents, vm.approvals]);
+  }, [say, ui.selected, vm]);
 
   const editFile = useCallback(
     (path: string | undefined) => {
@@ -756,23 +758,36 @@ export function App({
     }
 
     if (ui.page >= 2 && handlePageKey(input, key)) return;
+    const tasks = orderedTasks(vm);
+    const task = selectedOf(vm, ui.selected);
+    // From where the highlight is drawn, which is inside the list even when it has just shrunk.
+    const move = (by: number) =>
+      dispatch({
+        type: "move",
+        delta: Math.min(ui.selected, tasks.length - 1) - ui.selected + by,
+        count: tasks.length,
+      });
     if (/^[0-6]$/.test(input)) dispatch({ type: "page", page: Number(input) });
-    else if (key.upArrow || input === "k")
-      dispatch({ type: "move", delta: -1, count: vm.agents.length });
-    else if (key.downArrow || input === "j")
-      dispatch({ type: "move", delta: 1, count: vm.agents.length });
+    else if (key.upArrow || input === "k") move(-1);
+    else if (key.downArrow || input === "j") move(1);
     else if (key.return || input === "d") {
-      const agent = vm.agents[ui.selected];
+      const agent = vm.agents.find((a) => a.task === task?.id);
       if (agent) dispatch({ type: "openDetail", agent: agent.name, tab: input === "d" ? 2 : 1 });
+      else say("No agent has worked on this task yet.");
     } else if (input === "a") openApprovals();
-    else if (input === "l") dispatch({ type: "page", page: 2 });
+    else if (input === "r") {
+      const index = vm.approvals.findIndex((a) => a.task === task?.id);
+      if (index < 0) say("This task is not waiting on you.");
+      else
+        dispatch({
+          type: "modal",
+          modal: { kind: "approval", index, typing: true, feedback: "", full: false },
+        });
+    } else if (input === "l") dispatch({ type: "page", page: 2 });
     else if (input === "n") run({ type: "newTask" });
-    else if (input === "m") say("The merge queue arrives in phase 3.");
-    else if (input === "p") {
-      const agent = vm.agents[ui.selected];
-      const task = agent && vm.tasks.find((t) => t.id === agent.task);
-      if (task) run({ type: task.state === "paused" ? "resume" : "pause", task: task.id });
-    }
+    else if (input === "m") say("To merge finished branches, run: owl merge --queue");
+    else if (input === "p" && task)
+      run({ type: task.state === "paused" ? "resume" : "pause", task: task.id });
   });
 
   const pageData: PageData = {

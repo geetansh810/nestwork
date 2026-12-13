@@ -21,13 +21,13 @@ describe("App", () => {
   it("draws the overview and moves the selection with the arrow keys", async () => {
     const { app } = mount();
     await settle();
-    expect(app.lastFrame()).toContain("▎● fe-dev-1");
+    expect(app.lastFrame()).toContain("▎◐ 410");
     app.stdin.write("\u001B[B");
     await settle();
-    expect(app.lastFrame()).toContain("▎● be-dev-1");
+    expect(app.lastFrame()).toContain("▎◐ 415");
     app.stdin.write("k");
     await settle();
-    expect(app.lastFrame()).toContain("▎● fe-dev-1");
+    expect(app.lastFrame()).toContain("▎◐ 410");
   });
 
   it("switches pages with the number keys and keeps the header and key bar", async () => {
@@ -36,8 +36,8 @@ describe("App", () => {
     await settle();
     const frame = app.lastFrame() ?? "";
     expect(frame).toContain("5 cost");
-    expect(frame).toContain("nestwork_  dir ~/code/shop-web");
-    expect(frame).toContain("1-6  pages");
+    expect(frame).toContain("nestwork_  shop-web · main · cost");
+    expect(frame).toContain("1 overview");
   });
 
   it("says the daemon is off when none answers", async () => {
