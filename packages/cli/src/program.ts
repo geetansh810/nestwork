@@ -13,6 +13,7 @@ import {
 import { runAttach } from "./commands/attach.js";
 import { RpcClient, serveJournalMcp, socketPath } from "@nestwork/daemon";
 import { runMerge } from "./commands/merge.js";
+import { runTranscript } from "./commands/replay.js";
 import { runDaemonProcess, runDown, runUp, type UpOptions } from "./commands/daemon.js";
 import { runDoctor } from "./commands/doctor.js";
 import { findRepoRoot, formatInitReport, runInit } from "./commands/init.js";
@@ -273,6 +274,19 @@ export function buildProgram(): Command {
         }),
       ),
     );
+
+  for (const [name, method, description] of [
+    ["replay", "run.replay", "Show what an agent did on a task's latest run, or at a step"],
+    ["why", "run.why", "Show what an agent was given, why that model, and how it ended"],
+  ] as const) {
+    program
+      .command(`${name} <task> [step]`)
+      .description(description)
+      .option("--json", jsonFlag)
+      .action((task: string, step: string | undefined, o: { json?: boolean }) =>
+        execute(o.json, () => runTranscript(cwd(), method, task, step)),
+      );
+  }
 
   program
     .command("__journal-mcp", { hidden: true })

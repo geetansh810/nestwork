@@ -29,6 +29,42 @@ export function Help({ screen, keys }: { screen: string; keys: readonly HelpEntr
   );
 }
 
+/** Lines of a run's story shown at once. */
+export const TRANSCRIPT_ROWS = (screenRows: number) => Math.max(5, screenRows - 8);
+
+/** Replay and why?: a run told as text, scrolled with j and k. */
+export function TranscriptView({
+  title,
+  lines,
+  offset,
+  rows,
+}: {
+  title: string;
+  lines: readonly string[];
+  offset: number;
+  rows: number;
+}) {
+  const shown = TRANSCRIPT_ROWS(rows);
+  return (
+    <Modal title={title} share={0.9}>
+      <Box flexDirection="column" height={shown} marginTop={1}>
+        {lines.slice(offset, offset + shown).map((line, i) => (
+          <T key={offset + i} wrap="truncate-end">
+            {line || " "}
+          </T>
+        ))}
+      </Box>
+      <Box justifyContent="space-between">
+        <Box>
+          <KeyHint k="j k" label="scroll" />
+          <KeyHint k="esc" label="close" />
+        </Box>
+        <T role="muted">{`${Math.min(lines.length, offset + shown)} of ${lines.length}`}</T>
+      </Box>
+    </Modal>
+  );
+}
+
 export function NewTask({
   text,
   onChange,

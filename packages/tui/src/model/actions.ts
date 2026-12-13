@@ -1,4 +1,4 @@
-import type { ModulesReport } from "@nestwork/core";
+import type { ModulesReport, Transcript } from "@nestwork/core";
 import type { CostVm, LogPage, LogQuery, WorkLogVm } from "./types.js";
 /** What the dashboard can ask the daemon to do. Demo mode swaps in no-ops. */
 export interface Actions {
@@ -14,6 +14,10 @@ export interface Actions {
   loadLog(query: LogQuery): Promise<LogPage>;
   loadCost(days: number): Promise<CostVm>;
   loadModules(): Promise<ModulesReport | undefined>;
+  loadTranscript(
+    kind: "replay" | "why",
+    ref: { runId?: string; taskId?: number },
+  ): Promise<Transcript | undefined>;
   /** Writes rows to a CSV file and says where. */
   exportCsv(name: string, header: string[], rows: string[][]): Promise<string>;
   /** Tells the live source which agent the detail screen shows, or null when none. */
@@ -48,6 +52,7 @@ export const noActions: Actions = {
       totals: { tokens: 0, tasks: 0, merged: 0 },
     }),
   loadModules: () => Promise.resolve(undefined),
+  loadTranscript: () => Promise.resolve(undefined),
   exportCsv: (name) => Promise.resolve(name),
   watchAgent: () => undefined,
 };

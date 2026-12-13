@@ -193,6 +193,34 @@ describe("settings (screen 13)", () => {
   });
 });
 
+describe("replay and why", () => {
+  it("r shows the run behind a row, scrolls, and esc closes it", async () => {
+    const lines = Array.from({ length: 60 }, (_, i) => `line ${i + 1}`);
+    const vm = demoModel();
+    const rows = vm.workLog.map((r) => ({ ...r, ref: { runId: "r1" } }));
+    const asked: string[] = [];
+    const { press } = mount(2, undefined, {
+      loadLog: () => Promise.resolve({ rows, total: rows.length }),
+      loadTranscript: (kind, ref) => {
+        asked.push(`${kind} ${ref.runId}`);
+        return Promise.resolve({ title: "dev-1 · step 7", lines });
+      },
+    });
+    await press("");
+    let out = await press("r");
+    expect(asked).toEqual(["replay r1"]);
+    expect(out).toContain("line 1");
+    expect(out).toContain("of 60");
+    out = await press("j");
+    expect(out).not.toContain("line 1\n");
+    await press("\u001B");
+    await new Promise((r) => setTimeout(r, 100));
+    expect(await press("")).not.toContain("of 60");
+    await press("w");
+    expect(asked).toEqual(["replay r1", "why r1"]);
+  });
+});
+
 describe("modules (screen 10)", () => {
   it("120 x 36", async () => {
     const out = await mount(3).frame();

@@ -12,7 +12,14 @@ import type { Command } from "./model/command.js";
 import { CHAT_REPLY, describeReply, looksLikeChat } from "./model/start.js";
 import { ApprovalModal } from "./screens/ApprovalModal.js";
 import { DETAIL_KEYS, Detail } from "./screens/Detail.js";
-import { DETAIL_HELP, Help, NewTask, OVERVIEW_HELP } from "./screens/Overlays.js";
+import {
+  DETAIL_HELP,
+  Help,
+  NewTask,
+  OVERVIEW_HELP,
+  TRANSCRIPT_ROWS,
+  TranscriptView,
+} from "./screens/Overlays.js";
 import { Overview } from "./screens/Overview.js";
 import { Palette, buildPaletteItems, matchItems } from "./screens/Palette.js";
 import { Shell, faceFor } from "./screens/Shell.js";
@@ -416,8 +423,18 @@ export function App({
           r.tokens ?? "",
         ]);
         attempt(actions.exportCsv("work-log", header, lines).then((file) => say(`Saved ${file}`)));
-      } else if (input === "r" || input === "w") say("Replay and why? arrive in phase 3.");
-      else if (input === "d") say("Open the agent's diff from the dashboard (d).");
+      } else if (input === "r" || input === "w") {
+        const ref = rows[logState.selected]?.ref;
+        if (!ref) say("This entry belongs to no agent run.");
+        else
+          void actions.loadTranscript(input === "r" ? "replay" : "why", ref).then(
+            (t) =>
+              t
+                ? dispatch({ type: "modal", modal: { kind: "transcript", ...t, offset: 0 } })
+                : say("No agent run to show for that."),
+            (error: unknown) => say(error instanceof Error ? error.message : String(error)),
+          );
+      } else if (input === "d") say("Open the agent's diff from the dashboard (d).");
       else return false;
       return true;
     }
@@ -563,6 +580,28 @@ export function App({
       return;
     }
 
+    if (modal?.kind === "transcript") {
+      if (key.escape) return dispatch({ type: "modal", modal: null });
+      const page = TRANSCRIPT_ROWS(rows);
+      const last = Math.max(0, modal.lines.length - page);
+      const step =
+        key.downArrow || input === "j"
+          ? 1
+          : key.upArrow || input === "k"
+            ? -1
+            : key.pageDown || input === " "
+              ? page
+              : key.pageUp
+                ? -page
+                : 0;
+      if (step)
+        dispatch({
+          type: "modal",
+          modal: { ...modal, offset: Math.max(0, Math.min(last, modal.offset + step)) },
+        });
+      return;
+    }
+
     if (modal?.kind === "help") {
       dispatch({ type: "modal", modal: null });
       return;
@@ -680,6 +719,13 @@ export function App({
                 run(choice.command);
               }
             }}
+          />
+        ) : modal?.kind === "transcript" ? (
+          <TranscriptView
+            title={modal.title}
+            lines={modal.lines}
+            offset={modal.offset}
+            rows={rows}
           />
         ) : modal?.kind === "help" ? (
           <Help

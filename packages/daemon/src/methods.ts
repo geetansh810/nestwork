@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { journalRepo } from "./journal/capture.js";
 import { refreshStale } from "./journal/journal.js";
 import { formatEntries, rankEntries } from "./journal/rank.js";
+import { explainRun, findRun, replayRun } from "./replay.js";
 import { modulesReport } from "./modules-report.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
@@ -47,6 +48,11 @@ const target = z.union([z.number().int().positive(), z.string().min(1)]);
 const schemas = {
   tasksList: z.object({ state: z.enum(TASK_STATES).optional() }).default({}),
   tasksGet: z.object({ target }),
+  runRef: z.object({
+    runId: z.string().optional(),
+    target: z.union([z.number().int(), z.string()]).optional(),
+    step: z.number().int().min(0).optional(),
+  }),
   journalSearch: z.object({ query: z.string(), files: z.array(z.string()).default([]) }),
   cost: z.object({ days: z.number().int().min(1).max(90).default(1) }).default({ days: 1 }),
   enqueue: z.object({
@@ -379,6 +385,18 @@ export function buildMethods(
     };
   };
 
+  const askedRun = (params: unknown) => {
+    const { runId, target, step } = parse(schemas.runRef, params);
+    const task = target === undefined ? undefined : resolveTask(context, target);
+    const run = findRun(store, {
+      ...(runId && { runId }),
+      ...(task && { taskId: task.id }),
+      ...(step !== undefined && { step }),
+    });
+    if (!run) throw appError("No agent run to show for that");
+    return run;
+  };
+
   return {
     status: () => {
       const tasks = store.tasks();
@@ -528,6 +546,10 @@ export function buildMethods(
       const since = days === 1 ? startOfToday() : Date.now() - days * 24 * 60 * 60 * 1000;
       return costSince(store, since);
     },
+
+    "run.replay": (params) => replayRun(context.repoRoot, askedRun(params)),
+
+    "run.why": (params) => explainRun(store, context.repoRoot, askedRun(params)),
 
     "journal.search": async (params) => {
       const { query, files } = parse(schemas.journalSearch, params);

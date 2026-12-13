@@ -143,6 +143,12 @@ export function toWorkLogRow(
     task: task ? `T-${task.id}` : null,
     step: task?.currentStep ?? 0,
     tokens: null,
+    ...((event.runId || event.taskId !== undefined) && {
+      ref: {
+        ...(event.runId && { runId: event.runId }),
+        ...(event.taskId !== undefined && { taskId: event.taskId }),
+      },
+    }),
   };
   switch (event.type) {
     case "gate.passed":

@@ -58,6 +58,8 @@ export interface WorkLogVm {
   paused?: boolean;
   text: string;
   tokens: string | null;
+  /** The run or task the entry belongs to, for replay and why. */
+  ref?: { runId?: string; taskId?: number };
   /** The event type, e.g. `gate.failed`, for the entry panel. */
   event?: string;
   /** What the entry panel shows: what ran, what the agent saw, what it did. */

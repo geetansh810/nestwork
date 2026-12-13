@@ -7,6 +7,7 @@ export type Modal =
   | { kind: "approval"; index: number; typing: boolean; feedback: string; full: boolean }
   | { kind: "palette"; query: string; selected: number }
   | { kind: "help" }
+  | { kind: "transcript"; title: string; lines: string[]; offset: number }
   | { kind: "newTask"; text: string };
 
 export interface UiState {

@@ -178,6 +178,11 @@ export function demoActions(vm: ViewModel): Actions {
     },
     loadCost: () => Promise.resolve(DEMO_COST),
     loadModules: () => Promise.resolve(DEMO_MODULES),
+    loadTranscript: (kind) =>
+      Promise.resolve({
+        title: `qa-1 · step 10 · haiku · ${kind}`,
+        lines: [`> ${DEMO_ENTRY.ran}`, `  = ${DEMO_ENTRY.saw}`, DEMO_ENTRY.did ?? ""],
+      }),
     exportCsv: (name) => Promise.resolve(`.nestwork/exports/${name}.csv`),
   };
 }

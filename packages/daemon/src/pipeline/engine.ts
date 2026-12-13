@@ -15,6 +15,7 @@ import { planFiles } from "../context/repo-map.js";
 import { assessTask, describeSafety, describeSecrets } from "../safety/assess.js";
 import { ALLOW_COMMENT } from "../safety/secrets.js";
 import { applyProfile } from "../permissions.js";
+import { saveRunInput } from "../replay.js";
 import { leanActive } from "../plugin-overlap.js";
 import { describeGates, runGates, unknownChecks } from "./gates.js";
 import { execFile } from "node:child_process";
@@ -638,23 +639,31 @@ export class PipelineExecutor implements Executor {
     const journal = config.journal.enabled
       ? await this.journalForRun(task, def, dir, ctx)
       : undefined;
+    const prompt = buildPrompt(task, def, dir, feedback, `${prefix}${journal?.notes ?? ""}`);
+    const system = [
+      // A review answers in a fixed shape, which leaves no room for a notes block.
+      journal && !def.review ? readPrompt(repoRoot, "journal.md") : undefined,
+      buildSystemAddition(readPrompt(repoRoot, def.promptFile ?? ""), def),
+      leanActive(repoRoot, config.lean.enabled) && writesCode(def)
+        ? readPrompt(repoRoot, "lean.md")
+        : undefined,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    saveRunInput(repoRoot, runId, {
+      prompt,
+      system,
+      allowed: rules.allowed,
+      disallowed: rules.disallowed,
+    });
     const handle = new ClaudeRunner({
       binary: config.claude.binary,
       extraArgs: config.claude.extraArgs,
       onUnknown: (reason) => ctx.log(`${task.slug}: skipped ${reason}`),
     }).start({
       cwd: worktree,
-      prompt: buildPrompt(task, def, dir, feedback, `${prefix}${journal?.notes ?? ""}`),
-      appendPrompt: [
-        // A review answers in a fixed shape, which leaves no room for a notes block.
-        journal && !def.review ? readPrompt(repoRoot, "journal.md") : undefined,
-        buildSystemAddition(readPrompt(repoRoot, def.promptFile ?? ""), def),
-        leanActive(repoRoot, config.lean.enabled) && writesCode(def)
-          ? readPrompt(repoRoot, "lean.md")
-          : undefined,
-      ]
-        .filter(Boolean)
-        .join("\n\n"),
+      prompt,
+      appendPrompt: system,
       model,
       ...(agent && {
         agent: agent.name,
