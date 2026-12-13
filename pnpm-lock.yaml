@@ -249,7 +249,11 @@ importers:
         specifier: workspace:*
         version: link:../testkit
 
-  packages/library: {}
+  packages/library:
+    dependencies:
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/plugin: {}
 

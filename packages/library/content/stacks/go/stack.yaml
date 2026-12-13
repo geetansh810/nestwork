@@ -1,0 +1,5 @@
+id: go
+name: Go
+detect:
+  - file: go.mod
+skill: stack-go

@@ -1,0 +1,50 @@
+# The quick track: plan, build, check, summarise, push.
+# Edit freely; `owl init` only writes this file when it does not exist.
+name: quick
+track: quick
+steps:
+  - n: 4
+    name: plan
+    role: architect
+    model: opus
+    promptFile: quick-plan.md
+    writes: PLAN.md
+    gate: person
+    allowedTools: [Read, Glob, Grep]
+
+  - n: 6
+    name: fresh base
+    kind: base
+    writes: BASE.md
+
+  - n: 7
+    name: build
+    role: dev
+    model: sonnet
+    promptFile: quick-build.md
+    reads: [PLAN.md]
+    writes: BUILD.md
+    allowedTools: [Read, Edit, Write, Glob, Grep]
+
+  - n: 11
+    name: run tests
+    kind: gates
+    writes: GATES.md
+    # On a failure the build step runs again with the output, up to three times.
+    retryStep: 7
+
+  - n: 15
+    name: summary
+    role: writer
+    model: haiku
+    promptFile: quick-summary.md
+    reads: [PLAN.md, BUILD.md, GATES.md]
+    writes: SUMMARY.md
+    allowedTools: [Read, Glob, Grep]
+
+  - n: 16
+    name: push
+    kind: push
+    reads: [SUMMARY.md]
+    writes: PUSH.md
+    gate: person

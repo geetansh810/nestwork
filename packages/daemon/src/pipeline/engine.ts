@@ -174,7 +174,7 @@ export class PipelineExecutor implements Executor {
         if (!approval) return { kind: "ask", def, gate };
         if (!approval.decision) return { kind: "wait" };
         if (approval.decision === "rejected")
-          return { kind: "reopen", from: def.n, feedback: approval.feedback };
+          return { kind: "reopen", from: def.onReject ?? def.n, feedback: approval.feedback };
       }
     }
     return { kind: "finished" };

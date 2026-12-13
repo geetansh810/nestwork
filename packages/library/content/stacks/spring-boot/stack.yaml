@@ -1,0 +1,10 @@
+id: spring-boot
+name: Spring Boot / Java
+detect:
+  - file: pom.xml
+    contains: spring-boot
+  - file: build.gradle
+    contains: spring-boot
+  - file: build.gradle.kts
+    contains: spring-boot
+skill: stack-spring-boot

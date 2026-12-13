@@ -1,0 +1,6 @@
+id: node-express
+name: Node / Express
+detect:
+  - file: package.json
+    contains: "express"
+skill: stack-node-express

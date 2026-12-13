@@ -1,0 +1,134 @@
+# The bugfix track: no design step and no end-to-end step.
+# Edit freely; `owl init` only writes this file when it does not exist.
+# Review loops (capped at 3) and structured verdicts arrive in later steps; for now a review
+# is read by the person at the next approval.
+name: bugfix
+track: bugfix
+steps:
+  - n: 0
+    name: map
+    role: architect
+    model: sonnet
+    promptFile: step-map.md
+    writes: MAP.md
+    allowedTools: [Read, Glob, Grep]
+
+  - n: 1
+    name: requirements
+    role: spec-writer
+    model: sonnet
+    promptFile: step-requirements.md
+    reads: [MAP.md]
+    writes: REQUIREMENTS.md
+    allowedTools: [Read, Glob, Grep]
+
+  - n: 3
+    name: context
+    role: architect
+    model: sonnet
+    promptFile: step-context.md
+    reads: [MAP.md, REQUIREMENTS.md]
+    writes: CONTEXT.md
+    allowedTools: [Read, Glob, Grep]
+
+  - n: 4
+    name: plan
+    role: architect
+    model: opus
+    promptFile: step-plan.md
+    reads: [REQUIREMENTS.md, CONTEXT.md]
+    writes: PLAN.md
+    allowedTools: [Read, Glob, Grep]
+
+  - n: 5
+    name: plan review
+    role: reviewer
+    model: opus
+    promptFile: step-plan-review.md
+    reads: [REQUIREMENTS.md, PLAN.md]
+    writes: PLAN-REVIEW.md
+    gate: person
+    approval: plan
+    onReject: 4
+    allowedTools: [Read, Glob, Grep]
+
+  - n: 6
+    name: fresh base
+    kind: base
+    writes: BASE.md
+
+  - n: 7
+    name: build
+    role: developer
+    model: sonnet
+    promptFile: step-build.md
+    reads: [PLAN.md]
+    writes: BUILD.md
+    allowedTools: [Read, Edit, Write, Glob, Grep]
+
+  - n: 8
+    name: code review
+    role: reviewer
+    model: opus
+    promptFile: step-code-review.md
+    reads: [PLAN.md, BUILD.md]
+    writes: REVIEW.md
+    allowedTools: [Read, Glob, Grep, "Bash(git diff*)", "Bash(git status*)", "Bash(git log*)"]
+
+  - n: 9
+    name: manual check
+    role: qa
+    model: sonnet
+    promptFile: step-manual-check.md
+    reads: [REQUIREMENTS.md, PLAN.md]
+    writes: MANUAL-CHECK.md
+    gate: person
+    approval: manual_check
+    onReject: 7
+    allowedTools: [Read, Glob, Grep]
+
+  - n: 10
+    name: tests
+    role: qa
+    model: sonnet
+    promptFile: step-tests.md
+    reads: [REQUIREMENTS.md, PLAN.md]
+    writes: TESTS.md
+    allowedTools: [Read, Edit, Write, Glob, Grep]
+
+  - n: 11
+    name: run tests
+    kind: gates
+    writes: GATES.md
+    retryStep: 7
+
+  - n: 13
+    name: hygiene
+    role: reviewer
+    model: opus
+    promptFile: step-hygiene.md
+    reads: [BUILD.md]
+    writes: HYGIENE.md
+    allowedTools: [Read, Glob, Grep, "Bash(git diff*)", "Bash(git status*)"]
+
+  - n: 14
+    name: sync
+    kind: base
+    writes: SYNC.md
+
+  - n: 15
+    name: summary
+    role: architect
+    model: sonnet
+    promptFile: step-summary.md
+    reads: [PLAN.md, BUILD.md, REVIEW.md, GATES.md]
+    writes: SUMMARY.md
+    allowedTools: [Read, Glob, Grep]
+
+  - n: 16
+    name: push
+    kind: push
+    reads: [SUMMARY.md]
+    writes: PUSH.md
+    gate: person
+    onReject: 7

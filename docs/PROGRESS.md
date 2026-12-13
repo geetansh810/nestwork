@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** Phase 1 exit check (developer): docs/EXIT-CHECK.md
+**Next step:** P2.02 Lookup order and tools
 
 ## Phase 1: scheduler and dashboard
 
@@ -30,7 +30,19 @@ Read this first in every session. Tick a step only when its "Done when" checks p
 
 ## Phase 2: agents, skills, pipeline and routing
 
-Plan in detail when phase 1's exit check passes (plan section 7).
+Started before the phase 1 exit check was reported, at the developer's request. Steps from plan section 7:
+
+- [x] P2.01 Built-in library
+- [ ] P2.02 Lookup order and tools: repo, then user, then built-in; `--agents` per run; `owl doctor` roles; `owl eject`
+- [ ] P2.03 Live sync of `.claude/agents`, `.claude/skills` and `CLAUDE.md`
+- [ ] P2.04 Full delivery pipeline: review loops, verdicts, `owl next/step/redo`
+- [ ] P2.05 Project map (steps 0 and 15 write ARCHITECTURE.md and CONVENTIONS.md)
+- [ ] P2.06 Plan review, manual check and hygiene gates with structured verdicts
+- [ ] P2.07 Model routing
+- [ ] P2.08 Token budgets and lean mode
+- [ ] P2.09 Repo map, file summaries and context packs
+- [ ] P2.10 Quality gates, configurable per pipeline
+- [ ] P2.11 Modules page goes live
 
 ## Phase 3: shared journal and merge queue
 
@@ -64,6 +76,7 @@ Plan section 9.
 | 2026-12-13 | P1.17 | Night shift limits: strict tool allow-list (no web, no open Bash, gate commands and read-only git only), run.denied events in the work log and the morning start page, docs/NIGHT-SHIFT.md | The Opus review is written up in docs/NIGHT-SHIFT.md as a build-time check; the real night run on a scratch repo is a manual step for the developer. Night is decided per run from mode or task.night. |
 | 2026-12-13 | P1.18 | Accelerated load test (15 fake agents, CPU load, retries, crashes, denials; LOAD_SECONDS for the long run), key-to-screen test, docs/EXIT-CHECK.md | The real day-long exit check is the developer's: see docs/EXIT-CHECK.md. Not ticked as passed until they report back. |
 | 2026-12-13 | P1.19 | Package `nestwork` (bin owl; workspace packages bundled, native and CommonJS deps external), minimal Claude Code plugin (/owl:status, /owl:run, /owl:approve), GitHub Actions CI on Ubuntu and macOS, product README | A packed tarball installed with npm into a clean prefix ran owl doctor, owl init, owl up and a task against fake-claude. The repo URL in packages/cli/package.json is a placeholder (OWNER). A scratch repo without an origin remote fails at the push step; that is expected. Publishing to npm and the plugin marketplace are not done. |
+| 2026-12-13 | P2.01 | Built-in library: 8 agents, 20 skills, 5 stack packs (detected from the repo), feature, bugfix, hotfix and quick pipelines with their step prompts; loaders, agentsJson and materializePlugin; init writes all four pipelines; --track picks the pipeline | Content lives in packages/library/content and is embedded by scripts/gen-content.mjs into src/generated.ts (committed; run pnpm --filter @nestwork/library gen after editing content). Nothing is passed to claude yet: P2.02 adds the repo > user > built-in lookup and uses agentsJson and materializePlugin per run. Pipeline role 'developer' is an alias for backend-dev until the plan assigns frontend or backend work. Review loops and verdicts are P2.04 and P2.06; for now a review is read at the next approval. A rejected after-gate step now honours onReject (a failed manual check goes back to the build). |
 
 ## Decisions made during the build
 

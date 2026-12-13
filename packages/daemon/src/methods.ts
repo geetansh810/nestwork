@@ -45,7 +45,8 @@ const schemas = {
     title: z.string().min(1),
     slug: z.string().min(1).optional(),
     track: z.enum(TRACKS).default("quick"),
-    pipeline: z.string().min(1).default("quick"),
+    /** Defaults to the pipeline named like the track. */
+    pipeline: z.string().min(1).optional(),
     dependsOn: z.array(z.number().int().positive()).default([]),
     files: z.array(z.string()).default([]),
     priority: z.number().int().default(0),
@@ -407,7 +408,7 @@ export function buildMethods(
         slug,
         title: input.title,
         track: input.track,
-        pipeline: input.pipeline,
+        pipeline: input.pipeline ?? input.track,
         base: context.config().base,
         branch: "",
         worktree: "",

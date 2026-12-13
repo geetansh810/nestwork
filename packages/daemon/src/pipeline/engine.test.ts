@@ -204,6 +204,94 @@ describe("quick pipeline in gated mode", () => {
   });
 });
 
+describe("the feature track", () => {
+  const enqueueFeature = (title: string) =>
+    call<Task>("run.enqueue", { title: `${title} [fake:plain]`, track: "feature" });
+
+  it("runs all 17 steps, stopping for the design, the plan review, the manual check and the push", async () => {
+    await start();
+    const task = await enqueueFeature("Search page");
+    expect(task.pipeline).toBe("feature");
+
+    const stops: string[] = [];
+    for (;;) {
+      await until(
+        () =>
+          store().task(task.id)?.state === "done" ||
+          store().approvals({ taskId: task.id, pending: true }).length > 0,
+        "an approval or the end",
+      );
+      const approval = store().approvals({ taskId: task.id, pending: true })[0];
+      if (!approval) break;
+      stops.push(`${approval.step}:${approval.kind}`);
+      await approve(task.id);
+    }
+    expect(stops).toEqual(["2:approach", "5:plan", "9:manual_check", "16:push"]);
+    expect(stepStatuses(task.id)).toEqual(Array.from({ length: 17 }, (_, n) => `${n}:done`));
+    const roles = store()
+      .runs(task.id)
+      .map((r) => r.role);
+    expect(roles).toEqual([
+      "architect",
+      "spec-writer",
+      "ui-designer",
+      "architect",
+      "architect",
+      "reviewer",
+      "developer",
+      "reviewer",
+      "qa",
+      "qa",
+      "qa",
+      "reviewer",
+      "architect",
+    ]);
+  }, 60_000);
+
+  it("a failed manual check goes back to the build with the person's note", async () => {
+    await start();
+    const task = await enqueueFeature("Fix the thing");
+    for (const expected of [2, 5]) {
+      expect((await waitForApproval(task.id)).step).toBe(expected);
+      await approve(task.id);
+    }
+    expect((await waitForApproval(task.id)).step).toBe(9);
+    const buildsBefore = store()
+      .runs(task.id)
+      .filter((r) => r.step === 7).length;
+    await reject(task.id, "step 3 shows the wrong total");
+
+    await until(
+      () =>
+        store()
+          .runs(task.id)
+          .filter((r) => r.step === 7).length ===
+        buildsBefore + 1,
+      "a second build",
+    );
+    expect((await waitForApproval(task.id)).step).toBe(9);
+  }, 60_000);
+
+  it("the bugfix and hotfix tracks skip what the design says they skip", async () => {
+    await start();
+    const bug = await call<Task>("run.enqueue", { title: "Bug [fake:plain]", track: "bugfix" });
+    const hot = await call<Task>("run.enqueue", { title: "Hot [fake:plain]", track: "hotfix" });
+    expect([bug.pipeline, hot.pipeline]).toEqual(["bugfix", "hotfix"]);
+    // The hotfix plans without asking and stops only at the push.
+    expect((await waitForApproval(hot.id)).step).toBe(16);
+    expect(stepStatuses(hot.id)).toEqual([
+      "4:done",
+      "6:done",
+      "7:done",
+      "11:done",
+      "13:done",
+      "15:done",
+    ]);
+    // The bugfix has no design (2): its first stop is the plan review.
+    expect((await waitForApproval(bug.id)).step).toBe(5);
+  }, 60_000);
+});
+
 describe("a failed push", () => {
   it("asks the person instead of failing the task, and tries again once approved", async () => {
     await start();

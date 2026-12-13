@@ -9,3 +9,4 @@ CLAUDE.md
 packages/tui/src/theme/tokens.ts
 packages/tui/src/demo/sample-state.ts
 .nestwork
+packages/library/src/generated.ts

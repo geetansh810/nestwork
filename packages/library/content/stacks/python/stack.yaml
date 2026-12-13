@@ -1,0 +1,13 @@
+id: python
+name: Python (Django, FastAPI)
+detect:
+  - file: pyproject.toml
+    contains: django
+  - file: pyproject.toml
+    contains: fastapi
+  - file: requirements.txt
+    contains: django
+  - file: requirements.txt
+    contains: fastapi
+  - file: manage.py
+skill: stack-python

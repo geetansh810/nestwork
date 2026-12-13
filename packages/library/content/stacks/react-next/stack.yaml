@@ -1,0 +1,6 @@
+id: react-next
+name: React / Next.js
+detect:
+  - file: package.json
+    contains: "react"
+skill: stack-react-next

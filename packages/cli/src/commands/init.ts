@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "yaml";
-import { QUICK_PIPELINE_YAML } from "@nestwork/library";
+import { BUILTIN_PIPELINES } from "@nestwork/library";
 import { ConfigSchema, CONFIG_FILE, NESTWORK_DIR, configPath, type Config } from "@nestwork/core";
 
 export const GITIGNORE_LINES = [
@@ -111,8 +111,10 @@ export function runInit(cwd: string): InitReport {
   // The pipeline is committed with the repo, so the team shares one; never overwrite an edited copy.
   const pipelines = join(repoRoot, NESTWORK_DIR, "pipelines");
   mkdirSync(pipelines, { recursive: true });
-  const quick = join(pipelines, "quick.yaml");
-  if (!existsSync(quick)) writeFileSync(quick, QUICK_PIPELINE_YAML);
+  for (const [name, yaml] of Object.entries(BUILTIN_PIPELINES)) {
+    const file = join(pipelines, `${name}.yaml`);
+    if (!existsSync(file)) writeFileSync(file, yaml);
+  }
 
   return {
     repoRoot,

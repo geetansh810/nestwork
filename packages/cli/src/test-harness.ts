@@ -7,7 +7,7 @@ import {
 } from "@nestwork/daemon";
 import { ConfigSchema, CONFIG_FILE, NESTWORK_DIR } from "@nestwork/core";
 import { FAKE_CLAUDE, createTempRepo, type TempRepo } from "@nestwork/testkit";
-import { QUICK_PIPELINE_YAML } from "@nestwork/library";
+import { BUILTIN_PIPELINES } from "@nestwork/library";
 import { stringify } from "yaml";
 
 export interface CliHarness {
@@ -36,7 +36,8 @@ export function writeRepoConfig(repo: TempRepo, extra: Record<string, unknown> =
     ...extra,
   });
   repo.write(`${NESTWORK_DIR}/${CONFIG_FILE}`, stringify(config));
-  repo.write(`${NESTWORK_DIR}/pipelines/quick.yaml`, QUICK_PIPELINE_YAML);
+  for (const [name, yaml] of Object.entries(BUILTIN_PIPELINES))
+    repo.write(`${NESTWORK_DIR}/pipelines/${name}.yaml`, yaml);
 }
 
 export async function startCliHarness(extra: Record<string, unknown> = {}): Promise<CliHarness> {
