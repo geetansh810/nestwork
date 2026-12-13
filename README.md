@@ -4,6 +4,8 @@
 
 # Nestwork
 
+[![npm](https://img.shields.io/npm/v/nestwork)](https://www.npmjs.com/package/nestwork)
+
 Run many Claude Code agents in parallel on one machine. Nestwork keeps them inside your CPU, RAM and plan-usage limits, picks a model for each step, and shows everything in a terminal dashboard. It drives your own signed-in `claude`; it never reads or stores credentials.
 
 **Status:** early release. Scheduling, pipelines, the dashboard, the journal and the merge queue are built; the Docker sandbox is not. Expect rough edges.
