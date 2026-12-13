@@ -5,8 +5,8 @@ exports[`cost (screen 12) > 120 x 36 1`] = `
 
 ╭───────────────────────────╮ ╭───────────────────────────╮ ╭───────────────────────────╮ ╭───────────────────────────╮
 │ tokens today              │ │ saved vs all-opus         │ │ claude usage              │ │ tokens per merged task│
-│ 412k                      │ │ —                         │ │ 58%                       │ │ 32k     │
-│ across 41 tasks           │ │ arrives with model routi… │ │ of window · pacing on     │ │ 13 merged│
+│ 412k                      │ │ 38%                       │ │ 58%                       │ │ 32k     │
+│ across 41 tasks           │ │ weighted by model price   │ │ of window · pacing on     │ │ 13 merged│
 ╰───────────────────────────╯ ╰───────────────────────────╯ ╰───────────────────────────╯ ╰───────────────────────────╯
 ╭───────────────────────────────────────────────────────────────────────────────╮ ╭────────────────────────────────────╮
 │ BY TASK · MOST TOKENS FIRST                                                   │ │ BY MODEL        │

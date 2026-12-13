@@ -83,6 +83,8 @@ export function Cost({ vm, cost, state }: { vm: ViewModel; cost: CostVm; state: 
   const perMerged = totals.merged ? fmtTokens(Math.round(totals.tokens / totals.merged)) : "—";
   const usage = vm.usage.percent === null ? "?" : `${vm.usage.percent}%`;
   const period = state.days === 1 ? "today" : "this week";
+  // The daemon works out savings for today only.
+  const saved = state.days === 1 ? vm.tokensToday.savedVsAllOpusPercent : null;
   const maxModel = Math.max(1, ...cost.models.map((m) => m.tokens));
   const rows =
     state.group === "task"
@@ -113,8 +115,8 @@ export function Cost({ vm, cost, state }: { vm: ViewModel; cost: CostVm; state: 
         />
         <Tile
           label="saved vs all-opus"
-          big="—"
-          sub="arrives with model routing"
+          big={saved === null ? "—" : `${saved}%`}
+          sub={saved === null ? "shown for today, once runs finish" : "weighted by model price"}
           width={tileWidth}
         />
         {narrow ? null : (
