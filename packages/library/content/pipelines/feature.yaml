@@ -79,7 +79,7 @@ steps:
     promptFile: step-build.md
     reads: [PLAN.md]
     writes: BUILD.md
-    allowedTools: [Read, Edit, Write, Glob, Grep]
+    allowedTools: [Read, Edit, Write, Glob, Grep, "Bash(gates)"]
 
   - n: 8
     name: code review
@@ -103,7 +103,7 @@ steps:
     gate: person
     approval: manual_check
     onReject: 7
-    allowedTools: [Read, Glob, Grep]
+    allowedTools: [Read, Glob, Grep, "Bash(gates)"]
 
   - n: 10
     name: tests
@@ -112,7 +112,7 @@ steps:
     promptFile: step-tests.md
     reads: [REQUIREMENTS.md, PLAN.md]
     writes: TESTS.md
-    allowedTools: [Read, Edit, Write, Glob, Grep]
+    allowedTools: [Read, Edit, Write, Glob, Grep, "Bash(gates)"]
 
   - n: 11
     name: run tests
@@ -127,7 +127,7 @@ steps:
     promptFile: step-e2e.md
     reads: [PLAN.md]
     writes: E2E.md
-    allowedTools: [Read, Glob, Grep, "Bash(pnpm test*)", "Bash(npm test*)"]
+    allowedTools: [Read, Glob, Grep, "Bash(gates)"]
 
   - n: 13
     name: hygiene

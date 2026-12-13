@@ -24,7 +24,7 @@ steps:
     promptFile: quick-build.md
     reads: [PLAN.md]
     writes: BUILD.md
-    allowedTools: [Read, Edit, Write, Glob, Grep]
+    allowedTools: [Read, Edit, Write, Glob, Grep, "Bash(gates)"]
 
   - n: 11
     name: run tests

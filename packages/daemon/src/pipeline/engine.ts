@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { ClaudeRunner, type RunHandle } from "@nestwork/adapter-claude";
-import type { Approval, ApprovalKind, Mode, Step, Task } from "@nestwork/core";
+import type { Approval, ApprovalKind, Mode, Step, Task, Config } from "@nestwork/core";
 import type { DaemonContext } from "../context.js";
 import { logsDir } from "../paths.js";
 import type { Executor } from "../scheduler/executor.js";
@@ -20,7 +20,7 @@ import { leanActive } from "../plugin-overlap.js";
 import { describeGates, runGates, unknownChecks } from "./gates.js";
 import { execFile } from "node:child_process";
 import { agentsJsonFor, ensureLibraryPlugin, resolveAgent } from "../library-lookup.js";
-import { nightTools } from "./night-limits.js";
+import { nightTools, expandGates, GATES_RULE } from "./night-limits.js";
 import { isNoChange, joinMap, readMap, splitMap, writeMap } from "./project-map.js";
 import { buildContextPrefix } from "../context/context.js";
 import { learnTable, route } from "../routing.js";
@@ -64,6 +64,15 @@ interface Alloc {
  * back from there: the engine can stop anywhere, for an approval, a pause or a
  * crash, and the next `execute` carries on.
  */
+/** Anything wrapped around a command (a pipe, `; echo`) is refused, so say so up front. */
+const commandsNote = (gates: Config["gates"]) =>
+  `You may run these commands, each on its own, with no pipes or extra commands:\n${Object.values(
+    gates,
+  )
+    .filter(Boolean)
+    .map((c) => `- \`${c}\``)
+    .join("\n")}`;
+
 export class PipelineExecutor implements Executor {
   private readonly active = new Map<number, RunHandle>();
   private stopping = false;
@@ -594,7 +603,7 @@ export class PipelineExecutor implements Executor {
     // Unattended runs get the strict list; the step's own tools only apply while someone is around.
     const night = this.modeOf(task, ctx) === "night" || task.night;
     // `Skill` lets the agent load the skills its instructions name.
-    const stepTools = [...def.allowedTools, "Skill"];
+    const stepTools = [...expandGates(def.allowedTools, config.gates), "Skill"];
     const unprofiled = night
       ? nightTools(stepTools, config.gates, config.safety.protected)
       : { allowed: stepTools, disallowed: [] as string[] };
@@ -644,6 +653,7 @@ export class PipelineExecutor implements Executor {
       // A review answers in a fixed shape, which leaves no room for a notes block.
       journal && !def.review ? readPrompt(repoRoot, "journal.md") : undefined,
       buildSystemAddition(readPrompt(repoRoot, def.promptFile ?? ""), def),
+      def.allowedTools.includes(GATES_RULE) ? commandsNote(config.gates) : undefined,
       leanActive(repoRoot, config.lean.enabled) && writesCode(def)
         ? readPrompt(repoRoot, "lean.md")
         : undefined,

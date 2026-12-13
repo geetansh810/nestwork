@@ -12,6 +12,17 @@ export const READ_ONLY_GIT = [
   "git branch --list*",
 ];
 
+/** In a step's `allowedTools`: the repo's own gate commands, whatever they are called. */
+export const GATES_RULE = "Bash(gates)";
+
+export const gateRules = (gates: Config["gates"]): string[] =>
+  Object.values(gates)
+    .filter((c): c is string => Boolean(c))
+    .map((c) => `Bash(${c}*)`);
+
+export const expandGates = (tools: readonly string[], gates: Config["gates"]): string[] =>
+  tools.flatMap((t) => (t === GATES_RULE ? gateRules(gates) : [t]));
+
 const isOpenBash = (tool: string) =>
   tool === "Bash" || tool === "Bash(*)" || /^Bash\(\*+\)$/.test(tool);
 
@@ -33,12 +44,7 @@ export function nightTools(
   const wantsBash = stepTools.some((t) => t === "Bash" || t.startsWith("Bash("));
   const kept = stepTools.filter((t) => !NIGHT_DENIED_TOOLS.includes(t) && !t.startsWith("Bash"));
   const commands = wantsBash
-    ? [
-        ...Object.values(gates)
-          .filter((c): c is string => Boolean(c))
-          .map((c) => `Bash(${c}*)`),
-        ...READ_ONLY_GIT.map((c) => `Bash(${c})`),
-      ]
+    ? [...gateRules(gates), ...READ_ONLY_GIT.map((c) => `Bash(${c})`)]
     : [];
   const allowed = [...kept, ...commands].filter((t) => !isOpenBash(t));
   // Nobody is there to ask, so protected files are simply out of reach.

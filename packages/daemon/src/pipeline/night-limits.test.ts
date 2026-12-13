@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildArgs } from "@nestwork/adapter-claude";
-import { NIGHT_DENIED_TOOLS, nightTools } from "./night-limits.js";
+import { GATES_RULE, NIGHT_DENIED_TOOLS, expandGates, nightTools } from "./night-limits.js";
 
 const gates = { test: "pnpm test", lint: "pnpm lint", types: "pnpm tsc --noEmit" };
 
@@ -70,5 +70,21 @@ describe("night run arguments", () => {
     expect(args).toContain("none");
     expect(args[args.indexOf("--disallowedTools") + 1]).toBe("WebFetch,WebSearch");
     expect(args).not.toContain("--bare");
+  });
+});
+
+describe("expandGates", () => {
+  const gates = { test: "npm run test", lint: "npm run lint", types: "" };
+
+  it("turns the gates rule into the repo's own commands", () => {
+    expect(expandGates(["Read", GATES_RULE], gates)).toEqual([
+      "Read",
+      "Bash(npm run test*)",
+      "Bash(npm run lint*)",
+    ]);
+  });
+  it("leaves a night run with the same commands and nothing wider", () => {
+    expect(nightTools(["Read", GATES_RULE], gates).allowed).not.toContain(GATES_RULE);
+    expect(nightTools(["Read", GATES_RULE], gates).allowed).toContain("Bash(npm run test*)");
   });
 });
