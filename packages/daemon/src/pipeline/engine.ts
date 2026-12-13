@@ -23,6 +23,7 @@ import { execFile } from "node:child_process";
 import { loadGolden } from "../golden/files.js";
 import { finishGolden } from "../golden/results.js";
 import { gateBeforeBuild, missingSteps, withPersonGates } from "../organisation/pipeline-policy.js";
+import { hasNoUi } from "./ui-check.js";
 import { chooseCli, diffForGemini, otherModel, startOtherCli } from "./other-cli.js";
 import { agentsJsonFor, ensureLibraryPlugin, resolveAgent } from "../library-lookup.js";
 import { nightTools, expandGates, GATES_RULE } from "./night-limits.js";
@@ -211,7 +212,8 @@ export class PipelineExecutor implements Executor {
     for (const [index, def] of pipeline.steps.entries()) {
       const step = steps.get(def.n);
       const finished = step?.status === "done";
-      const gate = task.golden ? undefined : this.gateFor(def, mode);
+      const gate =
+        task.golden || this.skipped(task, def, ctx) ? undefined : this.gateFor(def, mode);
 
       if (gate?.when === "before" && !finished) {
         const previous = pipeline.steps[index - 1];
@@ -242,6 +244,15 @@ export class PipelineExecutor implements Executor {
       }
     }
     return { kind: "finished" };
+  }
+
+  /** A UI-only step on work with no UI. An organisation that names the step still gets it. */
+  private skipped(task: Task, def: StepDef, ctx: DaemonContext): boolean {
+    if (def.onlyIf !== "ui") return false;
+    const policy = ctx.policy();
+    const named = [...(policy?.requiredSteps ?? []), ...(policy?.personSteps ?? [])];
+    if (named.some((n) => n.trim().toLowerCase() === def.name.toLowerCase())) return false;
+    return hasNoUi(taskDir(ctx.repoRoot, task));
   }
 
   /**
@@ -476,6 +487,11 @@ export class PipelineExecutor implements Executor {
     switch (def.kind) {
       case "agent": {
         const worktree = join(repoRoot, store.task(task.id)?.worktree ?? "");
+        if (this.skipped(task, def, ctx)) {
+          text =
+            "The requirements say nothing a person sees changes, so there is nothing to design.";
+          break;
+        }
         const known = def.projectMap === "create" ? readMap(worktree) : undefined;
         if (known) {
           // The repo already has a map: use it and save the run.

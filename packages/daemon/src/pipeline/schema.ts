@@ -13,6 +13,8 @@ export const StepDefSchema = z
     model: z.string().min(1).optional(),
     /** Which agent CLI does this step; claude when left out. */
     cli: z.enum(["claude", "codex", "gemini"]).optional(),
+    /** `ui`: skipped, with its approval, when the requirements end with "UI: no". */
+    onlyIf: z.enum(["ui"]).optional(),
     promptFile: z.string().min(1).optional(),
     reads: z.array(z.string()).default([]),
     writes: z.string().min(1).optional(),

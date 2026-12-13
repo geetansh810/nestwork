@@ -111,7 +111,7 @@ Plan section 9.
 - **Phase 3, partly met:** `owl merge --queue` landed 4 of 6 parallel branches with no manual rebasing; 2 were held back on real conflicts (same lines of `package.json` and `src/strings.js`). Merged base: 19 tests pass. "Fewer repeated failures" needs real use.
 - **Fixed from these runs:** the pacer never resumed after a usage reset; reviewers could not give a structured verdict; build and QA steps could not run the repo's checks.
 - **Changed afterwards, at the developer's request:** passing checks or an approval no longer verifies a task's notes. Only `v` / `owl journal verify`, fixed check failures and rejection feedback give ✓.
-- **Open:** repos set up earlier keep their own pipeline files, so they do not get the checks permission. The feature track runs the design step on tasks with no UI.
+- **Open, fixed since:** older pipeline files lacked the checks permission (`owl init --upgrade`), and the design step ran on tasks with no UI (`onlyIf: ui`).
 
 ## Phase 4: team and integrations
 
@@ -128,6 +128,7 @@ Started before the phase 3 exit check was fully met, at the developer's request.
 | 2026-12-13 | P4.04 | owl golden reruns saved tasks from a fixed commit and compares results; owl health counts reworked tasks per skill | Not yet run with a real claude. Owlly does not suggest skill fixes. |
 | 2026-12-13 | P4.05 | A pipeline step can say `cli: codex` or `cli: gemini`; adapters for both, tested on output recorded from codex-cli 0.177.4 and gemini 0.73.0 | Recorded and run against a local stand-in model, never with a real sign-in. Night, issue and golden runs, limited roles and restricted model lists stay on claude. |
 | 2026-12-13 | P4.06 | VS Code extension in packages/vscode: tasks by state, approve, reject, pause, resume and a status bar count, over the daemon's RPC | VS Code is not installed here: the data and tree logic are tested and the bundle loads, but the panel has never been seen on screen. |
+| 2026-12-13 | – | Rough edges: `owl init --upgrade` and a doctor row for old pipeline files; design is skipped when requirements end "UI: no"; settings scroll on a short terminal | The short border in the 120-column settings snapshot is the test harness drawing at 100 columns, not the app. |
 
 ## Phase 4 exit
 

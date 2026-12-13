@@ -94,6 +94,32 @@ describe("a step that asks for codex", () => {
   });
 });
 
+describe("the design step", () => {
+  const first = async (requirements: string) => {
+    vi.stubEnv("FAKE_CLAUDE_RESULT_TEXT", requirements);
+    await start();
+    const task = await call<Task>("run.enqueue", { title: "A [fake:plain]", track: "feature" });
+    const approval = await waitForApproval(task.id);
+    const roles = store()
+      .runs(task.id)
+      .map((r) => r.role);
+    vi.unstubAllEnvs();
+    return { approval, roles };
+  };
+
+  it("is skipped, with its approval, when nothing a person sees changes", async () => {
+    const { approval, roles } = await first("Add a flag.\n\nUI: no");
+    expect(approval.step).toBeGreaterThan(2);
+    expect(roles).not.toContain("ui-designer");
+  });
+
+  it("runs and asks when the task has a UI", async () => {
+    const { approval, roles } = await first("A new page.\n\nUI: yes");
+    expect(approval).toMatchObject({ step: 2, kind: "approach" });
+    expect(roles).toContain("ui-designer");
+  });
+});
+
 describe("quick pipeline in gated mode", () => {
   it("goes from queued to pushed, waiting on a person only at the plan and the push", async () => {
     await start();

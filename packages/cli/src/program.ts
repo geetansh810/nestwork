@@ -23,6 +23,7 @@ import { runDoctor } from "./commands/doctor.js";
 import { findRepoRoot, formatInitReport, runInit } from "./commands/init.js";
 import { existsSync } from "node:fs";
 import { configPath } from "@nestwork/core";
+import { formatUpgrades, upgradePipelines } from "./commands/upgrade-pipelines.js";
 import { runEject } from "./commands/library.js";
 import { runRun, type RunOptions } from "./commands/run.js";
 import { runStatus } from "./commands/status.js";
@@ -105,9 +106,14 @@ export function buildProgram(): Command {
   program
     .command("init")
     .description("Set up Nestwork in this repo")
+    .option("--upgrade", "add to the repo's pipeline files what newer versions introduced")
     .option("--json", jsonFlag)
-    .action((o: { json?: boolean }) =>
+    .action((o: { upgrade?: boolean; json?: boolean }) =>
       execute(o.json, async () => {
+        if (o.upgrade) {
+          const upgrades = upgradePipelines(findRepoRoot(cwd()));
+          return ok(formatUpgrades(upgrades), { upgrades });
+        }
         const report = runInit(cwd());
         return ok(formatInitReport(report), report);
       }),

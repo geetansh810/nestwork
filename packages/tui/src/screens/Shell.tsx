@@ -6,6 +6,8 @@ import { useLayout } from "../layout.js";
 import type { ViewModel } from "../model/types.js";
 
 const NEAR_CAP_MARGIN = 10;
+/** Lines the header, tab bar and key bar take from every page. */
+export const SHELL_ROWS = 4;
 
 export const STANDARD_KEYS: readonly KeySpec[] = [
   { k: "↑↓", label: "move" },

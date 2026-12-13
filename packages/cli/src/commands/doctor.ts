@@ -11,6 +11,7 @@ import {
   socketPath,
 } from "@nestwork/daemon";
 import { EXIT, type CommandResult } from "../result.js";
+import { pipelineUpgrades } from "./upgrade-pipelines.js";
 import { formatRoles, rolesReport, stackNames, type RoleSource } from "./library.js";
 import { findRepoRoot } from "./init.js";
 
@@ -129,6 +130,13 @@ export async function runDoctor(cwd: string): Promise<CommandResult> {
     } catch (error) {
       add("Pipeline", "fail", error instanceof Error ? error.message : "invalid");
     }
+    const outdated = pipelineUpgrades(repoRoot);
+    if (outdated.length)
+      add(
+        "Pipeline files",
+        "warn",
+        `${outdated.map((u) => u.file.split("/").at(-1)).join(", ")} miss what this version adds. Run: owl init --upgrade`,
+      );
     add(
       "Daemon",
       "ok",

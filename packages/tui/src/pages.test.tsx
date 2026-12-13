@@ -155,6 +155,17 @@ describe("settings (screen 13)", () => {
   it("80 x 24 stacks the panels", async () => {
     expect(await mount(6, { columns: 80, rows: 24 }).frame()).toMatchSnapshot();
   });
+  it("80 x 24 scrolls to the focused row without squeezing", async () => {
+    const { press } = mount(6, { columns: 80, rows: 24 });
+    await settle();
+    // Up from the first row wraps to the last.
+    const out = await press("\u001B[A");
+    expect(out).toContain("agent commits");
+    expect(out).toContain("copy uncommitted files");
+    expect(out).toContain("GIT");
+    expect(out).not.toContain("LIMITS");
+    expect(out.split("\n").length).toBeLessThanOrEqual(24);
+  });
   it("left and right change a number, saved through config.set", async () => {
     const { press, calls } = mount(6);
     await settle();

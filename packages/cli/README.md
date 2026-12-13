@@ -167,6 +167,10 @@ code --extensionDevelopmentPath="$PWD/packages/vscode" /path/to/your/repo
 
 Run `owl up` in that repo, then click the owl in the activity bar.
 
+## Upgrading
+
+`owl init` never overwrites your pipeline files. When a newer version adds something to the built-in ones, `owl doctor` says so, and `owl init --upgrade` adds just that to your copies.
+
 ## Commands
 
 | Command | What it does |

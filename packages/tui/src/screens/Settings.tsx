@@ -2,6 +2,7 @@ import { Box } from "ink";
 import { Panel } from "../components/Panel.js";
 import { T, type Tone } from "../components/primitives.js";
 import { useLayout } from "../layout.js";
+import { SHELL_ROWS } from "./Shell.js";
 import { useTheme } from "../theme/theme.js";
 import {
   DEFAULTS,
@@ -25,6 +26,26 @@ export const initialSettings = (): SettingsState => ({ focus: 0, editing: null, 
 
 const PANEL_COLUMNS = 3;
 const PANEL_GAP = 1;
+/** The help panel under the settings: one line in a border. */
+const HELP_ROWS = 3;
+/** Each panel's border and title, around its settings. */
+const PANEL_CHROME_ROWS = 3;
+
+/** The focused row of panels, then those after it, then those before it, while they fit. */
+function rowsThatFit<T extends { panel: { settings: unknown[] } }>(
+  rows: T[][],
+  focused: number,
+  room: number,
+): T[][] {
+  const tall = (row: T[] | undefined) =>
+    Math.max(0, ...(row ?? []).map((p) => p.panel.settings.length)) + PANEL_CHROME_ROWS;
+  let start = focused;
+  let end = focused + 1;
+  let used = tall(rows[focused]);
+  while (end < rows.length && used + tall(rows[end]) <= room) used += tall(rows[end++]);
+  while (start > 0 && used + tall(rows[start - 1]) <= room) used += tall(rows[--start]);
+  return rows.slice(start, end);
+}
 
 export const valueOf = (
   config: Record<string, unknown>,
@@ -90,7 +111,7 @@ export function Settings({
   config: Record<string, unknown>;
   state: SettingsState;
 }) {
-  const { width, breakpoint } = useLayout();
+  const { width, height, breakpoint } = useLayout();
   const narrow = breakpoint === "narrow" || breakpoint === "minimal";
   const editable = editableSettings();
   const focusedRow = editable[state.focus];
@@ -99,10 +120,14 @@ export function Settings({
   const theme = useTheme();
 
   const panels = SETTINGS_PANELS.map((panel, i) => ({ panel, i }));
-  // At 80 columns the panels stack; show from the focused one so it is never off screen.
-  const shown = narrow ? panels.slice(Math.max(0, (focusedRow?.panel ?? 0) - 0)) : panels;
-  const rows: (typeof panels)[] = [];
-  for (let at = 0; at < shown.length; at += columns) rows.push(shown.slice(at, at + columns));
+  const all: (typeof panels)[] = [];
+  for (let at = 0; at < panels.length; at += columns) all.push(panels.slice(at, at + columns));
+  // A short terminal cannot hold every panel: show those around the focused one.
+  const rows = rowsThatFit(
+    all,
+    Math.floor((focusedRow?.panel ?? 0) / columns),
+    height - SHELL_ROWS - HELP_ROWS,
+  );
 
   const help = focusedRow?.setting;
   const def = help?.path ? getPath(DEFAULTS, help.path) : undefined;

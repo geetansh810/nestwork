@@ -1,1 +1,1 @@
-Write the requirements for this task. Use the `acceptance-criteria` skill. Do not design the solution. List the questions you could not answer.
+Write the requirements for this task. Use the `acceptance-criteria` skill. Do not design the solution. List the questions you could not answer. End with one line, `UI: yes` if the task changes anything a person sees or uses (a page, screen, component or terminal view), otherwise `UI: no`.

@@ -28,6 +28,7 @@ steps:
     role: ui-designer
     model: sonnet
     promptFile: step-design.md
+    onlyIf: ui
     reads: [REQUIREMENTS.md]
     writes: DESIGN.md
     gate: person
