@@ -1017,7 +1017,7 @@ describe("the journal", () => {
   const NOTE =
     "Done.\n=== JOURNAL ===\nfinding | README.md | Themes are switched from the settings page";
 
-  it("keeps what agents note, verifies it when checks pass, and hands it to the next task", async () => {
+  it("keeps what agents note as a hint until you verify it, and hands it to the next task", async () => {
     const log = join(scratch, "args.log");
     vi.stubEnv("FAKE_CLAUDE_ARGS_LOG", log);
     vi.stubEnv("FAKE_CLAUDE_RESULT_TEXT", NOTE);
@@ -1029,7 +1029,16 @@ describe("the journal", () => {
 
     await approve(first.id);
     expect((await waitForApproval(first.id)).kind).toBe("push");
-    expect(store().journal()[0]).toMatchObject({ verified: true });
+    // Neither an approval nor passing checks says anything about what a note claims.
+    expect(store().journal()[0]).toMatchObject({ verified: false });
+    await approve(first.id);
+    await vi.waitFor(() => expect(store().task(first.id)?.state).toBe("done"), 30_000);
+    expect(
+      store()
+        .journal()
+        .filter((e) => e.verified),
+    ).toEqual([]);
+    await call("journal.verify", { id: store().journal()[0]?.id });
     // The notes block is for the journal, not for the step's own output.
     expect(readFileSync(join(taskDir(h.repo.dir, first), "PLAN.md"), "utf8")).not.toContain(
       "=== JOURNAL ===",

@@ -6,7 +6,7 @@ import type { DaemonContext } from "../context.js";
 import { logsDir } from "../paths.js";
 import type { Executor } from "../scheduler/executor.js";
 import { newRunId, recordRun } from "../scheduler/run-recorder.js";
-import { recordFixedGates, journalRepo, verifyTaskEntries } from "../journal/capture.js";
+import { recordFixedGates, journalRepo } from "../journal/capture.js";
 import { addEntry, refreshStale } from "../journal/journal.js";
 import { JOURNAL_TOOL, writeMcpConfig } from "../journal/mcp.js";
 import { splitNotes } from "../journal/notes.js";
@@ -523,7 +523,6 @@ export class PipelineExecutor implements Executor {
         if (results.length > 0 && ctx.config().journal.enabled) {
           const changed = await git.diffAgainstBase(task.slug);
           await recordFixedGates(ctx, task, worktree, changedFiles(changed));
-          await verifyTaskEntries(ctx, task, "checks passed", worktree);
         }
         break;
       }
@@ -551,8 +550,6 @@ export class PipelineExecutor implements Executor {
               text: `Pushed ${pushed.branch}: ${task.title.split("\n")[0] ?? task.slug}`,
               agent: "git",
               taskId: task.id,
-              verified: true,
-              proof: "approved by you",
             });
           }
         } catch (error) {

@@ -48,5 +48,5 @@ In a real repo you are happy to let agents work on (a copy of it is safest):
 
 1. In a scratch repo with a remote, queue five small tasks and approve each through to push.
 2. `owl merge --queue`. Expected: all five show `landed` with no rebasing by you. Real conflicts show as `blocked`.
-3. `owl journal`. Expected: notes from the runs, with `✓` on those backed by checks or your approval.
+3. `owl journal`. Expected: notes from the runs as `?` hints; `✓` only on fixed check failures and your rejection feedback. `owl journal verify <id>` turns a hint into `✓`.
 4. Fewer repeated failures needs real use over many tasks: watch for the same failure recurring after it is in the journal.

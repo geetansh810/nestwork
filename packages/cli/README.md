@@ -56,7 +56,7 @@ Nestwork uses what your repo already has. For each role it takes the agent or sk
 
 ## Journal and safety
 
-Agents leave short notes about the repo and read each other's. A note is marked verified when your checks pass or you approve the work, which backs the work, not every sentence in the note. It goes stale when the code it describes changes. `owl journal` lists notes and `owl journal export` writes the verified ones to `LEARNINGS.md`.
+Agents leave short notes about the repo and read each other's. Notes are hints (`?`) until you verify one (`v` on the journal page, or `owl journal verify <id>`). Only two kinds start out verified (`✓`): a failed check that a later build fixed, and the feedback you give when rejecting work. It goes stale when the code it describes changes. `owl journal` lists notes and `owl journal export` writes the verified ones to `LEARNINGS.md`.
 
 - Changes are scanned for known secret patterns and scored for risk before a push or merge. The scan will not catch every secret.
 - `safety.protected` paths (CI files, migrations, keys, `.env*` and more) are locked in night runs and never merged unless you name the task.

@@ -408,7 +408,7 @@ Every agent writes short structured entries when it finishes, and every new agen
 
 **Rules that keep it trustworthy** (a known failure of agent memory: a wrong entry spreads to every agent that reads it)
 
-- **Verified or not.** An entry counts as verified only when a passing test or a human approval backs it. Unverified entries are shown as hints, never as facts.
+- **Verified or not.** An entry counts as verified only when a person verifies that entry, or a check shows a recorded failure was fixed; a person's own feedback counts as verified by them. Passing checks or approving a task does not verify its other notes. Unverified entries are shown as hints, never as facts.
 - **Tied to code, and it expires.** Each entry links to the files or commit it describes; when that code changes, the entry is flagged as possibly stale.
 - **Small and ranked.** Agents get the top few entries, never the whole log, so prompts stay short and old results don't crowd out the task.
 
