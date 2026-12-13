@@ -35,6 +35,11 @@ export const EVENT_TYPES = [
   "mode.changed",
   "config.changed",
   "library.changed",
+  "journal.added",
+  "journal.verified",
+  "journal.stale",
+  "journal.used",
+  "journal.removed",
   "daemon.started",
   "daemon.stopped",
 ] as const;

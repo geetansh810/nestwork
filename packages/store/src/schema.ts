@@ -19,11 +19,13 @@ CREATE TABLE IF NOT EXISTS steps     (task_id INTEGER NOT NULL, n INTEGER NOT NU
 CREATE TABLE IF NOT EXISTS runs      (id TEXT PRIMARY KEY, task_id INTEGER NOT NULL, doc TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS approvals (id INTEGER PRIMARY KEY, task_id INTEGER NOT NULL, pending INTEGER NOT NULL, doc TEXT NOT NULL);
 
+CREATE TABLE IF NOT EXISTS journal   (id INTEGER PRIMARY KEY, doc TEXT NOT NULL);
+
 CREATE TABLE IF NOT EXISTS snapshots (seq INTEGER PRIMARY KEY, taken_at INTEGER NOT NULL, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meta      (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
-export const PROJECTION_TABLES = ["tasks", "steps", "runs", "approvals"] as const;
+export const PROJECTION_TABLES = ["tasks", "steps", "runs", "approvals", "journal"] as const;
 export type ProjectionTable = (typeof PROJECTION_TABLES)[number];
 
 export function applySchema(db: Database.Database): void {

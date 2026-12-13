@@ -2,6 +2,7 @@ import Database from "better-sqlite3";
 import {
   type Approval,
   type EventType,
+  type JournalEntry,
   type NestworkEvent,
   type Run,
   type Step,
@@ -179,6 +180,29 @@ export class EventStore {
     }
     const clause = where.length ? ` WHERE ${where.join(" AND ")}` : "";
     return this.docs<Approval>(`SELECT doc FROM approvals${clause} ORDER BY id`, ...params);
+  }
+
+  journal(): JournalEntry[] {
+    return this.docs<JournalEntry>("SELECT doc FROM journal ORDER BY id");
+  }
+
+  /** Allocates the next entry id and appends `journal.added` in one transaction. */
+  addJournal(input: Omit<JournalEntry, "id">): JournalEntry {
+    const event = this.db.transaction(() => {
+      // Removed ids are never reused: older events still name them.
+      const row = this.db
+        .prepare(
+          "SELECT COALESCE(MAX(CAST(json_extract(data, '$.entry.id') AS INTEGER)), 0) + 1 AS id FROM events WHERE type = 'journal.added'",
+        )
+        .get() as { id: number };
+      return this.insert({
+        type: "journal.added",
+        ...(input.taskId !== undefined && { taskId: input.taskId }),
+        data: { entry: { ...input, id: row.id } },
+      });
+    })();
+    this.emit(event);
+    return event.data["entry"] as JournalEntry;
   }
 
   /** Stores the current projections so a restart replays only newer events. */

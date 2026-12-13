@@ -71,6 +71,39 @@ export const RunSchema = z.object({
 });
 export type Run = z.infer<typeof RunSchema>;
 
+export const JOURNAL_KINDS = ["output", "finding", "failure", "decision"] as const;
+export type JournalKind = (typeof JOURNAL_KINDS)[number];
+
+/**
+ * A linked file as it was when the entry was written: the version the agent saw, and the one on
+ * the base then. An entry is stale once the base holds neither. Empty string: no such file.
+ */
+export const JournalFileSchema = z.object({
+  path: z.string().min(1),
+  seen: z.string(),
+  base: z.string(),
+});
+export type JournalFile = z.infer<typeof JournalFileSchema>;
+
+export const JournalEntrySchema = z.object({
+  id: z.number().int().positive(),
+  kind: z.enum(JOURNAL_KINDS),
+  text: z.string().min(1),
+  files: z.array(JournalFileSchema).default([]),
+  /** The base commit when the entry was written. */
+  commit: z.string(),
+  agent: z.string(),
+  taskId: z.number().int().positive().optional(),
+  createdAt: z.number(),
+  verified: z.boolean().default(false),
+  /** What backs a verified entry, e.g. `checks passed` or `approved by you`. */
+  proof: z.string().optional(),
+  stale: z.boolean().default(false),
+  /** Later runs that were given this entry. */
+  uses: z.number().int().min(0).default(0),
+});
+export type JournalEntry = z.infer<typeof JournalEntrySchema>;
+
 export const EventSchema = z.object({
   seq: z.number().int().positive(),
   at: z.number(),

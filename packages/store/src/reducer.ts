@@ -1,5 +1,5 @@
 import type Database from "better-sqlite3";
-import type { Approval, NestworkEvent, Run, Step, Task } from "@nestwork/core";
+import type { Approval, JournalEntry, NestworkEvent, Run, Step, Task } from "@nestwork/core";
 
 type Data = Record<string, unknown>;
 
@@ -30,6 +30,21 @@ function putApproval(db: Database.Database, approval: Approval): void {
   db.prepare(
     "INSERT INTO approvals (id, task_id, pending, doc) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET pending = excluded.pending, doc = excluded.doc",
   ).run(approval.id, approval.taskId, approval.decision ? 0 : 1, JSON.stringify(approval));
+}
+
+function putEntry(db: Database.Database, entry: JournalEntry): void {
+  db.prepare(
+    "INSERT INTO journal (id, doc) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET doc = excluded.doc",
+  ).run(entry.id, JSON.stringify(entry));
+}
+
+function updateEntry(
+  db: Database.Database,
+  id: unknown,
+  patch: (entry: JournalEntry) => Partial<JournalEntry>,
+): void {
+  const entry = read<JournalEntry>(db, "SELECT doc FROM journal WHERE id = ?", id);
+  if (entry) putEntry(db, { ...entry, ...patch(entry) });
 }
 
 function updateTask(db: Database.Database, id: number | undefined, patch: Partial<Task>): void {
@@ -132,6 +147,28 @@ export function applyEvent(db: Database.Database, event: NestworkEvent): void {
       }
       return;
     }
+    case "journal.added":
+      putEntry(db, data["entry"] as JournalEntry);
+      return;
+    case "journal.verified":
+      // Verifying re-reads the linked files, so it also clears staleness.
+      updateEntry(db, data["id"], () => ({
+        verified: true,
+        stale: false,
+        ...pick(data, ["proof", "files"]),
+      }));
+      return;
+    case "journal.stale":
+      updateEntry(db, data["id"], () => ({ stale: true }));
+      return;
+    case "journal.used":
+      for (const id of (data["ids"] as number[] | undefined) ?? []) {
+        updateEntry(db, id, (entry) => ({ uses: entry.uses + 1 }));
+      }
+      return;
+    case "journal.removed":
+      db.prepare("DELETE FROM journal WHERE id = ?").run(data["id"]);
+      return;
     default:
       return;
   }
