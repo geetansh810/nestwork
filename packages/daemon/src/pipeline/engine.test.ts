@@ -542,6 +542,100 @@ describe("model routing", () => {
   }, 60_000);
 });
 
+describe("token budget and lean mode", () => {
+  const argsOf = (log: string) =>
+    readFileSync(log, "utf8")
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l) as string[]);
+  const appended = (a: string[]) => a[a.indexOf("--append-system-prompt") + 1] ?? "";
+
+  it("stops at the budget and asks, extends it on approval, and fails the task on rejection", async () => {
+    await start({
+      pacing: { enabled: true, pauseAt: 80, nightShift: "23:00-07:00", tokenBudgetPerTask: 1000 },
+    });
+    const task = await enqueue("Spendy");
+    await waitForApproval(task.id);
+    await approve(task.id);
+
+    // The plan used about 18k tokens: over 1k, so the next agent step (the build) asks first.
+    const ask = await waitForApproval(task.id);
+    expect(ask.kind).toBe("escalation");
+    expect(ask.summary).toContain("Token budget");
+    expect(ask.summary).toContain("of its 1,000 tokens");
+    expect(
+      store()
+        .runs(task.id)
+        .filter((r) => r.step === 7),
+    ).toHaveLength(0);
+
+    await approve(task.id);
+    // Still over 2k: it asks again for the build, with the allowance now 2,000.
+    const again = await waitForApproval(task.id);
+    expect(again.summary).toContain("of its 2,000 tokens");
+    await reject(task.id, "enough");
+    await until(() => store().task(task.id)?.state === "failed", "the task to stop");
+    expect(store().events({ taskId: task.id, types: ["task.failed"] })[0]?.data["reason"]).toBe(
+      "stopped at the token budget",
+    );
+  }, 60_000);
+
+  it("adds the lean prompt to steps that write code, and not to the planner", async () => {
+    const log = join(scratch, "args.log");
+    vi.stubEnv("FAKE_CLAUDE_ARGS_LOG", log);
+    await start();
+    const task = await enqueue("Lean build");
+    await waitForApproval(task.id);
+    await approve(task.id);
+    await waitForApproval(task.id);
+    const calls = argsOf(log);
+    expect(appended(calls[0] ?? [])).not.toContain("Lean mode is on");
+    expect(
+      appended(calls.find((a) => a.includes("developer") || a.includes("backend-dev")) ?? []),
+    ).toContain("Lean mode is on");
+  }, 60_000);
+
+  it("does not add it when lean mode is off", async () => {
+    const log = join(scratch, "args.log");
+    vi.stubEnv("FAKE_CLAUDE_ARGS_LOG", log);
+    await start({ lean: { enabled: false, reuseCheck: true } });
+    const task = await enqueue("Not lean");
+    await waitForApproval(task.id);
+    await approve(task.id);
+    await waitForApproval(task.id);
+    expect(argsOf(log).some((a) => appended(a).includes("Lean mode is on"))).toBe(false);
+  }, 60_000);
+
+  it("the reuse check reports a function the build added that already exists", async () => {
+    await start();
+    h.repo.write(
+      "src/dates.ts",
+      "export function formatDate(d: Date) {\n  return d.toISOString();\n}\n",
+    );
+    h.repo.commit("existing helper");
+    h.repo.git("push", "-q", "origin", "main");
+    const task = await enqueue("Add a date helper");
+    await waitForApproval(task.id);
+    // The fake agent cannot edit files, so the "build" is done by hand in the worktree.
+    const wt = join(h.repo.dir, store().task(task.id)?.worktree ?? "");
+    mkdirSync(join(wt, "src"), { recursive: true });
+    writeFileSync(
+      join(wt, "src", "new-format.ts"),
+      "export function formatDate(d: Date) {\n  return String(d);\n}\n// TODO(lean): cache\n",
+    );
+    await approve(task.id);
+    await waitForApproval(task.id);
+    const build = readFileSync(join(taskDir(h.repo.dir, task), "BUILD.md"), "utf8");
+    expect(build).toContain("## Reuse check");
+    expect(build).toContain("`formatDate` in src/new-format.ts may duplicate src/dates.ts:1");
+    expect(build).toContain("1 shortcut marked");
+    expect(store().events({ taskId: task.id, types: ["lean.checked"] })[0]?.data).toMatchObject({
+      duplicates: 1,
+      shortcuts: 1,
+    });
+  }, 60_000);
+});
+
 describe("a failed push", () => {
   it("asks the person instead of failing the task, and tries again once approved", async () => {
     await start();

@@ -7,10 +7,17 @@ import { logsDir } from "../paths.js";
 import type { Executor } from "../scheduler/executor.js";
 import { newRunId, recordRun } from "../scheduler/run-recorder.js";
 import { describeGates, runGates } from "./gates.js";
+import { execFile } from "node:child_process";
 import { agentsJsonFor, ensureLibraryPlugin, resolveAgent } from "../library-lookup.js";
 import { nightTools } from "./night-limits.js";
 import { isNoChange, joinMap, readMap, splitMap, writeMap } from "./project-map.js";
 import { learnTable, route } from "../routing.js";
+import {
+  countShortcuts,
+  describeReuse,
+  duplicatesFrom,
+  findAddedDefinitions,
+} from "./reuse-check.js";
 import { VERDICT_SCHEMA, formatReview, readVerdict } from "./verdict.js";
 import { loadPipeline, readPrompt } from "./load.js";
 import { buildPrompt, buildSystemAddition } from "./prompt.js";
@@ -20,6 +27,7 @@ import { taskDir, writeState } from "./state-file.js";
 /** How often a failing step may run again before the task escalates to a person. */
 export const MAX_STEP_ATTEMPTS = 3;
 const SUMMARY_CHARS = 700;
+export const BUDGET_PREFIX = "Token budget";
 
 type Gate = { when: "before" | "after"; kind: ApprovalKind };
 
@@ -28,7 +36,8 @@ type Decision =
   | { kind: "wait" }
   | { kind: "ask"; def: StepDef; gate: Gate }
   | { kind: "run"; def: StepDef; feedback: string | undefined }
-  | { kind: "reopen"; from: number; feedback: string | undefined };
+  | { kind: "reopen"; from: number; feedback: string | undefined }
+  | { kind: "fail"; reason: string };
 
 type StepOutcome = "continue" | "stop";
 
@@ -82,6 +91,11 @@ export class PipelineExecutor implements Executor {
           return;
         }
         if (decision.kind === "wait") return;
+        if (decision.kind === "fail") {
+          store.append({ type: "task.failed", taskId: task.id, data: { reason: decision.reason } });
+          await this.writeState(task, pipeline, ctx, [decision.reason], "stopped");
+          return;
+        }
         if (decision.kind === "ask") {
           await this.askApproval(task, pipeline, decision.def, decision.gate, ctx, dir);
           return;
@@ -218,6 +232,55 @@ export class PipelineExecutor implements Executor {
     return `${text}\n\nProject map: updated (.nestwork/ARCHITECTURE.md and CONVENTIONS.md).`;
   }
 
+  /**
+   * A sentence when the task has used more than its token allowance, else undefined. Each time a
+   * person approves going on, the allowance grows by one budget. Tokens are input plus output,
+   * counting what was written to the prompt cache but not what was read back from it.
+   */
+  private overBudget(task: Task, ctx: DaemonContext): string | undefined {
+    const budget = ctx.config().pacing.tokenBudgetPerTask;
+    const used = ctx.store.runs(task.id).reduce((n, r) => n + r.tokensIn + r.tokensOut, 0);
+    const extensions = ctx.store
+      .approvals({ taskId: task.id })
+      .filter(
+        (a) =>
+          a.kind === "escalation" &&
+          a.decision === "approved" &&
+          a.summary.startsWith(BUDGET_PREFIX),
+      ).length;
+    const allowed = budget * (1 + extensions);
+    if (used <= allowed) return undefined;
+    return `${BUDGET_PREFIX}: ${task.slug} has used ${used.toLocaleString("en-US")} of its ${allowed.toLocaleString("en-US")} tokens. Approve to give it ${budget.toLocaleString("en-US")} more, or reject to stop it.`;
+  }
+
+  /** New functions the build added that already exist elsewhere, and shortcuts it marked for later. */
+  private async reuseCheck(task: Task, ctx: DaemonContext): Promise<string> {
+    const { diff, untracked } = await ctx.git.diffAgainstBase(task.slug);
+    const asDiff = untracked
+      .map(
+        (f) =>
+          `diff --git a/${f.path} b/${f.path}\n${f.text
+            .split("\n")
+            .map((l) => `+${l}`)
+            .join("\n")}`,
+      )
+      .join("\n");
+    const all = `${diff}\n${asDiff}`;
+    const worktree = join(ctx.repoRoot, ctx.store.task(task.id)?.worktree ?? "");
+    const duplicates = [];
+    for (const definition of findAddedDefinitions(all).slice(0, MAX_REUSE_LOOKUPS)) {
+      const hits = await grepDefinition(worktree, definition.name);
+      duplicates.push(...duplicatesFrom(definition, hits));
+    }
+    const shortcuts = countShortcuts(all);
+    ctx.store.append({
+      type: "lean.checked",
+      taskId: task.id,
+      data: { duplicates: duplicates.length, shortcuts },
+    });
+    return describeReuse(duplicates, shortcuts);
+  }
+
   /** A task's own mode (`owl step`) wins over the daemon's. */
   private modeOf(task: Task, ctx: DaemonContext): Mode {
     const own = ctx.store.events({ taskId: task.id, types: ["task.mode"] }).at(-1);
@@ -257,10 +320,15 @@ export class PipelineExecutor implements Executor {
     if (approvals.some((a) => a.kind === "escalation" && !a.decision)) return { kind: "wait" };
     const resets = ctx.store.events({ taskId: task.id, types: ["step.reset"] });
     if (resets.some((e) => e.at >= (answered.decidedAt ?? 0))) return undefined;
+    if (answered.decision === "rejected" && answered.summary.startsWith(BUDGET_PREFIX)) {
+      return { kind: "fail", reason: "stopped at the token budget" };
+    }
     const def = pipeline.steps.find((s) => s.n === answered.step);
+    // A budget answer just lets the same step go ahead; other escalations go back to where the trouble started.
+    const budget = answered.summary.startsWith(BUDGET_PREFIX);
     return {
       kind: "reopen",
-      from: def?.retryStep ?? def?.review?.changesTo ?? answered.step,
+      from: budget ? answered.step : (def?.retryStep ?? def?.review?.changesTo ?? answered.step),
       feedback: answered.feedback,
     };
   }
@@ -338,6 +406,10 @@ export class PipelineExecutor implements Executor {
   ): Promise<StepOutcome> {
     const { store, git, repoRoot } = ctx;
     const dir = taskDir(repoRoot, task);
+    if (def.kind === "agent") {
+      const over = this.overBudget(task, ctx);
+      if (over) return this.escalate(task, pipeline, def, over, ctx);
+    }
     const attempts = this.attemptsSince(task, def.n, ctx);
     const stepRecord = {
       n: def.n,
@@ -362,6 +434,8 @@ export class PipelineExecutor implements Executor {
         const outcome = await this.runAgent(task, def, feedback, ctx, alloc, dir);
         if (outcome.stop) return "stop";
         text = outcome.text;
+        if (ctx.config().lean.reuseCheck && writesCode(def))
+          text = `${text}\n\n${await this.reuseCheck(task, ctx)}`;
         if (def.projectMap === "create") writeMap(worktree, splitMap(text).map);
         if (def.projectMap === "update")
           text = await this.updateMap(task, def, text, worktree, ctx, alloc, dir);
@@ -492,7 +566,12 @@ export class PipelineExecutor implements Executor {
     }).start({
       cwd: worktree,
       prompt: buildPrompt(task, def, dir, feedback),
-      appendPrompt: buildSystemAddition(readPrompt(repoRoot, def.promptFile ?? ""), def),
+      appendPrompt: [
+        buildSystemAddition(readPrompt(repoRoot, def.promptFile ?? ""), def),
+        config.lean.enabled && writesCode(def) ? readPrompt(repoRoot, "lean.md") : undefined,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
       model,
       ...(agent && { agent: agent.name, agentsJson: agentsJsonFor(agent) }),
       pluginDirs: [this.plugins.get(repoRoot) ?? ""],
@@ -698,4 +777,25 @@ export class PipelineExecutor implements Executor {
       next,
     });
   }
+}
+
+const MAX_REUSE_LOOKUPS = 25;
+
+/** Steps that change files are the ones lean mode applies to. */
+const writesCode = (def: StepDef) =>
+  def.kind === "agent" && def.allowedTools.some((t) => t === "Edit" || t === "Write");
+
+/** Lines where `name` is defined in the tracked files, as `file:line:text`. */
+function grepDefinition(cwd: string, name: string): Promise<string[]> {
+  const pattern = `(function|class|def|func|const)[[:space:]]+${name}([^A-Za-z0-9_]|$)`;
+  return new Promise((resolve) => {
+    execFile(
+      "git",
+      ["grep", "-n", "-E", pattern],
+      { cwd, maxBuffer: 4 * 1024 * 1024 },
+      (_error, stdout) => {
+        resolve(stdout.split("\n").filter(Boolean));
+      },
+    );
+  });
 }

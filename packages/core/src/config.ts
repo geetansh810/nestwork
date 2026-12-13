@@ -5,6 +5,8 @@ export type Mode = (typeof MODES)[number];
 
 export const DEFAULT_BASE = "origin/main";
 export const CONFIG_VERSION = 1;
+/** A full feature track is about a dozen agent runs of roughly 20k tokens each, so this leaves room. */
+export const DEFAULT_TOKEN_BUDGET = 400_000;
 
 const limits = z.object({
   maxCpu: z.number().min(1).max(100).default(75),
@@ -23,7 +25,7 @@ const pacing = z.object({
     .string()
     .regex(/^\d{2}:\d{2}-\d{2}:\d{2}$/, "expected a window like 23:00-07:00")
     .default("23:00-07:00"),
-  tokenBudgetPerTask: z.number().int().positive().default(60_000),
+  tokenBudgetPerTask: z.number().int().positive().default(DEFAULT_TOKEN_BUDGET),
 });
 
 const git = z.object({
@@ -58,6 +60,13 @@ const routing = z.object({
   learnAfterRuns: z.number().int().min(2).max(100).default(5),
 });
 
+const lean = z.object({
+  /** Steps that write code are told to make the smallest correct change and to reuse before writing. */
+  enabled: z.boolean().default(true),
+  /** After a build, look for new functions that already exist elsewhere in the repo. */
+  reuseCheck: z.boolean().default(true),
+});
+
 const gates = z.object({
   test: z.string().default("pnpm test"),
   lint: z.string().default("pnpm lint"),
@@ -76,6 +85,7 @@ export const ConfigSchema = z.object({
   look: look.prefault({}),
   gates: gates.prefault({}),
   routing: routing.prefault({}),
+  lean: lean.prefault({}),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

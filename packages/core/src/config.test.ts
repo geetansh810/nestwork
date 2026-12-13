@@ -11,7 +11,7 @@ describe("config defaults", () => {
       base: "origin/main",
       mode: "gated",
       limits: { maxCpu: 75, maxRamGb: 12, maxAgents: 8, ports: "3001-3020" },
-      pacing: { enabled: true, pauseAt: 80, nightShift: "23:00-07:00", tokenBudgetPerTask: 60000 },
+      pacing: { enabled: true, pauseAt: 80, nightShift: "23:00-07:00", tokenBudgetPerTask: 400000 },
       git: { agentCommits: true, fetchBeforeTask: true, refetchMinutes: 5 },
       claude: { binary: "claude", extraArgs: [] },
       look: { theme: "dark", mascot: true, reducedMotion: false },
