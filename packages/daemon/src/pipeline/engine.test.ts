@@ -1072,3 +1072,29 @@ describe("the journal", () => {
     for (const args of argsOf(log)) expect(args).not.toContain("--mcp-config");
   });
 });
+
+describe("permission profiles", () => {
+  it("gives a developer the edit tools, the planner none, and QA only the test paths", async () => {
+    const log = join(scratch, "args.log");
+    vi.stubEnv("FAKE_CLAUDE_ARGS_LOG", log);
+    const task = await (async () => {
+      await start({ permissions: { roles: { developer: "tests" } } });
+      return enqueue("Add dark mode");
+    })();
+    await waitForApproval(task.id);
+    await approve(task.id);
+    await waitForApproval(task.id);
+
+    const flag = (args: string[], name: string) =>
+      args.includes(name) ? (args[args.indexOf(name) + 1] ?? "") : "";
+    const runs = readFileSync(log, "utf8")
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l) as string[]);
+    const plan = runs.find((a) => flag(a, "--agent") === "architect") ?? [];
+    expect(flag(plan, "--disallowedTools")).toContain("Edit,Write,NotebookEdit");
+    const build = runs.find((a) => flag(a, "--allowedTools").includes("Edit(")) ?? [];
+    expect(flag(build, "--allowedTools")).toContain("Edit(**/*.test.*)");
+    expect(flag(build, "--allowedTools").split(",")).not.toContain("Write");
+  });
+});

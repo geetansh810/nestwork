@@ -112,6 +112,41 @@ const safety = z.object({
   highRiskAt: z.number().int().min(1).max(100).default(60),
 });
 
+export const PERMISSION_PROFILES = ["full", "tests", "read-only"] as const;
+export type PermissionProfile = (typeof PERMISSION_PROFILES)[number];
+
+const DEFAULT_ROLE_PROFILES: Record<string, PermissionProfile> = {
+  architect: "read-only",
+  "spec-writer": "read-only",
+  "ui-designer": "read-only",
+  reviewer: "read-only",
+  git: "read-only",
+  qa: "tests",
+};
+
+const permissions = z.object({
+  /** What each role may change. A role not listed gets `full`. */
+  roles: z
+    .record(z.string(), z.enum(PERMISSION_PROFILES))
+    .default({})
+    .transform((own) => ({ ...DEFAULT_ROLE_PROFILES, ...own })),
+  /** Where the `tests` profile may edit. */
+  testPaths: z
+    .array(z.string().min(1))
+    .default([
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/*_test.*",
+      "**/*Test.java",
+      "**/*Tests.java",
+      "**/test_*.py",
+      "**/test/**",
+      "**/tests/**",
+      "**/__tests__/**",
+      "**/e2e/**",
+    ]),
+});
+
 const context = z.object({
   /** Off stops both the repo map and the file summaries. */
   enabled: z.boolean().default(true),
@@ -148,6 +183,7 @@ export const ConfigSchema = z.object({
   modules: modules.prefault({}),
   journal: journal.prefault({}),
   safety: safety.prefault({}),
+  permissions: permissions.prefault({}),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

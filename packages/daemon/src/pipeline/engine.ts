@@ -14,6 +14,7 @@ import { formatEntries, rankEntries } from "../journal/rank.js";
 import { planFiles } from "../context/repo-map.js";
 import { assessTask, describeSafety, describeSecrets } from "../safety/assess.js";
 import { ALLOW_COMMENT } from "../safety/secrets.js";
+import { applyProfile } from "../permissions.js";
 import { leanActive } from "../plugin-overlap.js";
 import { describeGates, runGates, unknownChecks } from "./gates.js";
 import { execFile } from "node:child_process";
@@ -593,9 +594,14 @@ export class PipelineExecutor implements Executor {
     const night = this.modeOf(task, ctx) === "night" || task.night;
     // `Skill` lets the agent load the skills its instructions name.
     const stepTools = [...def.allowedTools, "Skill"];
-    const rules = night
+    const unprofiled = night
       ? nightTools(stepTools, config.gates, config.safety.protected)
       : { allowed: stepTools, disallowed: [] as string[] };
+    const rules = applyProfile(
+      config.permissions.roles[role] ?? "full",
+      unprofiled,
+      config.permissions.testPaths,
+    );
     // Repo first, then the user's own, then the built-in library.
     const found = resolveAgent(role, { repoRoot });
     const { library } = config.modules;
