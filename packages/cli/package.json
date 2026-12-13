@@ -1,6 +1,5 @@
 {
-  "name": "@nestwork/cli",
-  "private": true,
+  "name": "nestwork",
   "version": "0.0.0",
   "type": "module",
   "license": "MIT",
@@ -13,19 +12,38 @@
   },
   "dependencies": {
     "commander": "^15.1.0",
-    "@nestwork/core": "workspace:*",
     "yaml": "^2.9.1",
-    "@nestwork/daemon": "workspace:*",
     "better-sqlite3": "^13.2.0",
     "pidusage": "^4.1.0",
-    "@nestwork/library": "workspace:*",
-    "@nestwork/tui": "workspace:*",
     "ink": "^8.0.0",
     "react": "^19.3.1",
     "ink-text-input": "^6.0.0",
     "fuzzysort": "^4.0.2"
   },
   "devDependencies": {
-    "@nestwork/testkit": "workspace:*"
+    "@nestwork/testkit": "workspace:*",
+    "@nestwork/core": "workspace:*",
+    "@nestwork/daemon": "workspace:*",
+    "@nestwork/library": "workspace:*",
+    "@nestwork/tui": "workspace:*"
+  },
+  "description": "Run many Claude Code agents in parallel on one machine, within CPU, RAM and plan-usage limits.",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "keywords": [
+    "claude-code",
+    "agents",
+    "cli",
+    "scheduler"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OWNER/nestwork.git"
   }
 }

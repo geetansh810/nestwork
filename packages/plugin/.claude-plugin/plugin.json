@@ -1,0 +1,6 @@
+{
+  "name": "owl",
+  "version": "0.0.0",
+  "description": "Drive Nestwork from Claude Code: /owl:status, /owl:run, /owl:approve. Needs the owl command (npm i -g nestwork).",
+  "license": "MIT"
+}

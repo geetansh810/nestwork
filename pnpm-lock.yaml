@@ -149,18 +149,6 @@ importers:
 
   packages/cli:
     dependencies:
-      '@nestwork/core':
-        specifier: workspace:*
-        version: link:../core
-      '@nestwork/daemon':
-        specifier: workspace:*
-        version: link:../daemon
-      '@nestwork/library':
-        specifier: workspace:*
-        version: link:../library
-      '@nestwork/tui':
-        specifier: workspace:*
-        version: link:../tui
       better-sqlite3:
         specifier: ^13.2.0
         version: 13.2.0
@@ -186,9 +174,21 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
     devDependencies:
+      '@nestwork/core':
+        specifier: workspace:*
+        version: link:../core
+      '@nestwork/daemon':
+        specifier: workspace:*
+        version: link:../daemon
+      '@nestwork/library':
+        specifier: workspace:*
+        version: link:../library
       '@nestwork/testkit':
         specifier: workspace:*
         version: link:../testkit
+      '@nestwork/tui':
+        specifier: workspace:*
+        version: link:../tui
 
   packages/core:
     dependencies:

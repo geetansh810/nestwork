@@ -1,54 +1,37 @@
-# Nestwork kickoff bundle
+# Nestwork
 
-Everything needed to start building Nestwork in a fresh folder with Claude Code: the product idea, the implementation plan, the terminal UI designs and a ready `CLAUDE.md`.
+Run many Claude Code agents in parallel on one machine. Nestwork keeps them inside your CPU, RAM and plan-usage limits, sends each run to the cheapest model that can do it, and shows everything in a terminal dashboard. It drives your own signed-in `claude`; it never touches credentials.
 
-## What's inside
-
-```
-nestwork-kickoff/
-  README.md                         this file
-  CLAUDE.md                         instructions Claude Code loads in the new repo
-  docs/
-    01-IDEATION.md                  the product: what, why, features, terms (exported 13 Dec 2026)
-    02-IMPLEMENTATION-PLAN.md       architecture, repo layout, data model, phases broken into steps
-    03-DESIGN-IMPLEMENTATION.md     how to build each terminal screen from the designs
-    PROGRESS.md                     step checklist and log; the resume point for every session
-  design/
-    png/                            13 screens as pictures
-    html/                           the same screens as offline HTML pages
-    source/                         design-canvas source files
-    tokens.json                     colours, symbols, Owlly frames, layout numbers
-    sample-state.json               the demo story drawn in the designs, as data
-  reference/
-    DEV-FLOW.md                     the workflow skill the built-in pipeline is based on
+```bash
+npm i -g nestwork        # needs Node 22 and a signed-in claude
+owl init                 # in a git repo
+owl up && owl run "add dark mode"
 ```
 
-## Start building
+Then `owl` opens the start page, `owl dash` the dashboard, `owl status` a short text answer. Every command has `--json`.
 
-1. Unzip and rename the folder to `nestwork`, then initialise it:
+## What you get in phase 1
 
-   ```bash
-   cd nestwork
-   git init
-   ```
+- A daemon that runs up to N agents in separate git worktrees, with CPU, RAM and port caps. Caps stop new runs from starting; they never kill running ones.
+- Usage pacing from the usage Claude itself reports, and a night-shift window.
+- A quick pipeline: plan (you approve) → fresh base → build → tests, lint, types → summary → push (you approve). Modes: `step`, `gated`, `night`.
+- Crash-safe: every state change is an event; `kill -9` the daemon and `owl up` resumes.
+- A terminal dashboard, start page, agent screen with diffs, approval prompts, command palette, work log, cost and settings pages. Try it without a daemon: `owl --demo`.
 
-2. Open Claude Code in the folder:
+## Commands
 
-   ```bash
-   claude
-   ```
+`init`, `up`, `down`, `run "<task>"` (or `--from tasks.md`), `status`, `approve`/`next`, `reject --feedback`, `attach`, `mode step|gated|night`, `pause`, `resume`, `undo`, `doctor`, `dash`. Exit codes: 0 ok, 1 error, 2 waiting on a person.
 
-3. First message to Claude:
+## Claude Code plugin
 
-   > Read CLAUDE.md and docs/PROGRESS.md, then sections 0, 1 and 4 of docs/02-IMPLEMENTATION-PLAN.md. Plan step P1.01 and show me the plan before writing anything.
+`packages/plugin` adds `/owl:status`, `/owl:run` and `/owl:approve`. Load it with `claude --plugin-dir packages/plugin`.
 
-4. Each later session:
+## Develop
 
-   > Read CLAUDE.md and docs/PROGRESS.md, then do the next step.
+```bash
+pnpm install && pnpm build && pnpm test
+```
 
-## Live versions
+TypeScript, ESM, Node 22, pnpm workspace. Start with `CLAUDE.md` and `docs/PROGRESS.md`. The plan is `docs/02-IMPLEMENTATION-PLAN.md`; the phase 1 exit check is `docs/EXIT-CHECK.md`; night limits are in `docs/NIGHT-SHIFT.md`.
 
-- Ideation doc: https://claude.ai/artifact/Q8n1wK3C7aqkAXrpKYaJd4
-- Design canvas: https://claude.ai/artifact/4Jj7xJtfW3Diiy7qbdwuW5
-
-Both links open only for the owner unless shared. If either changes, re-export it into `docs/` or `design/` so the repo stays the source Claude Code reads.
+MIT licensed.
