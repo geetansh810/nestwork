@@ -2,6 +2,8 @@ export const RETRY_THRESHOLD = 3;
 export const RETRY_WINDOW_MS = 5 * 60_000;
 /** Usage must fall this many points under `pauseAt` before pacing ends, so it does not flap. */
 export const RESUME_MARGIN_POINTS = 10;
+/** A reading with no reset time is out of date after the shorter of the plan's windows. */
+export const USAGE_STALE_MS = 5 * 60 * 60_000;
 export const PROBE_BACKOFF_MS = [5, 10, 20, 40, 60].map((minutes) => minutes * 60_000);
 
 export type PacerState = "open" | "pacing" | "closed";
@@ -124,10 +126,16 @@ export function step(
       next.nextProbeAt = input.at + probeDelay(next.probeAttempts);
       return { model: next };
     case "tick": {
+      // Only runs report usage, so a paused queue never hears that the window moved on.
+      const expired =
+        next.usage !== undefined &&
+        input.at >= (next.usage.resetsAtMs ?? next.usage.at + USAGE_STALE_MS);
+      if (expired) delete next.usage;
       if (next.state === "pacing" && next.retries.length === 0) {
         const quiet =
           next.usage === undefined || next.usage.percent < settings.pauseAt - RESUME_MARGIN_POINTS;
-        if (quiet) return move("open", "rate limits have stopped");
+        if (quiet)
+          return move("open", expired ? "the usage window reset" : "rate limits have stopped");
       }
       return { model: next };
     }

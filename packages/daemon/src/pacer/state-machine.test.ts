@@ -14,6 +14,7 @@ import {
   type PacerInput,
   type PacerModel,
   type PacerSettings,
+  USAGE_STALE_MS,
 } from "./state-machine.js";
 
 const settings: PacerSettings = { enabled: true, pauseAt: 80 };
@@ -190,5 +191,26 @@ describe("closed state and probes", () => {
       { kind: "usage", at: 5, percent: 20 },
     ]);
     expect(transitions).toEqual(["open>closed", "closed>open"]);
+  });
+});
+
+describe("a paused queue with no running agents", () => {
+  const settings = { enabled: true, pauseAt: 80 };
+  const paused = (resetsAtMs?: number) =>
+    step(initialModel(), { kind: "usage", at: 0, percent: 94, resetsAtMs }, settings).model;
+
+  it("opens once the reported window has reset", () => {
+    const model = paused(1000);
+    expect(step(model, { kind: "tick", at: 999 }, settings).model.state).toBe("pacing");
+    const after = step(model, { kind: "tick", at: 1000 }, settings);
+    expect(after.transition).toMatchObject({ to: "open", reason: "the usage window reset" });
+    expect(after.model.usage).toBeUndefined();
+  });
+
+  it("does not trust a reading older than the window when no reset time was given", () => {
+    const model = paused();
+    const tick = (at: number) => step(model, { kind: "tick", at }, settings).model.state;
+    expect(tick(USAGE_STALE_MS - 1)).toBe("pacing");
+    expect(tick(USAGE_STALE_MS)).toBe("open");
   });
 });
