@@ -11,6 +11,7 @@ import { execFile } from "node:child_process";
 import { agentsJsonFor, ensureLibraryPlugin, resolveAgent } from "../library-lookup.js";
 import { nightTools } from "./night-limits.js";
 import { isNoChange, joinMap, readMap, splitMap, writeMap } from "./project-map.js";
+import { buildContextPrefix } from "../context/context.js";
 import { learnTable, route } from "../routing.js";
 import {
   countShortcuts,
@@ -559,13 +560,21 @@ export class PipelineExecutor implements Executor {
     const model = routed.model;
     if (!this.plugins.has(repoRoot)) this.plugins.set(repoRoot, ensureLibraryPlugin({ repoRoot }));
 
+    const prefix = await buildContextPrefix({
+      ctx,
+      task,
+      worktree,
+      step: def.n,
+      readsPlan: def.reads.includes("PLAN.md"),
+      taskDir: dir,
+    });
     const handle = new ClaudeRunner({
       binary: config.claude.binary,
       extraArgs: config.claude.extraArgs,
       onUnknown: (reason) => ctx.log(`${task.slug}: skipped ${reason}`),
     }).start({
       cwd: worktree,
-      prompt: buildPrompt(task, def, dir, feedback),
+      prompt: buildPrompt(task, def, dir, feedback, prefix),
       appendPrompt: [
         buildSystemAddition(readPrompt(repoRoot, def.promptFile ?? ""), def),
         config.lean.enabled && writesCode(def) ? readPrompt(repoRoot, "lean.md") : undefined,

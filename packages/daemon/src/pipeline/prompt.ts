@@ -4,8 +4,15 @@ import type { Task } from "@nestwork/core";
 import type { StepDef } from "./schema.js";
 
 /** The user message for an agent step: the task, the files the step reads, and any feedback to act on. */
-export function buildPrompt(task: Task, step: StepDef, dir: string, feedback?: string): string {
-  const parts = [`# Task\n${task.title}`];
+export function buildPrompt(
+  task: Task,
+  step: StepDef,
+  dir: string,
+  feedback?: string,
+  prefix?: string,
+): string {
+  // Stable context first, then what is specific to this task: the stable part can be cached.
+  const parts = [...(prefix ? [prefix.trim()] : []), `# Task\n${task.title}`];
   for (const file of step.reads) {
     const path = join(dir, file);
     if (existsSync(path)) parts.push(`# ${file}\n${readFileSync(path, "utf8").trim()}`);

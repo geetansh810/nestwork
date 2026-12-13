@@ -162,6 +162,7 @@ exports[`owl attach > prints the latest events of a task 1`] = `
   "text": "<hh:mm:ss>  task  task.queued
 <hh:mm:ss>  task  task.started
 <hh:mm:ss>  task  step.started  step 4 plan
+<hh:mm:ss>  task  context.built
 <hh:mm:ss>  run   run.started
 <hh:mm:ss>  run   run.session
 <hh:mm:ss>  run   run.message  pong
@@ -175,6 +176,7 @@ exports[`owl attach > prints the latest events of a task 1`] = `
     "task.queued",
     "task.started",
     "step.started",
+    "context.built",
     "run.started",
     "run.session",
     "run.message",
@@ -210,7 +212,8 @@ exports[`owl init > text and JSON 1`] = `
     ".nestwork/tasks/",
     ".nestwork/logs/",
     ".nestwork/home.json",
-    ".nestwork/exports/"
+    ".nestwork/exports/",
+    ".nestwork/cache/"
   ],
   "builtinRoles": [
     "architect",
@@ -384,7 +387,7 @@ exports[`owl status > lists tasks and exits 2 while something waits on a person 
     },
     "agents": 0,
     "pendingApprovals": 1,
-    "lastSeq": 14,
+    "lastSeq": 15,
     "services": [
       "pipeline",
       "scheduler"

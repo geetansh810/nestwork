@@ -11,3 +11,4 @@ dist
 .nestwork/home.json
 *.tgz
 .nestwork/exports/
+.nestwork/cache/

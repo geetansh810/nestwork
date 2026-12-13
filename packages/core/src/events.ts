@@ -12,6 +12,7 @@ export const EVENT_TYPES = [
   "step.reset",
   "step.verdict",
   "lean.checked",
+  "context.built",
   "run.started",
   "run.session",
   "run.tool",

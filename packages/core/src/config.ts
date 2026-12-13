@@ -67,6 +67,14 @@ const lean = z.object({
   reuseCheck: z.boolean().default(true),
 });
 
+const context = z.object({
+  /** Put a short map of the repo at the start of every agent prompt. */
+  repoMap: z.boolean().default(true),
+  /** Summarise the files a plan names, once per file version, so agents do not re-read them. */
+  summaries: z.boolean().default(true),
+  maxSummaries: z.number().int().min(1).max(100).default(12),
+});
+
 const gates = z.object({
   test: z.string().default("pnpm test"),
   lint: z.string().default("pnpm lint"),
@@ -86,6 +94,7 @@ export const ConfigSchema = z.object({
   gates: gates.prefault({}),
   routing: routing.prefault({}),
   lean: lean.prefault({}),
+  context: context.prefault({}),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

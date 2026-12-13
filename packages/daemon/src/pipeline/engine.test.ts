@@ -636,6 +636,83 @@ describe("token budget and lean mode", () => {
   }, 60_000);
 });
 
+describe("context for agents", () => {
+  const argsOf = (log: string) =>
+    readFileSync(log, "utf8")
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l) as string[]);
+  const promptOf = (a: string[]) => a[a.indexOf("-p") + 1] ?? "";
+
+  it("starts every prompt with the same repo map, and puts what is specific to the task after it", async () => {
+    const log = join(scratch, "args.log");
+    vi.stubEnv("FAKE_CLAUDE_ARGS_LOG", log);
+    await start();
+    const a = await enqueue("First task");
+    const b = await enqueue("Second task");
+    await waitForApproval(a.id);
+    await waitForApproval(b.id);
+    const [first, second] = argsOf(log).map(promptOf);
+    const stable = (p: string | undefined) => (p ?? "").split("# Task")[0];
+    expect(stable(first)).toContain("# Repo context");
+    expect(stable(first)).toContain("# Repo map (");
+    expect(stable(first)).toContain("## Where things are");
+    expect(stable(first)).toBe(stable(second));
+    expect(first).toContain("# Task\nFirst task [fake:plain]");
+    expect(second).toContain("# Task\nSecond task [fake:plain]");
+    expect(first).not.toBe(second);
+  }, 60_000);
+
+  it("summarises the files the plan names once per file version, and reuses the summary", async () => {
+    const log = join(scratch, "args.log");
+    vi.stubEnv("FAKE_CLAUDE_ARGS_LOG", log);
+    vi.stubEnv("FAKE_CLAUDE_RESULT_TEXT", "A plan.\nFiles: src/a.ts, src/missing.ts");
+    await start();
+    h.repo.write("src/a.ts", "export const a = 1;\n");
+    h.repo.commit("add a");
+    h.repo.git("push", "-q", "origin", "main");
+
+    const one = await enqueue("Use a");
+    await waitForApproval(one.id);
+    await approve(one.id);
+    await waitForApproval(one.id);
+    const summarizers = () =>
+      store()
+        .runs()
+        .filter((r) => r.role === "summarizer");
+    expect(summarizers().length).toBe(1);
+    expect(summarizers()[0]).toMatchObject({
+      model: expect.stringContaining("haiku"),
+      routedBecause: "file summary",
+    });
+    const build =
+      argsOf(log)
+        .map(promptOf)
+        .find((p) => p.includes("## Files the plan names")) ?? "";
+    expect(build).toContain("### src/a.ts");
+    expect(build).not.toContain("### src/missing.ts");
+
+    const two = await enqueue("Use a again");
+    await waitForApproval(two.id);
+    await approve(two.id);
+    await waitForApproval(two.id);
+    expect(summarizers().length).toBe(1);
+    const built = store()
+      .events({ taskId: two.id, types: ["context.built"] })
+      .map((e) => e.data["summariesReused"]);
+    expect(built).toContain(1);
+  }, 60_000);
+
+  it("leaves the context out when the repo map and summaries are off", async () => {
+    const log = join(scratch, "args.log");
+    vi.stubEnv("FAKE_CLAUDE_ARGS_LOG", log);
+    await start({ context: { repoMap: false, summaries: false, maxSummaries: 12 } });
+    const task = await enqueue("Bare");
+    await waitForApproval(task.id);
+    expect(promptOf(argsOf(log)[0] ?? [])).not.toContain("# Repo context");
+  }, 60_000);
+});
+
 describe("a failed push", () => {
   it("asks the person instead of failing the task, and tries again once approved", async () => {
     await start();

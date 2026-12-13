@@ -15,6 +15,7 @@ export const GITIGNORE_LINES = [
   ".nestwork/logs/",
   ".nestwork/home.json",
   ".nestwork/exports/",
+  ".nestwork/cache/",
 ];
 
 export interface InitReport {
