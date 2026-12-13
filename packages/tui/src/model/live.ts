@@ -54,6 +54,7 @@ export interface Overview {
     pendingApprovals: number;
     blockedBy?: string | null;
     resources?: { cpuAvgPercent: number; ramUsedGb: number; ramTotalGb: number };
+    library?: { problems: { file: string; error: string }[] };
     pacer?: {
       enabled: boolean;
       state: string;
@@ -115,6 +116,7 @@ export const WORK_LOG_TYPES: EventType[] = [
   "task.done",
   "task.failed",
   "run.denied",
+  "library.changed",
 ];
 
 const clock = (at: number) => {
@@ -209,6 +211,19 @@ export function toWorkLogRow(
         text: `denied ${String(d["name"])} · not allowed on this run`,
         event: event.type,
         detail: { ran: String(d["name"]), saw: String(d["message"] ?? "") },
+      };
+    case "library.changed":
+      return {
+        ...base,
+        agent: "owlly",
+        task: null,
+        kind: "route",
+        ...(d["ok"] === false && { ok: false }),
+        text:
+          d["ok"] === false
+            ? `${String(d["name"])} (${String(d["scope"])}) is broken: ${String(d["error"])}; using the last good version`
+            : `${String(d["kind"])} ${String(d["name"])} ${String(d["change"])} (${String(d["scope"])})`,
+        event: event.type,
       };
     case "mode.changed":
       return {
@@ -376,6 +391,7 @@ export function buildViewModel(input: BuildInput): ViewModel {
 
   return {
     daemon: "on",
+    problems: overview.status.library?.problems ?? [],
     repo: {
       dir,
       root: overview.repo.root,

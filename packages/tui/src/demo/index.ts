@@ -59,6 +59,7 @@ export function demoModel(): ViewModel {
   const base = {
     ...rest,
     daemon: "on" as const,
+    problems: [],
     approvals: [
       approvalExample,
       {

@@ -186,6 +186,28 @@ describe("checkpoints", () => {
   });
 });
 
+describe("syncUncommitted", () => {
+  it("brings later edits to CLAUDE.md and .claude files into a live worktree, but not over the task's own edits", async () => {
+    const info = await manager.createWorktree({ slug: "sy", track: "feature" });
+    const wt = join(repo.dir, info.path);
+    expect(await manager.syncUncommitted("sy")).toEqual([]);
+
+    repo.write("CLAUDE.md", "rules v3 (edited while the task runs)\n");
+    repo.write(".claude/agents/late.md", "late agent\n");
+    expect((await manager.syncUncommitted("sy")).sort()).toEqual([
+      ".claude/agents/late.md",
+      "CLAUDE.md",
+    ]);
+    expect(readFileSync(join(wt, "CLAUDE.md"), "utf8")).toContain("v3");
+    expect(existsSync(join(wt, ".claude/agents/late.md"))).toBe(true);
+
+    writeFileSync(join(wt, "CLAUDE.md"), "the task changed this itself\n");
+    repo.write("CLAUDE.md", "rules v4\n");
+    expect(await manager.syncUncommitted("sy")).toEqual([]);
+    expect(readFileSync(join(wt, "CLAUDE.md"), "utf8")).toContain("the task changed");
+  });
+});
+
 describe("diffAgainstBase", () => {
   it("returns changes against the base and untracked files", async () => {
     const info = await manager.createWorktree({ slug: "df", track: "feature" });

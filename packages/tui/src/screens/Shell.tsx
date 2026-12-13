@@ -36,7 +36,7 @@ export function faceFor(vm: ViewModel): OwllyState {
   return owllyState({
     needsYou: vm.counts.needsYou,
     nearCap: usage.percent !== null && usage.percent >= usage.pauseAt - NEAR_CAP_MARGIN,
-    failing: vm.tasks.some((t) => t.state === "failed"),
+    failing: vm.tasks.some((t) => t.state === "failed") || vm.problems.length > 0,
     running: vm.counts.running,
     night: vm.repo.mode === "night",
   });

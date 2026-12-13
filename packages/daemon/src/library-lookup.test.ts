@@ -9,6 +9,8 @@ import {
   resolveAgent,
   rolesOf,
   skillSource,
+  libraryProblems,
+  validateAgent,
 } from "./library-lookup.js";
 
 let root: string;
@@ -135,5 +137,59 @@ describe("listings", () => {
         { kind: "agent", role: "git" },
       ]),
     ).toEqual(["qa", "git"]);
+  });
+});
+
+describe("a broken edit", () => {
+  const broken = (base: string, name: string, extra = "") => {
+    mkdirSync(join(base, ".claude", "agents"), { recursive: true });
+    writeFileSync(
+      join(base, ".claude", "agents", `${name}.md`),
+      `---\nname: ${name}\n${extra}\n---\nbody\n`,
+    );
+  };
+
+  it("keeps the last good version in use and reports the problem", () => {
+    agentFile(root, "qa", "good version");
+    const first = resolveAgent("qa", { repoRoot: root, home });
+    expect(first?.def.prompt).toBe("good version");
+    expect(first?.hash).toHaveLength(12);
+
+    broken(root, "qa", "model: gpt-9");
+    const after = resolveAgent("qa", { repoRoot: root, home });
+    expect(after?.source).toBe("repo");
+    expect(after?.def.prompt).toBe("good version");
+    expect(after?.hash).toBe(first?.hash);
+    expect(after?.problem).toMatch(/missing description|unknown model/);
+    expect(libraryProblems({ repoRoot: root, home }).map((p) => p.file)).toEqual([
+      ".claude/agents/qa.md",
+    ]);
+  });
+
+  it("falls through to the next scope when a file never was valid", () => {
+    broken(root, "qa", "model: nope");
+    expect(resolveAgent("qa", { repoRoot: root, home })).toMatchObject({ source: "built-in" });
+  });
+
+  it("a new valid version replaces the old one and has a new hash", () => {
+    agentFile(root, "reviewer", "v1");
+    const v1 = resolveAgent("reviewer", { repoRoot: root, home });
+    agentFile(root, "reviewer", "v2");
+    const v2 = resolveAgent("reviewer", { repoRoot: root, home });
+    expect(v2?.def.prompt).toBe("v2");
+    expect(v2?.hash).not.toBe(v1?.hash);
+    expect(libraryProblems({ repoRoot: root, home })).toEqual([]);
+  });
+
+  it("validateAgent names what is wrong", () => {
+    expect(
+      validateAgent({ name: "", description: "d", model: "opus", tools: ["Read"], prompt: "p" }),
+    ).toMatch(/name/);
+    expect(
+      validateAgent({ name: "a", description: "d", model: "opus", tools: [], prompt: "p" }),
+    ).toMatch(/tools/);
+    expect(
+      validateAgent({ name: "a", description: "d", model: "opus", tools: ["Read"], prompt: "p" }),
+    ).toBeUndefined();
   });
 });

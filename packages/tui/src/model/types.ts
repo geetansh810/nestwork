@@ -155,6 +155,8 @@ export interface StartPageVm {
 export interface ViewModel {
   /** `off` when no daemon answers; screens show "Daemon is off. Run owl up." */
   daemon: "on" | "off";
+  /** Agent or skill files that will not load; Owlly looks worried while there are any. */
+  problems: { file: string; error: string }[];
   /** `dir` is for display (home collapsed to ~); `root` is the real path, when known. */
   repo: { dir: string; root?: string; branch: string; base: string; mode: string; user: string };
   counts: { running: number; needsYou: number; paused: number; queued: number; doneToday: number };

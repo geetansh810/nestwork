@@ -1,9 +1,11 @@
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
   BUILTIN_AGENTS,
   BUILTIN_SKILLS,
+  MODEL_TIERS,
   detectStacks,
   parseAgent,
   parseSkill,
@@ -28,6 +30,51 @@ export interface ResolvedAgent {
   /** The definition's file, for repo and user agents. */
   file?: string;
   def: AgentDef;
+  /** Hash of the file the definition came from, so a run can say which version it used. */
+  hash?: string;
+  /** Set when the file is broken and the last good version was used instead. */
+  problem?: string;
+}
+
+const hashOf = (text: string) => createHash("sha1").update(text).digest("hex").slice(0, 12);
+
+/** What is wrong with an agent definition, or undefined when it is usable. */
+export function validateAgent(def: AgentDef): string | undefined {
+  if (!def.name) return "missing name in the frontmatter";
+  if (!def.description) return "missing description in the frontmatter";
+  if (!(MODEL_TIERS as readonly string[]).includes(def.model))
+    return `unknown model "${def.model}" (use opus, sonnet or haiku)`;
+  if (def.tools.length === 0) return "no tools listed";
+  if (!def.prompt) return "empty instructions";
+  return undefined;
+}
+
+/** The last version of each file that was valid, so a broken edit never takes an agent away. */
+const lastGood = new Map<string, { hash: string; def: AgentDef }>();
+
+interface ReadAgent {
+  def?: AgentDef;
+  hash: string;
+  error?: string;
+}
+
+export function readAgentFile(file: string): ReadAgent {
+  const text = readFileSync(file, "utf8");
+  const hash = hashOf(text);
+  try {
+    const def = parseAgent(text);
+    const error = validateAgent(def);
+    if (!error) {
+      lastGood.set(file, { hash, def });
+      return { def, hash };
+    }
+    return { hash, error };
+  } catch (e) {
+    return {
+      hash,
+      error: `cannot read the frontmatter: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`,
+    };
+  }
 }
 
 const userHome = (l: Lookup) => l.home ?? homedir();
@@ -49,13 +96,26 @@ export function resolveAgent(role: string, lookup: Lookup): ResolvedAgent | unde
       ["user", userHome(lookup)],
     ] as const) {
       const file = agentFile(base, name);
-      if (existsSync(file))
-        return { name, source, file, def: parseAgent(readFileSync(file, "utf8")) };
+      if (!existsSync(file)) continue;
+      const read = readAgentFile(file);
+      if (read.def) return { name, source, file, def: read.def, hash: read.hash };
+      // Broken edit: keep working with the last good version, or fall through to the next scope.
+      const good = lastGood.get(file);
+      if (good) {
+        return {
+          name,
+          source,
+          file,
+          def: good.def,
+          hash: good.hash,
+          ...(read.error && { problem: read.error }),
+        };
+      }
     }
   }
   for (const name of candidates(role)) {
     const def = BUILTIN_AGENTS[name];
-    if (def) return { name, source: "built-in", def };
+    if (def) return { name, source: "built-in", def, hash: hashOf(JSON.stringify(def)) };
   }
   return undefined;
 }
@@ -140,3 +200,51 @@ export function agentsJsonFor(agent: ResolvedAgent): string {
 }
 
 export { parseSkill };
+
+export interface LibraryProblem {
+  file: string;
+  error: string;
+}
+
+/** Every broken agent or skill file in the repo and the user's folders, for status and Owlly's face. */
+export function libraryProblems(lookup: Lookup): LibraryProblem[] {
+  const out: LibraryProblem[] = [];
+  const own = listDefinitions(lookup.repoRoot, "agents", lookup.home);
+  for (const [base, names] of [
+    [lookup.repoRoot, own.repo],
+    [userHome(lookup), own.user],
+  ] as const) {
+    for (const name of names) {
+      const file = agentFile(base, name);
+      if (existsSync(file)) {
+        const { error } = readAgentFile(file);
+        if (error)
+          out.push({ file: file.replace(`${base}/`, base === lookup.repoRoot ? "" : "~/"), error });
+      }
+    }
+  }
+  const skills = listDefinitions(lookup.repoRoot, "skills", lookup.home);
+  for (const [base, names] of [
+    [lookup.repoRoot, skills.repo],
+    [userHome(lookup), skills.user],
+  ] as const) {
+    for (const name of names) {
+      const file = skillFile(base, name);
+      if (!existsSync(file)) continue;
+      try {
+        const skill = parseSkill(readFileSync(file, "utf8"));
+        if (!skill.name || !skill.description)
+          out.push({
+            file: file.replace(`${base}/`, base === lookup.repoRoot ? "" : "~/"),
+            error: "missing name or description in the frontmatter",
+          });
+      } catch (e) {
+        out.push({
+          file: file.replace(`${base}/`, base === lookup.repoRoot ? "" : "~/"),
+          error: `cannot read the frontmatter: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`,
+        });
+      }
+    }
+  }
+  return out;
+}

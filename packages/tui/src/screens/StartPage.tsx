@@ -31,7 +31,7 @@ export function startOwlly(vm: ViewModel, thinking: boolean): OwllyState {
         needsYou: vm.counts.needsYou,
         running: vm.counts.running,
         night: vm.repo.mode === "night",
-        failing: vm.tasks.some((t) => t.state === "failed"),
+        failing: vm.tasks.some((t) => t.state === "failed") || vm.problems.length > 0,
       });
 }
 

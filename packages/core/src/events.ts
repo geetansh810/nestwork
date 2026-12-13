@@ -30,6 +30,7 @@ export const EVENT_TYPES = [
   "git.checkpoint",
   "mode.changed",
   "config.changed",
+  "library.changed",
   "daemon.started",
   "daemon.stopped",
 ] as const;

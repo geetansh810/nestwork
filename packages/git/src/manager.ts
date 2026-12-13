@@ -140,6 +140,38 @@ export class GitManager {
     return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as WorktreeInfo) : undefined;
   }
 
+  /**
+   * Brings later edits to the developer's uncommitted `CLAUDE.md` and `.claude/` files into a
+   * live worktree, so a running task sees the new rules on its next step. A file the task itself
+   * has edited is left alone. Returns the paths copied.
+   */
+  async syncUncommitted(slug: string): Promise<string[]> {
+    const info = this.requireWorktree(slug);
+    if (!this.config.copyUncommitted) return [];
+    const absolute = join(this.repoRoot, info.path);
+    const out = await git(this.repoRoot, ["status", "--porcelain", "-uall", "--", ...COPIED_PATHS]);
+    const copied = new Map(info.copied.map((c) => [c.path, c]));
+    const done: string[] = [];
+    for (const line of out.split("\n").filter(Boolean)) {
+      const path = line.slice(3);
+      const source = join(this.repoRoot, path);
+      if (!existsSync(source) || !statSync(source).isFile()) continue;
+      const target = join(absolute, path);
+      const known = copied.get(path);
+      if (existsSync(target) && hashOf(target) === hashOf(source)) continue;
+      if (known && existsSync(target) && hashOf(target) !== known.hash) continue;
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(source, target);
+      const inBase =
+        known?.inBase ??
+        (await gitOk(this.repoRoot, ["cat-file", "-e", `${info.baseSha}:${path}`]));
+      copied.set(path, { path, inBase, hash: hashOf(target) });
+      done.push(path);
+    }
+    if (done.length) this.writeMeta({ ...info, copied: [...copied.values()] });
+    return done;
+  }
+
   /** Puts base versions of the copied `CLAUDE.md` and `.claude/` files back, so they never reach a commit. */
   async restoreCopiedFiles(slug: string): Promise<RestoreResult> {
     const info = this.requireWorktree(slug);

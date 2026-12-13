@@ -444,6 +444,7 @@ export class PipelineExecutor implements Executor {
         role,
         model,
         source: agent?.source ?? "built-in",
+        ...(agent?.hash && { agentFileHash: agent.hash }),
         port: alloc.port,
       },
       handle,
