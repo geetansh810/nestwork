@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P4.04 golden tasks and skill health. Still open: P3.06 (needs a decision on how claude signs in inside the container) and the routing comparison.
+**Next step:** P4.05 Codex and Gemini CLI adapters (neither CLI is installed here). Still open: P3.06 (needs a decision on how claude signs in inside the container) and the routing comparison.
 
 ## Phase 1: scheduler and dashboard
 
@@ -120,11 +120,12 @@ Started before the phase 3 exit check was fully met, at the developer's request.
 - [x] P4.01 Organisation policy repo, shared registry and audit log
 - [x] P4.02 Work intake from GitHub, GitLab or Jira issues and CI failures
 - [x] P4.03 Approvals away from the desk
-- [ ] P4.04 Golden tasks and skill health
+- [x] P4.04 Golden tasks and skill health
 - [ ] P4.05 Codex and Gemini CLI adapters
 - [ ] P4.06 VS Code panel
 | 2026-12-13 | P4.02 | owl intake queues open GitHub issues with the intake label, once each; issue tasks get night tool limits, a plan gate and quoted text | GitHub only, by the developer's choice. Not tried against real GitHub: gh is not installed here, so tests use a stand-in. |
 | 2026-12-13 | P4.03 | owl notify sends approvals to your phone through ntfy with signed Approve and Reject buttons; replies are polled, nothing connects in | ntfy only, by the developer's choice. Tested against a stand-in server, not ntfy.sh or a phone. |
+| 2026-12-13 | P4.04 | owl golden reruns saved tasks from a fixed commit and compares results; owl health counts reworked tasks per skill | Not yet run with a real claude. Owlly does not suggest skill fixes. |
 
 ## Decisions made during the build
 

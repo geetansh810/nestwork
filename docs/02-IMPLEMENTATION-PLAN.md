@@ -451,6 +451,8 @@ Plan each milestone in detail (Opus) when phase 1's exit check passes; the outli
 
 **P4.03 as built:** ntfy only, by the developer's choice. Slack and Teams webhooks are not built.
 
+**P4.04 as built:** golden tasks and a per-skill rework count. Owlly does not yet suggest or write fixes for a weak skill.
+
 ## 10. Testing strategy
 
 | Layer | How |

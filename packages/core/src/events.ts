@@ -25,6 +25,7 @@ export const EVENT_TYPES = [
   "run.exited",
   "gate.passed",
   "gate.failed",
+  "golden.result",
   "approval.requested",
   "approval.given",
   "pacer.paused",

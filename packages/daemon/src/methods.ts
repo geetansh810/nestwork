@@ -2,6 +2,9 @@ import { execFileSync } from "node:child_process";
 import { journalRepo } from "./journal/capture.js";
 import { missingSteps } from "./organisation/pipeline-policy.js";
 import { answerApproval } from "./approvals.js";
+import { goldenNames, loadGolden } from "./golden/files.js";
+import { skillHealth } from "./golden/health.js";
+import { goldenSummaries } from "./golden/results.js";
 import { listIssues } from "./intake/github.js";
 import { exportLearnings } from "./journal/export.js";
 import { refreshStale, removeEntry, verifyEntry } from "./journal/journal.js";
@@ -58,6 +61,7 @@ const schemas = {
     target: z.union([z.number().int(), z.string()]).optional(),
     step: z.number().int().min(0).optional(),
   }),
+  golden: z.object({ name: z.string().optional() }).default({}),
   intake: z.object({
     label: z.string().min(1).optional(),
     track: z.enum(TRACKS).optional(),
@@ -432,6 +436,41 @@ export function buildMethods(
         approvals: store.approvals({ taskId: task.id }),
       };
     },
+
+    "golden.run": (params) => {
+      const { name } = parse(schemas.golden, params);
+      const names = name ? [name] : goldenNames(context.repoRoot);
+      if (names.length === 0) throw appError("No golden tasks yet. See owl golden add.");
+      let loaded;
+      try {
+        loaded = names.map((n) => loadGolden(context.repoRoot, n));
+      } catch (error) {
+        throw appError(error instanceof Error ? error.message : "cannot read the golden task");
+      }
+      const queued = loaded.map((golden) => {
+        const refused = policyRefusal(context, golden.track);
+        if (refused) throw appError(refused);
+        return store.queueTask({
+          slug: uniqueSlug(`golden-${golden.name}`, new Set(store.tasks().map((t) => t.slug))),
+          title: golden.task,
+          track: golden.track,
+          pipeline: golden.track,
+          base: context.config().base,
+          branch: "",
+          worktree: "",
+          dependsOn: [],
+          files: [],
+          priority: 0,
+          night: false,
+          golden: golden.name,
+        });
+      });
+      return { queued };
+    },
+
+    "golden.list": () => ({ golden: goldenSummaries(store, context.repoRoot) }),
+
+    "health.skills": () => ({ skills: skillHealth(store) }),
 
     "intake.github": async (params) => {
       const input = parse(schemas.intake, params);

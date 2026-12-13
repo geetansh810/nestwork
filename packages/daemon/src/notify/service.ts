@@ -19,7 +19,7 @@ function describe(
   event: NestworkEvent,
 ): Notification | undefined {
   const task = event.taskId === undefined ? undefined : ctx.store.task(event.taskId);
-  if (!task) return undefined;
+  if (!task || task.golden) return undefined;
   const title = `${basename(ctx.repoRoot)}: task ${task.id}`;
   if (event.type === "task.failed") return { title, message: `Failed: ${firstLine(task.title)}` };
   // Night approvals wait for the morning; a phone buzzing at 3am is what night mode avoids.

@@ -44,6 +44,8 @@ export const TaskSchema = z.object({
   /** A model the person set for the whole task; the router leaves it alone. */
   model: z.string().optional(),
   source: TaskSourceSchema.optional(),
+  /** The golden task this run measures. Nobody is asked and nothing is pushed. */
+  golden: z.string().optional(),
 });
 export type Task = z.infer<typeof TaskSchema>;
 

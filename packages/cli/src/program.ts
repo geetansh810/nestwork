@@ -14,6 +14,7 @@ import { runAttach } from "./commands/attach.js";
 import { RpcClient, serveJournalMcp, socketPath } from "@nestwork/daemon";
 import { runIntake, type IntakeOptions } from "./commands/intake.js";
 import { runNotify, type NotifyOptions } from "./commands/notify.js";
+import { runGolden, runHealth, type GoldenOptions } from "./commands/golden.js";
 import { runJournal } from "./commands/journal.js";
 import { runMerge } from "./commands/merge.js";
 import { runTranscript } from "./commands/replay.js";
@@ -313,6 +314,27 @@ export function buildProgram(): Command {
     .action((action: string | undefined, o: NotifyOptions & { json?: boolean }) =>
       execute(o.json, () => runNotify(cwd(), action, o)),
     );
+
+  program
+    .command("golden [action] [name]")
+    .description("Saved tasks that measure your agents and skills: list, add or run")
+    .option("--task <text>", "what to do (add)")
+    .option("--track <track>", "feature, bugfix, hotfix or quick (add)")
+    .option("--expect <command...>", "commands that must pass afterwards (add)")
+    .option("--json", jsonFlag)
+    .action(
+      (
+        action: string | undefined,
+        name: string | undefined,
+        o: GoldenOptions & { json?: boolean },
+      ) => execute(o.json, () => runGolden(cwd(), action, name, o)),
+    );
+
+  program
+    .command("health")
+    .description("Which skills show up in work that had to be redone")
+    .option("--json", jsonFlag)
+    .action((o: { json?: boolean }) => execute(o.json, () => runHealth(cwd())));
 
   program
     .command("journal [action] [id]")

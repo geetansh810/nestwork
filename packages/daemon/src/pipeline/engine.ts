@@ -20,6 +20,8 @@ import { saveRunInput } from "../replay.js";
 import { leanActive } from "../plugin-overlap.js";
 import { describeGates, runGates, unknownChecks } from "./gates.js";
 import { execFile } from "node:child_process";
+import { loadGolden } from "../golden/files.js";
+import { finishGolden } from "../golden/results.js";
 import { gateBeforeBuild, missingSteps, withPersonGates } from "../organisation/pipeline-policy.js";
 import { agentsJsonFor, ensureLibraryPlugin, resolveAgent } from "../library-lookup.js";
 import { nightTools, expandGates, GATES_RULE } from "./night-limits.js";
@@ -85,7 +87,11 @@ export class PipelineExecutor implements Executor {
   async execute(task: Task, ctx: DaemonContext): Promise<void> {
     const { store, git, ports, repoRoot } = ctx;
     const gated = withPersonGates(loadPipeline(repoRoot, task.pipeline), ctx.policy());
-    const pipeline = task.source ? gateBeforeBuild(gated) : gated;
+    const sourced = task.source ? gateBeforeBuild(gated) : gated;
+    // A golden run measures the pipeline and leaves no trace outside this machine.
+    const pipeline = task.golden
+      ? { ...sourced, steps: sourced.steps.filter((s) => s.kind !== "push") }
+      : sourced;
     // The policy can change while a task waits in the queue.
     const refused = missingSteps(pipeline, ctx.policy());
     if (refused) {
@@ -101,7 +107,12 @@ export class PipelineExecutor implements Executor {
       let worktree = git.getWorktree(task.slug);
       if (!worktree) {
         if (ctx.config().git.fetchBeforeTask) await git.fetchBase();
-        worktree = await git.createWorktree({ slug: task.slug, track: task.track });
+        const from = task.golden ? loadGolden(repoRoot, task.golden).base : undefined;
+        worktree = await git.createWorktree({
+          slug: task.slug,
+          track: task.track,
+          ...(from && { from }),
+        });
       }
       store.append({
         type: "task.started",
@@ -148,6 +159,7 @@ export class PipelineExecutor implements Executor {
     } finally {
       this.active.delete(task.id);
       ports.release(task.slug);
+      await finishGolden(task, ctx);
     }
   }
 
@@ -198,7 +210,7 @@ export class PipelineExecutor implements Executor {
     for (const [index, def] of pipeline.steps.entries()) {
       const step = steps.get(def.n);
       const finished = step?.status === "done";
-      const gate = this.gateFor(def, mode);
+      const gate = task.golden ? undefined : this.gateFor(def, mode);
 
       if (gate?.when === "before" && !finished) {
         const previous = pipeline.steps[index - 1];
@@ -535,7 +547,7 @@ export class PipelineExecutor implements Executor {
         this.writeArtifact(dir, def, text);
         if (results.some((r) => !r.passed))
           return this.gatesFailed(task, pipeline, def, text, ctx, dir);
-        if (results.length > 0 && ctx.config().journal.enabled) {
+        if (results.length > 0 && ctx.config().journal.enabled && !task.golden) {
           const changed = await git.diffAgainstBase(task.slug);
           await recordFixedGates(ctx, task, worktree, changedFiles(changed));
         }
@@ -614,7 +626,8 @@ export class PipelineExecutor implements Executor {
     const resumeSessionId = this.resumable(task, def.n, ctx);
     // Unattended runs get the strict list; the step's own tools only apply while someone is around.
     // An issue was written by someone else, so it gets the limits of a run nobody is watching.
-    const restricted = this.modeOf(task, ctx) === "night" || task.night || Boolean(task.source);
+    const restricted =
+      this.modeOf(task, ctx) === "night" || task.night || Boolean(task.source || task.golden);
     // `Skill` lets the agent load the skills its instructions name.
     const stepTools = [...expandGates(def.allowedTools, config.gates), "Skill"];
     const unprofiled = restricted
@@ -660,9 +673,10 @@ export class PipelineExecutor implements Executor {
       readsPlan: def.reads.includes("PLAN.md"),
       taskDir: dir,
     });
-    const journal = config.journal.enabled
-      ? await this.journalForRun(task, def, dir, ctx)
-      : undefined;
+    const journal =
+      config.journal.enabled && !task.golden
+        ? await this.journalForRun(task, def, dir, ctx)
+        : undefined;
     const prompt = buildPrompt(task, def, dir, feedback, `${prefix}${journal?.notes ?? ""}`);
     const system = [
       // A review answers in a fixed shape, which leaves no room for a notes block.
@@ -895,6 +909,12 @@ export class PipelineExecutor implements Executor {
     ctx: DaemonContext,
   ): Promise<StepOutcome> {
     ctx.store.append({ type: "step.blocked", taskId: task.id, data: { n: def.n } });
+    if (task.golden) {
+      // Nobody is waiting on a golden run, so getting stuck is its result.
+      const reason = summary.split("\n")[0] ?? "blocked";
+      ctx.store.append({ type: "task.failed", taskId: task.id, data: { reason, step: def.n } });
+      return "stop";
+    }
     await this.writeState(
       task,
       pipeline,

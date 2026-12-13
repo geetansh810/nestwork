@@ -69,6 +69,22 @@ Agents run on your machine, not in a container. The limits above are permission 
 
 `owl merge` lists finished, pushed branches. `owl merge --queue` lands them in order: each is rebased onto the latest base, your checks run again, and the base is fast-forwarded on the remote. `owl merge <task>` lands one. Nothing is merged unless you run it, and nothing is force-pushed.
 
+## Golden tasks and skill health
+
+A golden task is a saved task you rerun to see whether a changed agent or skill still does its job.
+
+```bash
+owl golden add slugify --task "Add a slugify(text) function" --expect "npm test"
+owl golden run slugify      # or `owl golden run` for all of them
+owl golden                  # pass or fail and tokens, against the run before
+```
+
+It is stored in `.nestwork/golden/<name>.yaml` with the commit it starts from, so commit it with the repo. Files in `.nestwork/golden/<name>/` are copied in just before the checks: tests the agent never saw.
+
+A golden run asks nobody, never pushes, neither reads nor writes the journal, runs with the night-run tool limits, and throws its worktree away. A run that would have asked you counts as failed. Each run uses your plan like any other task, and one run of each is weak evidence: models vary from run to run.
+
+`owl health` shows, for each skill, how many of the tasks that used it had work sent back by a review or a check. It tells you where to look, not what is to blame.
+
 ## Approvals on your phone
 
 `owl notify setup` creates a private [ntfy](https://ntfy.sh) topic. Subscribe to it in the ntfy app, then run `owl notify test`. A running daemon picks it up without a restart. When a task needs you, you get a notification with **Approve** and **Reject** buttons. Reject runs the step again; to say what to change, use `owl reject --feedback` at the terminal.
@@ -137,6 +153,7 @@ The policy is applied on each developer's machine, by their own copy of Nestwork
 | `journal`, `merge` | shared notes, landing branches |
 | `intake` | queue labelled GitHub issues |
 | `notify` | approvals on your phone |
+| `golden`, `health` | measure agents and skills |
 | `eject`, `dash` | customise a built-in, open the dashboard |
 
 Every command has `--json`. Exit codes: 0 ok, 1 error, 2 waiting on a person.

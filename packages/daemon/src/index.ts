@@ -21,3 +21,6 @@ export * from "./journal/mcp.js";
 export * from "./organisation/organisation.js";
 export * from "./notify/settings.js";
 export { publish } from "./notify/ntfy.js";
+export { addGolden } from "./golden/files.js";
+export type { GoldenResult, GoldenSummary } from "./golden/results.js";
+export type { SkillHealth } from "./golden/health.js";

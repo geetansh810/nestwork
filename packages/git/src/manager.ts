@@ -120,8 +120,13 @@ export class GitManager {
     return "HEAD";
   }
 
-  async createWorktree(task: { slug: string; track: Track }): Promise<WorktreeInfo> {
-    const baseRef = await this.resolveBaseRef();
+  async createWorktree(task: {
+    slug: string;
+    track: Track;
+    /** A commit to start from in place of the base branch. */
+    from?: string;
+  }): Promise<WorktreeInfo> {
+    const baseRef = task.from ?? (await this.resolveBaseRef());
     const baseSha = await git(this.repoRoot, ["rev-parse", baseRef]);
     const branch = `${BRANCH_PREFIX[task.track]}/${task.slug}`;
     const path = join(WORKTREE_DIR, task.slug);
@@ -189,6 +194,11 @@ export class GitManager {
     }
     this.writeMeta({ ...info, copied: info.copied.filter((f) => result.kept.includes(f.path)) });
     return result;
+  }
+
+  /** For a branch whose work is thrown away, after its worktree is gone. */
+  async deleteBranch(slug: string, track: Track): Promise<void> {
+    await git(this.repoRoot, ["branch", "--quiet", "-D", `${BRANCH_PREFIX[track]}/${slug}`]);
   }
 
   async removeWorktree(slug: string): Promise<void> {
