@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import pkg from "../package.json" with { type: "json" };
 import { buildProgram } from "./program.js";
 
 describe("owl program", () => {
-  it("reports version 0.0.0", () => {
-    expect(buildProgram().version()).toBe("0.0.0");
+  it("reports the package's version", () => {
+    expect(buildProgram().version()).toBe(pkg.version);
   });
 
   it("lists the phase 1 commands", () => {

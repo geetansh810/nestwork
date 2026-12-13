@@ -6,20 +6,26 @@
 
 Run many Claude Code agents in parallel on one machine. Nestwork keeps them inside your CPU, RAM and plan-usage limits, picks a model for each step, and shows everything in a terminal dashboard. It drives your own signed-in `claude`; it never reads or stores credentials.
 
-**Status:** in development and not yet published to npm. Scheduling, pipelines, the dashboard, the journal and the merge queue are built. The Docker sandbox is not.
+**Status:** early release. Scheduling, pipelines, the dashboard, the journal and the merge queue are built; the Docker sandbox is not. Expect rough edges.
 
 ## Install
 
-You need Node 22.12 or newer, pnpm, git and a signed-in [Claude Code](https://claude.com/claude-code) CLI.
+You need Node 22.12 or newer, git and a signed-in [Claude Code](https://claude.com/claude-code) CLI.
+
+```bash
+npm install -g nestwork         # puts `owl` on your PATH
+```
+
+To look around without a repo or any usage: `owl --demo`.
+
+To run it from source instead, you also need pnpm:
 
 ```bash
 git clone https://github.com/geetansh810/nestwork.git
 cd nestwork
 pnpm install && pnpm build
-cd packages/cli && npm link     # puts `owl` on your PATH
+cd packages/cli && npm link
 ```
-
-To look around without a repo or any usage: `owl --demo`.
 
 ## Start
 
