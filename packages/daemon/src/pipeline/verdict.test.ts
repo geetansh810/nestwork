@@ -11,6 +11,13 @@ describe("readVerdict", () => {
       summary: "s",
     });
   });
+  it("finds a labelled verdict at the top of a long answer", () => {
+    const text = `# Review\n\n**Verdict: CHANGES NEEDED.** The code is fine.\n\n${"Detail. ".repeat(200)}\n## Before approval\n- run the tests`;
+    expect(readVerdict(undefined, text)?.verdict).toBe("CHANGES_NEEDED");
+    expect(readVerdict(undefined, `## Verdict\n\n**APPROVE**\n${"x ".repeat(500)}`)?.verdict).toBe(
+      "APPROVE",
+    );
+  });
   it("reads the verdict from the end of the text when there is no structured output", () => {
     expect(readVerdict(undefined, "Looks fine.\n\nAPPROVE")?.verdict).toBe("APPROVE");
     expect(readVerdict(undefined, "Many problems.\nVerdict: changes needed")?.verdict).toBe(

@@ -1,6 +1,9 @@
 export const VERDICTS = ["APPROVE", "CHANGES_NEEDED", "WRONG_REQUIREMENT"] as const;
 export type Verdict = (typeof VERDICTS)[number];
 
+/** The tool `--json-schema` answers through. An agent with a tool list needs it named there. */
+export const VERDICT_TOOL = "StructuredOutput";
+
 /** What a review step must answer with: passed to `claude --json-schema`. */
 export const VERDICT_SCHEMA = {
   type: "object",
@@ -22,6 +25,9 @@ export interface ReviewResult {
   summary: string;
 }
 
+const TAIL_CHARS = 600;
+const SUMMARY_CHARS = 300;
+
 const isVerdict = (value: unknown): value is Verdict =>
   typeof value === "string" && (VERDICTS as readonly string[]).includes(value);
 
@@ -40,7 +46,15 @@ export function readVerdict(structured: unknown, text: string): ReviewResult | u
       };
     }
   }
-  const tail = text.slice(-600).toUpperCase().replaceAll("_", " ");
+  // A labelled verdict counts wherever it is; unlabelled words only count near the end.
+  const labelled = [
+    ...text.matchAll(/\bverdict\b[\s:*#-]*(approve|changes[ _]needed|wrong[ _]requirement)\b/gi),
+  ].at(-1)?.[1];
+  if (labelled) {
+    const verdict = labelled.toUpperCase().replace(" ", "_") as Verdict;
+    return { verdict, issues: [], summary: text.trim().slice(-SUMMARY_CHARS) };
+  }
+  const tail = text.slice(-TAIL_CHARS).toUpperCase().replaceAll("_", " ");
   const found = [
     ["WRONG REQUIREMENT", "WRONG_REQUIREMENT"],
     ["CHANGES NEEDED", "CHANGES_NEEDED"],
@@ -52,7 +66,9 @@ export function readVerdict(structured: unknown, text: string): ReviewResult | u
     const at = tail.lastIndexOf(needle);
     if (at >= 0 && (!best || at > best.at)) best = { at, verdict };
   }
-  return best ? { verdict: best.verdict, issues: [], summary: text.trim().slice(-300) } : undefined;
+  return best
+    ? { verdict: best.verdict, issues: [], summary: text.trim().slice(-SUMMARY_CHARS) }
+    : undefined;
 }
 
 export function formatReview(result: ReviewResult): string {

@@ -378,6 +378,11 @@ describe("review loops", () => {
       .filter((a) => a.includes("--json-schema"))
       .map((a) => a[a.indexOf("--agent") + 1]);
     expect(withSchema).toEqual(["reviewer"]);
+    // Without the tool in its list, an agent cannot answer in the schema at all.
+    for (const a of calls) {
+      const agents = a[a.indexOf("--agents") + 1] ?? "";
+      expect(agents.includes("StructuredOutput")).toBe(a.includes("--json-schema"));
+    }
     expect(calls.filter((a) => !a.includes("--json-schema")).length).toBeGreaterThan(3);
   });
 });

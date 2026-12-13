@@ -30,7 +30,7 @@ import {
   duplicatesFrom,
   findAddedDefinitions,
 } from "./reuse-check.js";
-import { VERDICT_SCHEMA, formatReview, readVerdict } from "./verdict.js";
+import { VERDICT_SCHEMA, VERDICT_TOOL, formatReview, readVerdict } from "./verdict.js";
 import { loadPipeline, readPrompt } from "./load.js";
 import { buildPrompt, buildSystemAddition } from "./prompt.js";
 import type { Pipeline, StepDef } from "./schema.js";
@@ -667,7 +667,10 @@ export class PipelineExecutor implements Executor {
       model,
       ...(agent && {
         agent: agent.name,
-        agentsJson: agentsJsonFor(agent, journal ? [JOURNAL_TOOL] : []),
+        agentsJson: agentsJsonFor(agent, [
+          ...(journal ? [JOURNAL_TOOL] : []),
+          ...(def.review ? [VERDICT_TOOL] : []),
+        ]),
       }),
       ...(journal && { mcpConfig: journal.mcpConfig }),
       pluginDirs: [plugin],
