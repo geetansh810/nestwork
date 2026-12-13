@@ -44,7 +44,8 @@ export const SAMPLE_STATE = {
       "stepName": "push",
       "skipped": [],
       "who": "git-1",
-      "state": "needsYou"
+      "state": "needsYou",
+      "at": "21:41"
     },
     {
       "id": 412,
@@ -54,7 +55,8 @@ export const SAMPLE_STATE = {
       "stepName": "build",
       "skipped": [],
       "who": "fe-dev-1",
-      "state": "running"
+      "state": "running",
+      "at": "21:42"
     },
     {
       "id": 413,
@@ -64,7 +66,8 @@ export const SAMPLE_STATE = {
       "stepName": "build",
       "skipped": [],
       "who": "fe-dev-2",
-      "state": "running"
+      "state": "running",
+      "at": "21:38"
     },
     {
       "id": 414,
@@ -77,7 +80,8 @@ export const SAMPLE_STATE = {
         12
       ],
       "who": "qa-1",
-      "state": "running"
+      "state": "running",
+      "at": "21:39"
     },
     {
       "id": 415,
@@ -87,7 +91,8 @@ export const SAMPLE_STATE = {
       "stepName": "plan review",
       "skipped": [],
       "who": "arch-1",
-      "state": "needsYou"
+      "state": "needsYou",
+      "at": "21:35"
     },
     {
       "id": 416,
@@ -100,7 +105,8 @@ export const SAMPLE_STATE = {
         12
       ],
       "who": "be-dev-1",
-      "state": "running"
+      "state": "running",
+      "at": "21:36"
     },
     {
       "id": 418,
@@ -111,6 +117,7 @@ export const SAMPLE_STATE = {
       "skipped": [],
       "who": "be-dev-2",
       "state": "paused",
+      "at": "21:40",
       "note": "next try on opus"
     }
   ],

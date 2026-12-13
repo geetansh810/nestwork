@@ -130,6 +130,16 @@ const clock = (at: number) => {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
 
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+
+/** A bare time would mislead for anything from an earlier day. */
+const stamp = (at: number, now: number) => {
+  const d = new Date(at);
+  return d.toDateString() === new Date(now).toDateString()
+    ? clock(at)
+    : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+};
+
 /** One line of the work log, or undefined for events that are not worth a row. */
 export function toWorkLogRow(
   event: NestworkEvent,
@@ -338,10 +348,14 @@ export function buildViewModel(input: BuildInput): ViewModel {
   const pacer = overview.status.pacer;
   const res = overview.status.resources;
 
+  // Events arrive oldest first, so the last one for a task wins.
+  const lastEventAt = new Map(events.map((e) => [e.taskId, e.at]));
+
   const taskVms = active
     .filter((t) => t.state !== "queued")
     .map((t) => {
       const known = new Set(t.pipelineSteps.map((s) => s.n));
+      const lastAt = lastEventAt.get(t.id) ?? t.lastRun?.endedAt ?? t.lastRun?.startedAt;
       return {
         id: t.id,
         slug: t.slug,
@@ -354,6 +368,7 @@ export function buildViewModel(input: BuildInput): ViewModel {
           : [],
         who: t.lastRun?.agent ?? "-",
         state: STATE[t.state],
+        ...(lastAt !== undefined && { at: stamp(lastAt, now) }),
         ...nextStep(t),
         ...(t.state === "paused" && pacer && pacer.state !== "open"
           ? { note: "usage pacing" }

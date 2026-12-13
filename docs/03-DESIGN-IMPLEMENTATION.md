@@ -101,7 +101,7 @@ This replaces the panels drawn in `01-main.png` and `05-narrow.png`, which the d
 - **Shows, top to bottom:**
   1. `Header`: wordmark, repo, branch and mode; only the counts that are not zero.
   2. One line of figures: cpu, ram, claude usage, tokens today. A figure turns amber only near its limit.
-  3. One list, a row per task, grouped needs you, running, paused, queued. Each row: glyph, id, title, what it is doing, one dot per step of its own pipeline (`●` done, `◉` now, `○` to do), agent and tokens (from 110 columns).
+  3. One list, a row per task, grouped needs you, running, paused, queued. Each row: glyph, id, title, what it is doing, one dot per step of its own pipeline (`●` done, `◉` now, `○` to do), when it last did something (`21:42`, or `12 Dec` from an earlier day), agent and tokens (from 110 columns).
   4. A preview of the selected task: the start of the plan or text waiting for approval, otherwise its step and latest output, with the keys that act on it.
   5. Queue, merge queue (only when not empty) and the latest work-log lines.
   6. `NavBar`.

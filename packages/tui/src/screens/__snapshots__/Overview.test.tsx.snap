@@ -33,17 +33,17 @@ exports[`overview snapshots from the sample state > 80 columns x 24 rows 1`] = `
  cpu 61%   ram 9.8/12G   usage 58%   tokens 412k
 
  NEEDS YOU
-▎◐ 410  settings tabs           approve push      ●●●●●●●●●●●●●●●●◉
- ◐ 415  search v2               approve plan      ●●●●●◉○○○○○○○○○○○
+▎◐ 410  settings tabs           approve push      ●●●●●●●●●●●●●●●●◉  21:41
+ ◐ 415  search v2               approve plan      ●●●●●◉○○○○○○○○○○○  21:35
 
  RUNNING
- ● 412  dark mode               build             ●●●●●●●◉○○○○○○○○○
- ● 413  empty states            build             ●●●●●●●◉○○○○○○○○○
- ● 414  flaky checkout          run tests         ●●●●●●●●●●◉○○○○
- ● 416  login rate limit        build             ●●●●●●◉○○○○○○○○
+ ● 412  dark mode               build             ●●●●●●●◉○○○○○○○○○  21:42
+ ● 413  empty states            build             ●●●●●●●◉○○○○○○○○○  21:38
+ ● 414  flaky checkout          run tests         ●●●●●●●●●●◉○○○○    21:39
+ ● 416  login rate limit        build             ●●●●●●◉○○○○○○○○    21:36
 
  PAUSED
- ‖ 418  export csv              paused · next tr… ●●●●●●●◉○○○○○○○○○
+ ‖ 418  export csv              paused · next tr… ●●●●●●●◉○○○○○○○○○  21:40
 
 ── settings tabs ───────────────────────────────────────────────── git · haiku
   Push feat/settings-tabs (6 files, +212 -14)
@@ -60,17 +60,17 @@ exports[`overview snapshots from the sample state > 80 columns x 26 rows 1`] = `
  cpu 61%   ram 9.8/12G   usage 58%   tokens 412k
 
  NEEDS YOU
-▎◐ 410  settings tabs           approve push      ●●●●●●●●●●●●●●●●◉
- ◐ 415  search v2               approve plan      ●●●●●◉○○○○○○○○○○○
+▎◐ 410  settings tabs           approve push      ●●●●●●●●●●●●●●●●◉  21:41
+ ◐ 415  search v2               approve plan      ●●●●●◉○○○○○○○○○○○  21:35
 
  RUNNING
- ● 412  dark mode               build             ●●●●●●●◉○○○○○○○○○
- ● 413  empty states            build             ●●●●●●●◉○○○○○○○○○
- ● 414  flaky checkout          run tests         ●●●●●●●●●●◉○○○○
- ● 416  login rate limit        build             ●●●●●●◉○○○○○○○○
+ ● 412  dark mode               build             ●●●●●●●◉○○○○○○○○○  21:42
+ ● 413  empty states            build             ●●●●●●●◉○○○○○○○○○  21:38
+ ● 414  flaky checkout          run tests         ●●●●●●●●●●◉○○○○    21:39
+ ● 416  login rate limit        build             ●●●●●●◉○○○○○○○○    21:36
 
  PAUSED
- ‖ 418  export csv              paused · next tr… ●●●●●●●◉○○○○○○○○○
+ ‖ 418  export csv              paused · next tr… ●●●●●●●◉○○○○○○○○○  21:40
 
 ── settings tabs ───────────────────────────────────────────────── git · haiku
   Push feat/settings-tabs (6 files, +212 -14)
@@ -89,17 +89,17 @@ exports[`overview snapshots from the sample state > 120 columns x 24 rows 1`] = 
  cpu 61%   ram 9.8/12G   claude usage 58%   tokens today 412k (38% saved)
 
  NEEDS YOU
-▎◐ 410  settings tabs           approve push               ●●●●●●●●●●●●●●●●◉  git-1            3k
- ◐ 415  search v2               approve plan               ●●●●●◉○○○○○○○○○○○  arch-1          27k
+▎◐ 410  settings tabs           approve push               ●●●●●●●●●●●●●●●●◉  21:41  git-1            3k
+ ◐ 415  search v2               approve plan               ●●●●●◉○○○○○○○○○○○  21:35  arch-1          27k
 
  RUNNING
- ● 412  dark mode               build                      ●●●●●●●◉○○○○○○○○○  fe-dev-1        42k
- ● 413  empty states            build                      ●●●●●●●◉○○○○○○○○○  fe-dev-2        12k
- ● 414  flaky checkout          run tests                  ●●●●●●●●●●◉○○○○    qa-1            18k
- ● 416  login rate limit        build                      ●●●●●●◉○○○○○○○○    be-dev-1        31k
+ ● 412  dark mode               build                      ●●●●●●●◉○○○○○○○○○  21:42  fe-dev-1        42k
+ ● 413  empty states            build                      ●●●●●●●◉○○○○○○○○○  21:38  fe-dev-2        12k
+ ● 414  flaky checkout          run tests                  ●●●●●●●●●●◉○○○○    21:39  qa-1            18k
+ ● 416  login rate limit        build                      ●●●●●●◉○○○○○○○○    21:36  be-dev-1        31k
 
  PAUSED
- ‖ 418  export csv              paused · next try on opus  ●●●●●●●◉○○○○○○○○○  be-dev-2         9k
+ ‖ 418  export csv              paused · next try on opus  ●●●●●●●◉○○○○○○○○○  21:40  be-dev-2         9k
 
 ── settings tabs ───────────────────────────────────────────────────────────────────────────────────────── git · haiku
   Push feat/settings-tabs (6 files, +212 -14)
@@ -116,17 +116,17 @@ exports[`overview snapshots from the sample state > 120 columns x 36 rows 1`] = 
  cpu 61%   ram 9.8/12G   claude usage 58%   tokens today 412k (38% saved)
 
  NEEDS YOU
-▎◐ 410  settings tabs           approve push               ●●●●●●●●●●●●●●●●◉  git-1            3k
- ◐ 415  search v2               approve plan               ●●●●●◉○○○○○○○○○○○  arch-1          27k
+▎◐ 410  settings tabs           approve push               ●●●●●●●●●●●●●●●●◉  21:41  git-1            3k
+ ◐ 415  search v2               approve plan               ●●●●●◉○○○○○○○○○○○  21:35  arch-1          27k
 
  RUNNING
- ● 412  dark mode               build                      ●●●●●●●◉○○○○○○○○○  fe-dev-1        42k
- ● 413  empty states            build                      ●●●●●●●◉○○○○○○○○○  fe-dev-2        12k
- ● 414  flaky checkout          run tests                  ●●●●●●●●●●◉○○○○    qa-1            18k
- ● 416  login rate limit        build                      ●●●●●●◉○○○○○○○○    be-dev-1        31k
+ ● 412  dark mode               build                      ●●●●●●●◉○○○○○○○○○  21:42  fe-dev-1        42k
+ ● 413  empty states            build                      ●●●●●●●◉○○○○○○○○○  21:38  fe-dev-2        12k
+ ● 414  flaky checkout          run tests                  ●●●●●●●●●●◉○○○○    21:39  qa-1            18k
+ ● 416  login rate limit        build                      ●●●●●●◉○○○○○○○○    21:36  be-dev-1        31k
 
  PAUSED
- ‖ 418  export csv              paused · next try on opus  ●●●●●●●◉○○○○○○○○○  be-dev-2         9k
+ ‖ 418  export csv              paused · next try on opus  ●●●●●●●◉○○○○○○○○○  21:40  be-dev-2         9k
 
 ── settings tabs ───────────────────────────────────────────────────────────────────────────────────────── git · haiku
   Push feat/settings-tabs (6 files, +212 -14)
@@ -155,17 +155,17 @@ exports[`overview snapshots from the sample state > 200 columns x 36 rows 1`] = 
  cpu 61%   ram 9.8/12G   claude usage 58%   tokens today 412k (38% saved)
 
  NEEDS YOU
-▎◐ 410  settings tabs           approve push               ●●●●●●●●●●●●●●●●◉  git-1            3k
- ◐ 415  search v2               approve plan               ●●●●●◉○○○○○○○○○○○  arch-1          27k
+▎◐ 410  settings tabs           approve push               ●●●●●●●●●●●●●●●●◉  21:41  git-1            3k
+ ◐ 415  search v2               approve plan               ●●●●●◉○○○○○○○○○○○  21:35  arch-1          27k
 
  RUNNING
- ● 412  dark mode               build                      ●●●●●●●◉○○○○○○○○○  fe-dev-1        42k
- ● 413  empty states            build                      ●●●●●●●◉○○○○○○○○○  fe-dev-2        12k
- ● 414  flaky checkout          run tests                  ●●●●●●●●●●◉○○○○    qa-1            18k
- ● 416  login rate limit        build                      ●●●●●●◉○○○○○○○○    be-dev-1        31k
+ ● 412  dark mode               build                      ●●●●●●●◉○○○○○○○○○  21:42  fe-dev-1        42k
+ ● 413  empty states            build                      ●●●●●●●◉○○○○○○○○○  21:38  fe-dev-2        12k
+ ● 414  flaky checkout          run tests                  ●●●●●●●●●●◉○○○○    21:39  qa-1            18k
+ ● 416  login rate limit        build                      ●●●●●●◉○○○○○○○○    21:36  be-dev-1        31k
 
  PAUSED
- ‖ 418  export csv              paused · next try on opus  ●●●●●●●◉○○○○○○○○○  be-dev-2         9k
+ ‖ 418  export csv              paused · next try on opus  ●●●●●●●◉○○○○○○○○○  21:40  be-dev-2         9k
 
 ── settings tabs ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── git · haiku
   Push feat/settings-tabs (6 files, +212 -14)

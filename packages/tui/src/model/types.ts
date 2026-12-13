@@ -19,6 +19,8 @@ export interface TaskVm {
   who: string;
   state: VmState;
   note?: string;
+  /** When it last did something: `21:42` today, `12 Dec` before that. */
+  at?: string;
   /** The step after this one and who runs it, e.g. `8 code review by arch-1`. */
   next?: string;
 }

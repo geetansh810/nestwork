@@ -94,6 +94,16 @@ describe("buildViewModel", () => {
     expect(vm.agents.map((a) => a.name)).toEqual(["dev-1", "dev-2", "dev-3", "dev-4"]);
   });
 
+  it("stamps a task with a time today and a date before that", () => {
+    const at = (startedAt: number) => {
+      const t = task(1, "running");
+      const lastRun = t.lastRun && { ...t.lastRun, startedAt, endedAt: null };
+      return build(overview([{ ...t, lastRun }])).tasks[0]?.at;
+    };
+    expect(at(NOW - 5 * MIN)).toBe("21:40");
+    expect(at(new Date(2026, 11, 12, 9, 0).getTime())).toBe("12 Dec");
+  });
+
   it("fills the header, meters and usage from the daemon and the config", () => {
     const vm = build(overview([task(1, "running")]));
     expect(vm.repo).toMatchObject({

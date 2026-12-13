@@ -6,13 +6,13 @@
   "usage": { "percent": 58, "estimate": true, "pacing": "on", "pauseAt": 80 },
   "tokensToday": { "total": 412000, "savedVsAllOpusPercent": 38, "savedTokens": 253000 },
   "tasks": [
-    { "id": 410, "slug": "settings-tabs",    "track": "feature", "step": 16, "stepName": "push",         "skipped": [],      "who": "git-1",    "state": "needsYou" },
-    { "id": 412, "slug": "dark-mode",        "track": "feature", "step": 7,  "stepName": "build",        "skipped": [],      "who": "fe-dev-1", "state": "running" },
-    { "id": 413, "slug": "empty-states",     "track": "feature", "step": 7,  "stepName": "build",        "skipped": [],      "who": "fe-dev-2", "state": "running" },
-    { "id": 414, "slug": "flaky-checkout",   "track": "bugfix",  "step": 11, "stepName": "run tests",    "skipped": [2, 12], "who": "qa-1",     "state": "running" },
-    { "id": 415, "slug": "search-v2",        "track": "feature", "step": 5,  "stepName": "plan review",  "skipped": [],      "who": "arch-1",   "state": "needsYou" },
-    { "id": 416, "slug": "login-rate-limit", "track": "bugfix",  "step": 7,  "stepName": "build",        "skipped": [2, 12], "who": "be-dev-1", "state": "running" },
-    { "id": 418, "slug": "export-csv",       "track": "feature", "step": 7,  "stepName": "build",        "skipped": [],      "who": "be-dev-2", "state": "paused", "note": "next try on opus" }
+    { "id": 410, "slug": "settings-tabs",    "track": "feature", "step": 16, "stepName": "push",         "skipped": [],      "who": "git-1",    "state": "needsYou", "at": "21:41" },
+    { "id": 412, "slug": "dark-mode",        "track": "feature", "step": 7,  "stepName": "build",        "skipped": [],      "who": "fe-dev-1", "state": "running", "at": "21:42" },
+    { "id": 413, "slug": "empty-states",     "track": "feature", "step": 7,  "stepName": "build",        "skipped": [],      "who": "fe-dev-2", "state": "running", "at": "21:38" },
+    { "id": 414, "slug": "flaky-checkout",   "track": "bugfix",  "step": 11, "stepName": "run tests",    "skipped": [2, 12], "who": "qa-1",     "state": "running", "at": "21:39" },
+    { "id": 415, "slug": "search-v2",        "track": "feature", "step": 5,  "stepName": "plan review",  "skipped": [],      "who": "arch-1",   "state": "needsYou", "at": "21:35" },
+    { "id": 416, "slug": "login-rate-limit", "track": "bugfix",  "step": 7,  "stepName": "build",        "skipped": [2, 12], "who": "be-dev-1", "state": "running", "at": "21:36" },
+    { "id": 418, "slug": "export-csv",       "track": "feature", "step": 7,  "stepName": "build",        "skipped": [],      "who": "be-dev-2", "state": "paused", "at": "21:40", "note": "next try on opus" }
   ],
   "agents": [
     { "name": "fe-dev-1", "role": "frontend",  "model": "sonnet", "task": 412, "text": "dark mode toggle",          "state": "running",  "tokens": 42000, "minutes": 12, "source": "repo",

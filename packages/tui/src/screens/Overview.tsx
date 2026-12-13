@@ -15,7 +15,11 @@ export interface OverviewProps {
 }
 
 const LAST_STEP = 16;
+/** Holds `21:42` or `12 Dec`. */
+const STAMP_WIDTH = 7;
 const WHO_FROM_COLUMNS = 110;
+/** Cells every width has; the agent and its tokens come after them. */
+const WHO_AFTER = 6;
 const ROW_GUTTER = 1;
 const MIN_TITLE = 24;
 const TITLE_SPACE = 4;
@@ -102,7 +106,11 @@ function StepDots({ task }: { task: TaskVm }) {
 /** Wide enough for the longest title, and no wider, so what follows stays close to it. */
 function columnsFor(width: number, narrow: boolean, longestTitle: number): Column[] {
   const lead: Column[] = [{ width: 2 }, { width: 5 }];
-  const rest: Column[] = [{ width: narrow ? 18 : 27 }, { width: LAST_STEP + 3 }];
+  const rest: Column[] = [
+    { width: narrow ? 18 : 27 },
+    { width: LAST_STEP + 3 },
+    { width: STAMP_WIDTH },
+  ];
   // The agent and its tokens are the first to go: they are one key away.
   if (width >= WHO_FROM_COLUMNS) rest.push({ width: 14 }, { width: 6, align: "right" });
   const taken = [...lead, ...rest].reduce((sum, c) => sum + Number(c.width), ROW_GUTTER);
@@ -146,7 +154,8 @@ const TaskRow = memo(function TaskRow({
         { text: titleOf(task), ...(selected && { bold: true }) },
         { text: status, ...(tone ? { role: tone } : { role: "muted" as const }) },
         <StepDots key="s" task={task} />,
-        ...(columns.length > 5
+        { text: task.at ?? "", role: "muted" },
+        ...(columns.length > WHO_AFTER
           ? [
               { text: task.who, role: "muted" as const },
               { text: tokens === undefined ? "" : fmtTokens(tokens), role: "muted" as const },

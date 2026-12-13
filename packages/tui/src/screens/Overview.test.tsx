@@ -39,6 +39,7 @@ describe("overview content", () => {
       "RUNNING",
       "PAUSED",
       "approve push",
+      "21:42",
       "approve plan",
       "a approve",
       "r reject",
