@@ -1,6 +1,14 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { NESTWORK_DIR, loadConfig, type Config, type Mode } from "@nestwork/core";
+import {
+  NESTWORK_DIR,
+  applyPolicy,
+  loadConfig,
+  stricterMode,
+  type Config,
+  type Mode,
+} from "@nestwork/core";
+import { loadOrganisation, type Organisation } from "./organisation/organisation.js";
 import { mergeItems } from "./merge/queue.js";
 import { GitManager, PortAllocator } from "@nestwork/git";
 import { EventStore } from "@nestwork/store";
@@ -57,6 +65,7 @@ function applyOverrides(config: Config, overrides: ConfigOverrides = {}): Config
 }
 
 export class Daemon {
+  private organisation: Organisation = { warnings: [] };
   private server: RpcServer | undefined;
   private store: EventStore | undefined;
   private services: DaemonService[] = [];
@@ -90,6 +99,7 @@ export class Daemon {
 
     try {
       this.config = applyOverrides(loadConfig(repoRoot), this.options.overrides);
+      this.useOrganisation(await loadOrganisation(repoRoot, this.config.organisation.policy), log);
       const store = EventStore.open(stateDbPath(repoRoot));
       this.store = store;
 
@@ -111,6 +121,11 @@ export class Daemon {
         ports: new PortAllocator(this.config.limits.ports),
         config: () => this.requireConfig(),
         mode: () => this.currentMode(),
+        policy: () => this.organisation.policy,
+        refreshOrganisation: async () => {
+          const url = this.requireConfig().organisation.policy;
+          this.useOrganisation(await loadOrganisation(repoRoot, url), log);
+        },
         gates: [],
         log,
       };
@@ -187,12 +202,18 @@ export class Daemon {
 
   private requireConfig(): Config {
     if (!this.config) throw new Error("Daemon is not started");
-    return this.config;
+    return applyPolicy(this.config, this.organisation.policy);
+  }
+
+  private useOrganisation(organisation: Organisation, log: (message: string) => void): void {
+    this.organisation = organisation;
+    for (const warning of organisation.warnings) log(warning);
   }
 
   private currentMode(): Mode {
     const last = this.eventStore.events({ types: ["mode.changed"] }).at(-1);
-    return (last?.data["mode"] as Mode | undefined) ?? this.requireConfig().mode;
+    const config = this.requireConfig();
+    return stricterMode((last?.data["mode"] as Mode | undefined) ?? config.mode, config.maxMode);
   }
 
   /**

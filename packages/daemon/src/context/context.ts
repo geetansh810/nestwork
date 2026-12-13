@@ -1,3 +1,4 @@
+import { allowedModel } from "@nestwork/core";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ClaudeRunner } from "@nestwork/adapter-claude";
@@ -52,6 +53,7 @@ export async function summaryFor(
   const content = readFileSync(join(worktree, path), "utf8").slice(0, MAX_FILE_CHARS);
   const config = ctx.config();
   const runId = newRunId();
+  const model = allowedModel(SUMMARY_MODEL, config.routing.allowed);
   const handle = new ClaudeRunner({
     binary: config.claude.binary,
     extraArgs: config.claude.extraArgs,
@@ -59,7 +61,7 @@ export async function summaryFor(
     cwd: worktree,
     prompt: `Summarise this file for a developer who has not seen it. At most 4 lines: what it is for, its main exports or entry points, and anything surprising.\n\nFile: ${path}\n\n${content}`,
     appendPrompt: "Answer with the summary only.",
-    model: SUMMARY_MODEL,
+    model,
     allowedTools: [],
     permissionMode: "dontAsk",
     permissionPrompts: "none",
@@ -74,7 +76,7 @@ export async function summaryFor(
       step,
       agent: `summarizer-${task.id}`,
       role: "summarizer",
-      model: SUMMARY_MODEL,
+      model,
       source: "built-in",
       routedBecause: "file summary",
     },

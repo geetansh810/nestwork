@@ -69,6 +69,35 @@ Agents run on your machine, not in a container. The limits above are permission 
 
 `owl merge` lists finished, pushed branches. `owl merge --queue` lands them in order: each is rebased onto the latest base, your checks run again, and the base is fast-forwarded on the remote. `owl merge <task>` lands one. Nothing is merged unless you run it, and nothing is force-pushed.
 
+## Organisations
+
+Put a `policy.yaml` in a git repo your developers can read, and name it in each project's config:
+
+```yaml
+organisation:
+  policy: git@example.com:acme/nestwork-policy.git
+```
+
+```yaml
+# policy.yaml: every key is optional
+maxMode: gated                     # step, gated or night
+allowedModels: [haiku, sonnet]
+tokenBudgetPerTask: 1000000
+pauseAt: 70
+requiredSteps: [code review, hygiene]
+personSteps: [plan review]         # these always wait for a person
+protected: ["deploy/**"]
+secretScan: true
+highRiskAt: 40
+roles: { developer: tests }        # full, tests or read-only
+registry: git@example.com:acme/agents.git   # agents/*.md and skills/*/SKILL.md
+audit: git@example.com:acme/audit.git       # one file per approval and merge
+```
+
+A policy only makes rules stricter. A pipeline without a required step is refused, so `requiredSteps` can rule out the `quick` track. Shared agents rank below the repo's and the developer's own. The daemon refreshes the policy every 15 minutes, keeps the last copy when offline, and will not start if it never got one.
+
+The policy is applied on each developer's machine, by their own copy of Nestwork. It guards against mistakes, not against someone who edits their config to remove it.
+
 ## Commands
 
 | Command | What it does |

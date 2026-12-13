@@ -14,7 +14,7 @@ export const APPROVAL_KINDS = [
 ] as const;
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 export const APPROVAL_DECISIONS = ["approved", "rejected"] as const;
-export const RUN_SOURCES = ["repo", "user", "built-in"] as const;
+export const RUN_SOURCES = ["repo", "user", "team", "built-in"] as const;
 
 export const TaskSchema = z.object({
   id: z.number().int().positive(),

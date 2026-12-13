@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { journalRepo } from "./journal/capture.js";
+import { missingSteps } from "./organisation/pipeline-policy.js";
 import { exportLearnings } from "./journal/export.js";
 import { refreshStale, removeEntry, verifyEntry } from "./journal/journal.js";
 import { formatEntries, rankEntries } from "./journal/rank.js";
@@ -21,6 +22,7 @@ import {
   type LogKind,
   type NestworkEvent,
   type Task,
+  stricterMode,
 } from "@nestwork/core";
 import type { DaemonContext } from "./context.js";
 import { ERR, RpcFailure, appError } from "./rpc-protocol.js";
@@ -102,6 +104,13 @@ function parse<T extends z.ZodType>(schema: T, params: unknown): z.output<T> {
 }
 
 /** A task by id, slug or the name of an agent that is running on it. */
+/** Said at queue time, so the answer arrives before any agent has spent a token. */
+function policyRefusal(context: DaemonContext, name: string): string | undefined {
+  const policy = context.policy();
+  if (!policy?.requiredSteps.length) return undefined;
+  return missingSteps(loadPipeline(context.repoRoot, name), policy);
+}
+
 export function resolveTask(context: DaemonContext, value: string | number): Task {
   const { store } = context;
   const asNumber =
@@ -438,6 +447,8 @@ export function buildMethods(
       for (const id of input.dependsOn) {
         if (!store.task(id)) throw appError(`Depends on task ${id}, which does not exist`);
       }
+      const refused = policyRefusal(context, input.pipeline ?? input.track);
+      if (refused) throw appError(refused);
       const slug = uniqueSlug(input.slug ?? input.title, new Set(store.tasks().map((t) => t.slug)));
       return store.queueTask({
         slug,
@@ -487,6 +498,9 @@ export function buildMethods(
     "mode.set": (params) => {
       const { mode } = parse(schemas.mode, params);
       const previous = context.mode();
+      const { maxMode } = context.config();
+      if (stricterMode(mode, maxMode) !== mode)
+        throw appError(`Your organisation allows at most ${maxMode} mode.`);
       if (mode !== previous) store.append({ type: "mode.changed", data: { mode, previous } });
       return { mode, previous };
     },

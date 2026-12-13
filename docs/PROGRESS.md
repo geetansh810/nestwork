@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P3.06 Docker sandbox image: needs a decision on how claude signs in inside the container. Also open: the routing comparison (see the exit check runs below).
+**Next step:** P4.02 work intake. Still open: P3.06 (needs a decision on how claude signs in inside the container) and the routing comparison.
 
 ## Phase 1: scheduler and dashboard
 
@@ -113,8 +113,20 @@ Plan section 9.
 - **Changed afterwards, at the developer's request:** passing checks or an approval no longer verifies a task's notes. Only `v` / `owl journal verify`, fixed check failures and rejection feedback give ✓.
 - **Open:** repos set up earlier keep their own pipeline files, so they do not get the checks permission. The feature track runs the design step on tasks with no UI.
 
+## Phase 4: team and integrations
+
+Started before the phase 3 exit check was fully met, at the developer's request. Steps from plan section 9:
+
+- [x] P4.01 Organisation policy repo, shared registry and audit log
+- [ ] P4.02 Work intake from GitHub, GitLab or Jira issues and CI failures
+- [ ] P4.03 Approvals away from the desk
+- [ ] P4.04 Golden tasks and skill health
+- [ ] P4.05 Codex and Gemini CLI adapters
+- [ ] P4.06 VS Code panel
+
 ## Decisions made during the build
 
 Record any change to plan section 1 here, with the reason.
 
 - **P1.04:** `--append-system-prompt-file` does not exist in Claude Code 2.1.346; the adapter passes `--append-system-prompt <text>`. `rate_limit_event` gives real 5-hour and 7-day utilisation, so the pacer reads it instead of only estimating. Details in `docs/CLAUDE-CLI-CONTRACT.md`.
+| 2026-12-13 | P4.01 | Organisation policy from a git repo (only ever stricter), shared agents and skills (source "team"), and an audit repo with one file per approval and merge | Network access and the choice of Claude setup from the ideation list are not policy keys: Nestwork cannot enforce them. Unknown policy keys are refused. |

@@ -3,7 +3,13 @@ import { cpus, freemem, totalmem } from "node:os";
 import { promisify } from "node:util";
 import { TESTED_CLAUDE_VERSION } from "@nestwork/adapter-claude";
 import { ConfigSchema, loadConfig } from "@nestwork/core";
-import { isDaemonUp, pluginOverlaps, loadPipeline, socketPath } from "@nestwork/daemon";
+import {
+  isDaemonUp,
+  pluginOverlaps,
+  loadPipeline,
+  loadOrganisation,
+  socketPath,
+} from "@nestwork/daemon";
 import { EXIT, type CommandResult } from "../result.js";
 import { formatRoles, rolesReport, stackNames, type RoleSource } from "./library.js";
 import { findRepoRoot } from "./init.js";
@@ -62,7 +68,14 @@ export async function runDoctor(cwd: string): Promise<CommandResult> {
     add("Repository", "warn", "not inside a git repo; owl init needs one");
   }
 
-  const config = repoRoot ? loadConfigSafe(repoRoot) : ConfigSchema.parse({});
+  let config = ConfigSchema.parse({});
+  if (repoRoot) {
+    try {
+      config = loadConfig(repoRoot);
+    } catch (error) {
+      add("Config", "fail", error instanceof Error ? error.message : "cannot be read");
+    }
+  }
   const binary = config.claude.binary;
   const claudeVersion = (await output(binary, ["--version"]))?.split(" ")[0];
   if (!claudeVersion) {
@@ -95,6 +108,19 @@ export async function runDoctor(cwd: string): Promise<CommandResult> {
     "ok",
     `${cores} cores, ${(totalmem() / BYTES_PER_GB).toFixed(0)} GB RAM (${(freemem() / BYTES_PER_GB).toFixed(1)} GB free)`,
   );
+
+  if (repoRoot && config.organisation.policy) {
+    try {
+      const { warnings } = await loadOrganisation(repoRoot, config.organisation.policy);
+      add(
+        "Organisation",
+        warnings.length ? "warn" : "ok",
+        warnings[0] ?? config.organisation.policy,
+      );
+    } catch (error) {
+      add("Organisation", "fail", error instanceof Error ? error.message : "cannot load policy");
+    }
+  }
 
   if (repoRoot) {
     try {
@@ -160,12 +186,4 @@ export async function runDoctor(cwd: string): Promise<CommandResult> {
     text,
     data: { checks, roles, stacks, ok: worst !== "fail" },
   };
-}
-
-function loadConfigSafe(repoRoot: string) {
-  try {
-    return loadConfig(repoRoot);
-  } catch {
-    return ConfigSchema.parse({});
-  }
 }

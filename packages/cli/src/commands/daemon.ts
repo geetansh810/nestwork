@@ -1,5 +1,6 @@
+import { CliError } from "../result.js";
 import { spawn } from "node:child_process";
-import { closeSync, mkdirSync, openSync } from "node:fs";
+import { closeSync, fstatSync, mkdirSync, openSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import {
   RpcClient,
@@ -76,6 +77,8 @@ export interface UpReport {
 }
 
 /** Starts the daemon detached and waits until it answers. */
+const START_FAILED = "daemon failed to start: ";
+
 export async function runUp(
   cwd: string,
   options: UpOptions,
@@ -92,15 +95,22 @@ export async function runUp(
   const log = daemonLogPath(repoRoot);
   mkdirSync(dirname(log), { recursive: true });
   const fd = openSync(log, "a");
+  const logged = fstatSync(fd).size;
   const args = [entry, "__daemon", "--repo", repoRoot];
   for (const [flag, value] of Object.entries(options))
     if (value) args.push(`--${toKebab(flag)}`, value);
   const child = spawn(process.execPath, args, { detached: true, stdio: ["ignore", fd, fd] });
   child.unref();
   closeSync(fd);
+  let exited = false;
+  child.once("exit", () => (exited = true));
 
   const deadline = Date.now() + STARTUP_TIMEOUT_MS;
   while (!(await isDaemonUp(socket))) {
+    if (exited) {
+      const reason = readFileSync(log).subarray(logged).toString().split(START_FAILED)[1];
+      throw new CliError(`The daemon did not start: ${reason?.split("\n")[0] ?? `see ${log}`}`);
+    }
     if (Date.now() > deadline) throw new Error(`The daemon did not start in time. See ${log}`);
     await sleep(POLL_MS);
   }
@@ -146,11 +156,18 @@ export async function runDown(cwd: string): Promise<DownReport> {
 
 /** The detached process behind `owl up`: runs until stopped. */
 export async function runDaemonProcess(repoRoot: string, options: UpOptions): Promise<void> {
-  const daemon = await runDaemon({
-    repoRoot,
-    overrides: toOverrides(options),
-    services: defaultServices(),
-    log: (message) => process.stdout.write(`${new Date().toISOString()} ${message}\n`),
-  });
-  await daemon.stopped;
+  const log = (message: string) => process.stdout.write(`${new Date().toISOString()} ${message}\n`);
+  try {
+    const daemon = await runDaemon({
+      repoRoot,
+      overrides: toOverrides(options),
+      services: defaultServices(),
+      log,
+    });
+    await daemon.stopped;
+  } catch (error) {
+    // `owl up` reads this line back, so the person sees why without opening the log.
+    log(`${START_FAILED}${error instanceof Error ? error.message.replace(/\n/g, " ") : error}`);
+    process.exitCode = 1;
+  }
 }

@@ -56,6 +56,11 @@ const routing = z.object({
   escalateAfter: z.number().int().min(1).max(10).default(2),
   /** The strongest model the router may pick. */
   neverAbove: z.enum(MODEL_TIERS).default("opus"),
+  /** The models that may be used at all. An organisation policy can shorten the list. */
+  allowed: z
+    .array(z.enum(MODEL_TIERS))
+    .min(1)
+    .default([...MODEL_TIERS]),
   /** Runs of a role and model needed before this repo's own results steer the choice. */
   learnAfterRuns: z.number().int().min(2).max(100).default(5),
 });
@@ -166,12 +171,20 @@ const gates = z
   // Teams add their own named checks, which a pipeline step can then ask for.
   .catchall(z.string());
 
+const organisation = z.object({
+  /** Git repo holding the organisation's `policy.yaml`. */
+  policy: z.string().min(1).optional(),
+});
+
 export const ConfigSchema = z.object({
   version: z.literal(CONFIG_VERSION).default(CONFIG_VERSION),
   base: z.string().min(1).default(DEFAULT_BASE),
   limits: limits.prefault({}),
   pacing: pacing.prefault({}),
   mode: z.enum(MODES).default("gated"),
+  /** The most unattended mode that may be chosen, from `step` up to `night`. */
+  maxMode: z.enum(MODES).default("night"),
+  organisation: organisation.prefault({}),
   git: git.prefault({}),
   longCommands: z.enum(["run", "hand-over"]).default("run"),
   claude: claude.prefault({}),

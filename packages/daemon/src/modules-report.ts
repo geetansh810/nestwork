@@ -24,7 +24,7 @@ function libraryCounts(repoRoot: string): ModulesReport["library"] {
   const skills = new Set([...own.repo, ...own.user, ...Object.keys(BUILTIN_SKILLS)]);
   return {
     repo: count("repo"),
-    user: count("user"),
+    user: count("user") + count("team"),
     builtin: count("built-in"),
     skills: [...skills].filter((name) => skillSource(name, { repoRoot })).length,
   };

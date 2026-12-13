@@ -14,8 +14,9 @@ import {
   type AgentDef,
 } from "@nestwork/library";
 import { NESTWORK_DIR } from "@nestwork/core";
+import { organisationDir } from "./organisation/repo.js";
 
-export type Source = "repo" | "user" | "built-in";
+export type Source = "repo" | "user" | "team" | "built-in";
 
 export interface Lookup {
   repoRoot: string;
@@ -80,22 +81,27 @@ export function readAgentFile(file: string): ReadAgent {
 const userHome = (l: Lookup) => l.home ?? homedir();
 
 const agentFile = (base: string, name: string) => join(base, ".claude", "agents", `${name}.md`);
+/** The organisation's shared agents and skills, when its policy names a registry. */
+const teamDir = (l: Lookup) => organisationDir(l.repoRoot, "registry");
+const teamAgentFile = (l: Lookup, name: string) => join(teamDir(l), "agents", `${name}.md`);
+const teamSkillFile = (l: Lookup, name: string) => join(teamDir(l), "skills", name, "SKILL.md");
+
 const skillFile = (base: string, name: string) => join(base, ".claude", "skills", name, "SKILL.md");
 
 /** The names a pipeline role may be filed under: its own, then the built-in it stands for. */
 const candidates = (role: string) => [...new Set([role, resolveRole(role)])];
 
 /**
- * Repo first, then the user's own, then the built-in library, like `@ConditionalOnMissingBean`:
+ * Repo first, then the user's own, then the organisation's, then the built-in library, like `@ConditionalOnMissingBean`:
  * a team's definition always beats ours. Undefined when nothing has that role.
  */
 export function resolveAgent(role: string, lookup: Lookup): ResolvedAgent | undefined {
   for (const name of candidates(role)) {
-    for (const [source, base] of [
-      ["repo", lookup.repoRoot],
-      ["user", userHome(lookup)],
+    for (const [source, file] of [
+      ["repo", agentFile(lookup.repoRoot, name)],
+      ["user", agentFile(userHome(lookup), name)],
+      ["team", teamAgentFile(lookup, name)],
     ] as const) {
-      const file = agentFile(base, name);
       if (!existsSync(file)) continue;
       const read = readAgentFile(file);
       if (read.def) return { name, source, file, def: read.def, hash: read.hash };
@@ -123,6 +129,7 @@ export function resolveAgent(role: string, lookup: Lookup): ResolvedAgent | unde
 export function skillSource(name: string, lookup: Lookup): Source | undefined {
   if (existsSync(skillFile(lookup.repoRoot, name))) return "repo";
   if (existsSync(skillFile(userHome(lookup), name))) return "user";
+  if (existsSync(teamSkillFile(lookup, name))) return "team";
   return BUILTIN_SKILLS[name] ? "built-in" : undefined;
 }
 
@@ -193,12 +200,25 @@ export function ensureLibraryPlugin(
     mkdirSync(join(dir, "skills", name), { recursive: true });
     writeFileSync(join(dir, "skills", name, "SKILL.md"), readFileSync(file, "utf8"));
   }
+  const teamSkills = join(teamDir(lookup), "skills");
+  for (const name of existsSync(teamSkills) ? readdirSync(teamSkills) : []) {
+    if (skillSource(name, lookup) !== "team") continue;
+    mkdirSync(join(dir, "skills", name), { recursive: true });
+    writeFileSync(
+      join(dir, "skills", name, "SKILL.md"),
+      readFileSync(teamSkillFile(lookup, name), "utf8"),
+    );
+  }
   return dir;
 }
 
 /** The `--agents` JSON for one resolved agent, whichever scope it came from. */
-export function agentsJsonFor(agent: ResolvedAgent, extraTools: readonly string[] = []): string {
-  const { description, prompt, model } = agent.def;
+export function agentsJsonFor(
+  agent: ResolvedAgent,
+  model: string = agent.def.model,
+  extraTools: readonly string[] = [],
+): string {
+  const { description, prompt } = agent.def;
   // An agent with no list of its own already has every tool; adding one would take the rest away.
   const tools = agent.def.tools?.length ? [...agent.def.tools, ...extraTools] : agent.def.tools;
   return JSON.stringify({ [agent.name]: { description, prompt, tools, model } });

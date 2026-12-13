@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node
 import { join } from "node:path";
 import { ClaudeRunner, type RunHandle } from "@nestwork/adapter-claude";
 import type { Approval, ApprovalKind, Mode, Step, Task, Config } from "@nestwork/core";
+import { allowedModel } from "@nestwork/core";
 import type { DaemonContext } from "../context.js";
 import { logsDir } from "../paths.js";
 import type { Executor } from "../scheduler/executor.js";
@@ -19,6 +20,7 @@ import { saveRunInput } from "../replay.js";
 import { leanActive } from "../plugin-overlap.js";
 import { describeGates, runGates, unknownChecks } from "./gates.js";
 import { execFile } from "node:child_process";
+import { missingSteps, withPersonGates } from "../organisation/pipeline-policy.js";
 import { agentsJsonFor, ensureLibraryPlugin, resolveAgent } from "../library-lookup.js";
 import { nightTools, expandGates, GATES_RULE } from "./night-limits.js";
 import { isNoChange, joinMap, readMap, splitMap, writeMap } from "./project-map.js";
@@ -58,12 +60,6 @@ interface Alloc {
   env: Record<string, string>;
 }
 
-/**
- * Runs a task through its pipeline, one step at a time. Progress lives in the
- * event store (and mirrored in STATE.md), so a step's position is always read
- * back from there: the engine can stop anywhere, for an approval, a pause or a
- * crash, and the next `execute` carries on.
- */
 /** Anything wrapped around a command (a pipe, `; echo`) is refused, so say so up front. */
 const commandsNote = (gates: Config["gates"]) =>
   `You may run these commands, each on its own, with no pipes or extra commands:\n${Object.values(
@@ -73,6 +69,12 @@ const commandsNote = (gates: Config["gates"]) =>
     .map((c) => `- \`${c}\``)
     .join("\n")}`;
 
+/**
+ * Runs a task through its pipeline, one step at a time. Progress lives in the
+ * event store (and mirrored in STATE.md), so a step's position is always read
+ * back from there: the engine can stop anywhere, for an approval, a pause or a
+ * crash, and the next `execute` carries on.
+ */
 export class PipelineExecutor implements Executor {
   private readonly active = new Map<number, RunHandle>();
   private stopping = false;
@@ -81,7 +83,13 @@ export class PipelineExecutor implements Executor {
 
   async execute(task: Task, ctx: DaemonContext): Promise<void> {
     const { store, git, ports, repoRoot } = ctx;
-    const pipeline = loadPipeline(repoRoot, task.pipeline);
+    const pipeline = withPersonGates(loadPipeline(repoRoot, task.pipeline), ctx.policy());
+    // The policy can change while a task waits in the queue.
+    const refused = missingSteps(pipeline, ctx.policy());
+    if (refused) {
+      store.append({ type: "task.failed", taskId: task.id, data: { reason: refused } });
+      return;
+    }
     const dir = taskDir(repoRoot, task);
     mkdirSync(dir, { recursive: true });
 
@@ -625,7 +633,9 @@ export class PipelineExecutor implements Executor {
       config: config.routing,
       learned: learnTable(store),
     });
-    const model = routed.model;
+    const model = allowedModel(routed.model, config.routing.allowed);
+    const routedBecause =
+      model === routed.model ? routed.reason : `${model}: the only models allowed here`;
     const pluginKey = `${repoRoot}:${library}`;
     let plugin = this.plugins.get(pluginKey);
     if (!plugin) {
@@ -674,7 +684,7 @@ export class PipelineExecutor implements Executor {
       model,
       ...(agent && {
         agent: agent.name,
-        agentsJson: agentsJsonFor(agent, [
+        agentsJson: agentsJsonFor(agent, model, [
           ...(journal ? [JOURNAL_TOOL] : []),
           ...(def.review ? [VERDICT_TOOL] : []),
         ]),
@@ -703,7 +713,7 @@ export class PipelineExecutor implements Executor {
         model,
         source: agent?.source ?? "built-in",
         ...(agent?.hash && { agentFileHash: agent.hash }),
-        routedBecause: routed.reason,
+        routedBecause,
         port: alloc.port,
       },
       handle,

@@ -1,5 +1,5 @@
 import { ClaudeRunner } from "@nestwork/adapter-claude";
-import type { Config } from "@nestwork/core";
+import { allowedModel, type Config } from "@nestwork/core";
 
 export const PROBE_MODEL = "haiku";
 export const PROBE_PROMPT = "Reply with the single word: ok";
@@ -14,7 +14,7 @@ export function claudeProbe(repoRoot: string, config: () => Config): Probe {
     const handle = new ClaudeRunner({ binary: claude.binary, extraArgs: claude.extraArgs }).start({
       cwd: repoRoot,
       prompt: PROBE_PROMPT,
-      model: PROBE_MODEL,
+      model: allowedModel(PROBE_MODEL, config().routing.allowed),
       allowedTools: [],
       permissionPrompts: "none",
       settingSources: "project",

@@ -1,4 +1,4 @@
-import type { Config, Mode, Task } from "@nestwork/core";
+import type { Config, Mode, Policy, Task } from "@nestwork/core";
 import type { GitManager, PortAllocator } from "@nestwork/git";
 import type { EventStore } from "@nestwork/store";
 import type { RpcMethods } from "./rpc-server.js";
@@ -16,6 +16,10 @@ export interface DaemonContext {
   config(): Config;
   /** The autonomy mode now in force: the last `mode.changed` event, else the config. */
   mode(): Mode;
+  /** The organisation's policy, when the repo names one. `config()` already applies it. */
+  policy(): Policy | undefined;
+  /** Fetches the policy again. The last good one stays in force if this fails. */
+  refreshOrganisation(): Promise<void>;
   /** Gates every queued task must pass to start. Services add theirs (usage pacer, night window). */
   readonly gates: TaskGate[];
   log(message: string): void;
