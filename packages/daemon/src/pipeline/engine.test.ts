@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Approval, ModulesReport, Task } from "@nestwork/core";
 import { BUILTIN_PIPELINES } from "@nestwork/library";
-import { FAKE_CLAUDE } from "@nestwork/testkit";
+import { FAKE_CLAUDE, FAKE_CODEX } from "@nestwork/testkit";
 import { startHarness, type Harness } from "../test-helpers.js";
 import { schedulerService } from "../scheduler/scheduler.js";
 import { PipelineExecutor } from "./engine.js";
@@ -73,6 +73,26 @@ const stepStatuses = (taskId: number) =>
   store()
     .steps(taskId)
     .map((s) => `${s.n}:${s.status}`);
+
+describe("a step that asks for codex", () => {
+  it("runs on codex and leaves the other steps on claude", async () => {
+    await start({ codex: { binary: FAKE_CODEX } });
+    const role = "    role: developer\n";
+    h.repo.write(
+      ".nestwork/pipelines/quick.yaml",
+      BUILTIN_PIPELINES.quick?.replace(role, `${role}    cli: codex\n`) ?? "",
+    );
+    const task = await enqueue("Add dark mode");
+
+    await waitForApproval(task.id);
+    await approve(task.id);
+    await waitForApproval(task.id);
+    const build = store()
+      .runs(task.id)
+      .find((r) => r.role === "developer");
+    expect(build).toMatchObject({ sessionId: "fake-codex-thread", tokensIn: 100, tokensOut: 5 });
+  });
+});
 
 describe("quick pipeline in gated mode", () => {
   it("goes from queued to pushed, waiting on a person only at the plan and the push", async () => {

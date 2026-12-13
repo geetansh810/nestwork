@@ -147,6 +147,24 @@ importers:
         specifier: workspace:*
         version: link:../testkit
 
+  packages/adapter-codex:
+    dependencies:
+      '@nestwork/adapter-claude':
+        specifier: workspace:*
+        version: link:../adapter-claude
+      '@nestwork/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/adapter-gemini:
+    dependencies:
+      '@nestwork/adapter-claude':
+        specifier: workspace:*
+        version: link:../adapter-claude
+      '@nestwork/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/cli:
     dependencies:
       better-sqlite3:
@@ -204,6 +222,12 @@ importers:
       '@nestwork/adapter-claude':
         specifier: workspace:*
         version: link:../adapter-claude
+      '@nestwork/adapter-codex':
+        specifier: workspace:*
+        version: link:../adapter-codex
+      '@nestwork/adapter-gemini':
+        specifier: workspace:*
+        version: link:../adapter-gemini
       '@nestwork/core':
         specifier: workspace:*
         version: link:../core

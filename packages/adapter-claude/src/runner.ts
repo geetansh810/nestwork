@@ -8,11 +8,30 @@ import { StreamParser } from "./parser.js";
 /** SIGINT first, then SIGTERM if the process has not exited (plan P1.05). */
 export const STOP_GRACE_MS = 10_000;
 
-export interface RunnerConfig extends ArgsConfig {
+export interface ProcessConfig {
   binary?: string;
+  extraArgs?: string[];
   stopGraceMs?: number;
   /** Receives lines the parser skipped, for the daemon's own log. */
   onUnknown?: (reason: string, line: string) => void;
+}
+
+export interface RunnerConfig extends ArgsConfig, ProcessConfig {}
+
+/** What turns one CLI's output into events. */
+export interface LineParser {
+  parse(line: string): AdapterEvent[];
+  readonly sessionId: string | undefined;
+  /** Whether the CLI reported how the run ended; without it the run counts as crashed. */
+  readonly sawResult: boolean;
+}
+
+/** Where a run happens and where its raw output is kept; the same for every CLI. */
+export interface ProcessOptions {
+  cwd: string;
+  env?: Record<string, string>;
+  logDir?: string;
+  runId?: string;
 }
 
 export interface RunHandle {
@@ -61,7 +80,7 @@ class Channel<T> implements AsyncIterable<T> {
   }
 }
 
-function openLogs(options: RunOptions): { out?: WriteStream; err?: WriteStream } {
+function openLogs(options: ProcessOptions): { out?: WriteStream; err?: WriteStream } {
   if (!options.logDir || !options.runId) return {};
   mkdirSync(options.logDir, { recursive: true });
   return {
@@ -74,31 +93,46 @@ export class ClaudeRunner {
   constructor(private readonly config: RunnerConfig = {}) {}
 
   start(options: RunOptions): RunHandle {
-    const binary = this.config.binary ?? "claude";
-    const child = spawn(binary, buildArgs(options, this.config), {
-      cwd: options.cwd,
-      env: { ...process.env, ...options.env },
-      // stdin must be closed: otherwise `claude -p` waits for it before starting.
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    return new Run(child, options, this.config);
+    return runProcess(
+      this.config.binary ?? "claude",
+      buildArgs(options, this.config),
+      options,
+      new StreamParser(this.config.onUnknown ? { onUnknown: this.config.onUnknown } : {}),
+      this.config,
+    );
   }
+}
+
+/** Runs an agent CLI and turns its output into events, however it is parsed. */
+export function runProcess(
+  binary: string,
+  args: string[],
+  options: ProcessOptions,
+  parser: LineParser,
+  config: ProcessConfig = {},
+): RunHandle {
+  const child = spawn(binary, args, {
+    cwd: options.cwd,
+    env: { ...process.env, ...options.env },
+    // stdin must be closed: otherwise the CLI waits for it before starting.
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  return new Run(child, options, parser, config);
 }
 
 class Run implements RunHandle {
   readonly events = new Channel<AdapterEvent>();
   readonly done: Promise<RunExit>;
 
-  private readonly parser: StreamParser;
   private buffer = "";
   private exited = false;
 
   constructor(
     private readonly child: ChildProcess,
-    options: RunOptions,
-    private readonly config: RunnerConfig,
+    options: ProcessOptions,
+    private readonly parser: LineParser,
+    private readonly config: ProcessConfig,
   ) {
-    this.parser = new StreamParser(config.onUnknown ? { onUnknown: config.onUnknown } : {});
     const logs = openLogs(options);
 
     child.stdout?.on("data", (chunk: Buffer) => {

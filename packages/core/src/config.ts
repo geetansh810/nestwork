@@ -41,6 +41,14 @@ const claude = z.object({
   extraArgs: z.array(z.string()).default([]),
 });
 
+/** A second agent CLI a pipeline step can ask for. It uses its own sign-in and its own default model. */
+const otherCli = (binary: string) =>
+  z.object({
+    binary: z.string().min(1).default(binary),
+    extraArgs: z.array(z.string()).default([]),
+    model: z.string().min(1).optional(),
+  });
+
 const look = z.object({
   theme: z.enum(["dark", "light"]).default("dark"),
   mascot: z.boolean().default(true),
@@ -199,6 +207,8 @@ export const ConfigSchema = z.object({
   git: git.prefault({}),
   longCommands: z.enum(["run", "hand-over"]).default("run"),
   claude: claude.prefault({}),
+  codex: otherCli("codex").prefault({}),
+  gemini: otherCli("gemini").prefault({}),
   look: look.prefault({}),
   gates: gates.prefault({}),
   routing: routing.prefault({}),

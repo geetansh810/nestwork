@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { ClaudeRunner, type RunHandle } from "@nestwork/adapter-claude";
+import { ClaudeRunner, type RunHandle, type RunOptions } from "@nestwork/adapter-claude";
 import type { Approval, ApprovalKind, Mode, Step, Task, Config } from "@nestwork/core";
 import { allowedModel } from "@nestwork/core";
 import type { DaemonContext } from "../context.js";
@@ -23,6 +23,7 @@ import { execFile } from "node:child_process";
 import { loadGolden } from "../golden/files.js";
 import { finishGolden } from "../golden/results.js";
 import { gateBeforeBuild, missingSteps, withPersonGates } from "../organisation/pipeline-policy.js";
+import { chooseCli, diffForGemini, otherModel, startOtherCli } from "./other-cli.js";
 import { agentsJsonFor, ensureLibraryPlugin, resolveAgent } from "../library-lookup.js";
 import { nightTools, expandGates, GATES_RULE } from "./night-limits.js";
 import { isNoChange, joinMap, readMap, splitMap, writeMap } from "./project-map.js";
@@ -623,7 +624,8 @@ export class PipelineExecutor implements Executor {
     const worktree = join(repoRoot, store.task(task.id)?.worktree ?? "");
     const runId = newRunId();
     const role = def.role ?? "agent";
-    const resumeSessionId = this.resumable(task, def.n, ctx);
+    // Only claude sessions are resumed: the others start the step again.
+    const resumeSessionId = def.cli ? undefined : this.resumable(task, def.n, ctx);
     // Unattended runs get the strict list; the step's own tools only apply while someone is around.
     // An issue was written by someone else, so it gets the limits of a run nobody is watching.
     const restricted =
@@ -638,13 +640,20 @@ export class PipelineExecutor implements Executor {
       unprofiled,
       config.permissions.testPaths,
     );
+    const other = chooseCli(def, {
+      restricted,
+      profile: config.permissions.roles[role] ?? "full",
+      config,
+    });
     // Repo first, then the user's own, then the built-in library.
     const found = resolveAgent(role, { repoRoot });
     const { library } = config.modules;
     const agent = library || found?.source !== "built-in" ? found : undefined;
     // The cheapest model likely to do this step; failures move it up a tier.
     const routed = route({
-      stepModel: def.model ?? agent?.def.model ?? "sonnet",
+      // A step written for another CLI names that CLI's model, which means nothing to claude.
+      stepModel:
+        (def.cli && def.cli !== "claude" ? undefined : def.model) ?? agent?.def.model ?? "sonnet",
       role,
       title: task.title,
       plannedFiles: task.files.length,
@@ -654,9 +663,18 @@ export class PipelineExecutor implements Executor {
       config: config.routing,
       learned: learnTable(store),
     });
-    const model = allowedModel(routed.model, config.routing.allowed);
-    const routedBecause =
-      model === routed.model ? routed.reason : `${model}: the only models allowed here`;
+    const claudeModel = allowedModel(routed.model, config.routing.allowed);
+    const model = other.cli ? (otherModel(other.cli, def, config) ?? other.cli) : claudeModel;
+    const routedBecause = other.cli
+      ? `${other.cli}, as the step asks`
+      : [
+          claudeModel === routed.model
+            ? routed.reason
+            : `${claudeModel}: the only models allowed here`,
+          other.refused,
+        ]
+          .filter(Boolean)
+          .join("; ");
     const pluginKey = `${repoRoot}:${library}`;
     let plugin = this.plugins.get(pluginKey);
     if (!plugin) {
@@ -674,7 +692,8 @@ export class PipelineExecutor implements Executor {
       taskDir: dir,
     });
     const journal =
-      config.journal.enabled && !task.golden
+      // Only claude gets the journal's search tool and writes notes to it.
+      config.journal.enabled && !task.golden && !other.cli
         ? await this.journalForRun(task, def, dir, ctx)
         : undefined;
     const prompt = buildPrompt(task, def, dir, feedback, `${prefix}${journal?.notes ?? ""}`);
@@ -695,11 +714,13 @@ export class PipelineExecutor implements Executor {
       allowed: rules.allowed,
       disallowed: rules.disallowed,
     });
-    const handle = new ClaudeRunner({
+    const onUnknown = (reason: string) => ctx.log(`${task.slug}: skipped ${reason}`);
+    const claude = new ClaudeRunner({
       binary: config.claude.binary,
       extraArgs: config.claude.extraArgs,
-      onUnknown: (reason) => ctx.log(`${task.slug}: skipped ${reason}`),
-    }).start({
+      onUnknown,
+    });
+    const claudeOptions = (): RunOptions => ({
       cwd: worktree,
       prompt,
       appendPrompt: system,
@@ -724,6 +745,25 @@ export class PipelineExecutor implements Executor {
       ...(def.review && { jsonSchema: VERDICT_SCHEMA as unknown as Record<string, unknown> }),
       ...(resumeSessionId && !feedback && { resumeSessionId }),
     });
+    const handle = other.cli
+      ? startOtherCli({
+          cli: other.cli,
+          def,
+          config,
+          cwd: worktree,
+          parts: [
+            agent?.def.prompt,
+            system,
+            prompt,
+            await diffForGemini(other.cli, def, ctx.git, task.slug),
+          ],
+          readOnly: !writesCode(def),
+          env: alloc.env,
+          logDir: logsDir(repoRoot),
+          runId,
+          onUnknown,
+        })
+      : claude.start(claudeOptions());
     this.active.set(task.id, handle);
     const outcome = await recordRun(
       store,
@@ -755,7 +795,9 @@ export class PipelineExecutor implements Executor {
     }
     if (outcome.exit.crashed || !result || result["isError"] === true) {
       const reason = outcome.exit.crashed
-        ? `process ended without a result (exit ${outcome.exit.exit ?? "signal"})`
+        ? other.cli
+          ? `${other.cli} ended without a result (exit ${outcome.exit.exit ?? "signal"}); check it is installed and signed in`
+          : `process ended without a result (exit ${outcome.exit.exit ?? "signal"})`
         : String(result?.["terminalReason"] ?? "run reported an error");
       store.append({ type: "step.blocked", taskId: task.id, data: { n: def.n, reason } });
       store.append({ type: "task.failed", taskId: task.id, data: { reason, step: def.n } });
@@ -772,7 +814,13 @@ export class PipelineExecutor implements Executor {
         );
       }
     }
-    return { stop: false, text, structured: result["structuredOutput"] };
+    // Without a structured answer the whole review is the feedback, not just its last lines.
+    const spoken = other.cli && def.review ? readVerdict(undefined, text) : undefined;
+    return {
+      stop: false,
+      text,
+      structured: spoken ? { ...spoken, summary: text } : result["structuredOutput"],
+    };
   }
 
   /** The notes worth putting in this step's prompt, and what lets the agent search for more. */

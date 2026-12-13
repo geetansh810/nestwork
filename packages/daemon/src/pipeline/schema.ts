@@ -11,6 +11,8 @@ export const StepDefSchema = z
     kind: z.enum(STEP_KINDS).default("agent"),
     role: z.string().min(1).optional(),
     model: z.string().min(1).optional(),
+    /** Which agent CLI does this step; claude when left out. */
+    cli: z.enum(["claude", "codex", "gemini"]).optional(),
     promptFile: z.string().min(1).optional(),
     reads: z.array(z.string()).default([]),
     writes: z.string().min(1).optional(),
@@ -42,7 +44,11 @@ export const StepDefSchema = z
     if (step.checks && step.kind !== "gates")
       ctx.addIssue({ code: "custom", path: ["checks"], message: "only a gates step has checks" });
     if (step.kind === "agent") {
-      for (const field of ["role", "model", "promptFile"] as const) {
+      const needed =
+        step.cli && step.cli !== "claude"
+          ? (["role", "promptFile"] as const)
+          : (["role", "model", "promptFile"] as const);
+      for (const field of needed) {
         if (!step[field])
           ctx.addIssue({ code: "custom", path: [field], message: `required for an agent step` });
       }
