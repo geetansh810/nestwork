@@ -15,3 +15,4 @@ export * from "./pipeline/index.js";
 export * from "./diff.js";
 export * from "./library-lookup.js";
 export * from "./library-watcher.js";
+export * from "./plugin-overlap.js";

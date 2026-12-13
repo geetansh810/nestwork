@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P2.11 Modules page goes live
+**Next step:** Phase 2 exit check (manual, with the real claude), then Phase 3 when you say go
 
 ## Phase 1: scheduler and dashboard
 
@@ -42,7 +42,7 @@ Started before the phase 1 exit check was reported, at the developer's request. 
 - [x] P2.08 Token budgets and lean mode
 - [x] P2.09 Repo map, file summaries and context packs
 - [x] P2.10 Quality gates, configurable per pipeline
-- [ ] P2.11 Modules page goes live
+- [x] P2.11 Modules page goes live
 
 ## Phase 3: shared journal and merge queue
 
@@ -86,6 +86,7 @@ Plan section 9.
 | 2026-12-13 | P2.08 | Token budgets (a task over its budget stops before the next agent step and asks; approval extends it by one budget, rejection fails the task) and lean mode (appended lean prompt for code-writing steps, reuse check after the build that flags new functions that already exist, TODO(lean) shortcuts counted) | Default pacing.tokenBudgetPerTask is now 400,000 (was 60,000: a feature track is about a dozen runs of roughly 20k tokens). Tokens are input plus output, counting prompt-cache writes but not reads. Config: lean {enabled, reuseCheck}. The reuse check is a name match with git grep, not a semantic search; it reports, it does not block. |
 | 2026-12-13 | P2.09 | Context packs: every agent step gets a repo map (cached per commit), the project map, and summaries of the files the plan names (cached per file content), ahead of the step prompt | Config context {repoMap, summaries, maxSummaries 12}. Summaries are Haiku runs recorded under the role summarizer, so their cost shows up. Caches live in .nestwork/cache/, which init now ignores. context.built events record how many summaries were made and reused. |
 | 2026-12-13 | P2.10 | Quality gates per pipeline: a gates step can list checks, config takes extra named gates, a named check with no command asks the person straight away, and owl init reads the real commands from the repo instead of assuming pnpm | An empty command turns a gate off. With nothing configured the gates step passes and GATES.md says nothing ran. Secret scan and risk score are phase 3. |
+| 2026-12-13 | P2.11 | Modules page is live: switches for lean mode, repo map and summaries, quality gates and the built-in library; what each module did today; overlap with a repo plugin (Ponytail) turns lean mode off and owl doctor reports it | Scheduler, work log and cost band are always on (the event log is how state is kept). Switches are lean.enabled, context.enabled, modules.qualityGates and modules.library. Only .claude/settings.json in the repo is checked for plugins, since runs load project settings only. Test deadlines were raised: the parallel suite timed out on a loaded machine. |
 
 ## Decisions made during the build
 

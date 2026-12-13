@@ -18,7 +18,7 @@ export default defineConfig({
     // An empty home, so the developer's own ~/.claude agents and skills never change a result.
     env: { HOME: mkdtempSync(join(tmpdir(), "nw-test-home-")) },
     include: ["packages/*/src/**/*.test.{ts,tsx}"],
-    testTimeout: 30_000,
+    testTimeout: 90_000,
     hookTimeout: 30_000,
   },
 });

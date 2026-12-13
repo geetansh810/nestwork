@@ -1,7 +1,7 @@
 import { render } from "ink-testing-library";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "./app.js";
-import { demoActions, demoModel } from "./demo/index.js";
+import { DEMO_MODULES, demoActions, demoModel } from "./demo/index.js";
 import { noActions, type Actions } from "./model/actions.js";
 import { DashboardStore } from "./model/store.js";
 
@@ -193,13 +193,58 @@ describe("settings (screen 13)", () => {
   });
 });
 
-describe("stubs", () => {
-  it("modules lists what is on and what arrives later", async () => {
+describe("modules (screen 10)", () => {
+  it("120 x 36", async () => {
     const out = await mount(3).frame();
-    expect(out).toContain("· modules");
-    expect(out).toContain("phase 2");
-    expect(out).toContain("phase 3");
+    expect(out).toMatchSnapshot();
+    for (const t of [
+      "· modules",
+      "7 of 8 on · config .nestwork/config.yaml",
+      "Lean mode",
+      "today: 14 duplicates flagged · 5 shortcuts noted",
+      "1,284 files indexed · 212 summaries reused today",
+      "today: 23 passed · 2 failed · 1 sent to you",
+      "8 agents: 5 from repo, 3 built-in · 14 skills",
+      "phase 3",
+      "overlapping plugins: none found",
+    ]) {
+      expect(out).toContain(t);
+    }
   });
+
+  it("space turns a module off and on, and enter shows what it does", async () => {
+    const { press, calls } = mount(3);
+    await press("");
+    let out = await press(" ");
+    expect(calls).toContain("config lean.enabled=false");
+    expect(out).toContain("6 of 8 on");
+    out = await press("\r");
+    expect(out).toContain("config: lean.enabled");
+    await press(" ");
+    expect(calls.at(-1)).toBe("config lean.enabled=true");
+  });
+
+  it("says a module with no switch cannot be turned off", async () => {
+    const { press, calls } = mount(3);
+    await press("\u001B[C");
+    expect(await press(" ")).toContain("Cost band has no switch.");
+    expect(calls).toEqual([]);
+  });
+
+  it("turns off a module an installed plugin already covers", async () => {
+    const out = await mount(3, undefined, {
+      loadModules: () =>
+        Promise.resolve({
+          ...DEMO_MODULES,
+          overlaps: [{ module: "lean", plugin: "ponytail@market" }],
+        }),
+    }).frame();
+    expect(out).toContain("off · ponytail");
+    expect(out).toContain("overlapping plugins: ponytail@market");
+  });
+});
+
+describe("stubs", () => {
   it("journal says phase 3", async () => {
     expect(await mount(4).frame()).toContain("The journal arrives in phase 3.");
   });

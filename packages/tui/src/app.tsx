@@ -17,7 +17,9 @@ import { Overview } from "./screens/Overview.js";
 import { Palette, buildPaletteItems, matchItems } from "./screens/Palette.js";
 import { Shell, faceFor } from "./screens/Shell.js";
 import { Cost, initialCost, type CostState } from "./screens/Cost.js";
-import { Journal, Modules } from "./screens/Stubs.js";
+import { MODULES, MODULES_WIDE_COLUMNS, Modules, modulesOn } from "./screens/Modules.js";
+import type { ModulesReport } from "@nestwork/core";
+import { Journal } from "./screens/Stubs.js";
 import { Settings, initialSettings, valueOf, type SettingsState } from "./screens/Settings.js";
 import { editableSettings, getPath, DEFAULTS, nudge, parseEdit } from "./screens/settings-defs.js";
 import { KIND_PRESETS, WorkLog, initialLog, type LogState } from "./screens/WorkLog.js";
@@ -56,6 +58,8 @@ interface PageData {
   cost: CostVm;
   costState: CostState;
   settings: SettingsState;
+  modules: ModulesReport | undefined;
+  card: { selected: number; details: boolean };
 }
 
 const PAGE_INFO: Record<number, (vm: ViewModel, d: PageData) => { name: string; right: string }> = {
@@ -63,7 +67,10 @@ const PAGE_INFO: Record<number, (vm: ViewModel, d: PageData) => { name: string; 
     name: "work log",
     right: `${vm.workLogTotals.eventsToday.toLocaleString("en-US")} events today · ${vm.workLogTotals.tasks} tasks · ${vm.workLogTotals.agents} agents`,
   }),
-  3: () => ({ name: "modules", right: "3 of 8 on · config .nestwork/config.yaml" }),
+  3: (vm, d) => ({
+    name: "modules",
+    right: `${modulesOn((path) => d.settings.local[path] ?? getPath(vm.config, path), d.modules)} of ${MODULES.length} on · config .nestwork/config.yaml`,
+  }),
   4: () => ({ name: "journal", right: "arrives in phase 3" }),
   5: (_vm, d) => ({
     name: "cost",
@@ -86,7 +93,13 @@ const PAGE_KEYS: Record<number, readonly { k: string; label: string; optional?: 
     k("e", "export", true),
     k("?", "help"),
   ],
-  3: [k("1-6", "pages"), k("?", "help")],
+  3: [
+    k("1-6", "pages"),
+    k("↑↓ ←→", "move"),
+    k("space", "on / off"),
+    k("enter", "module details"),
+    k("?", "help"),
+  ],
   4: [k("1-6", "pages"), k("?", "help")],
   5: [
     k("1-6", "pages"),
@@ -134,7 +147,17 @@ function PageBody({
         kinds={KIND_PRESETS[data.logState.kindPreset] ?? []}
       />
     );
-  if (page === 3) return <Modules />;
+  if (page === 3)
+    return (
+      <Modules
+        config={vm.config}
+        local={data.settings.local}
+        report={data.modules}
+        selected={data.card.selected}
+        details={data.card.details}
+        eventsToday={vm.workLogTotals.eventsToday}
+      />
+    );
   if (page === 4) return <Journal />;
   if (page === 5) return <Cost vm={vm} cost={data.cost} state={data.costState} />;
   if (page === 6) return <Settings config={vm.config} state={data.settings} />;
@@ -179,6 +202,8 @@ export function App({
     totals: { tokens: 0, tasks: 0, merged: 0 },
   });
   const [settings, setSettings] = useState<SettingsState>(initialSettings());
+  const [modules, setModules] = useState<ModulesReport | undefined>();
+  const [card, setCard] = useState({ selected: 0, details: false });
 
   // The work log reloads when a filter changes, and while following, whenever the dashboard data does.
   const logKinds = KIND_PRESETS[logState.kindPreset] ?? [];
@@ -198,6 +223,10 @@ export function App({
     if (ui.page !== 5) return;
     void actions.loadCost(costState.days).then(setCost, () => undefined);
   }, [ui.page, actions, costState.days]);
+  useEffect(() => {
+    if (ui.page !== 3) return;
+    void actions.loadModules().then(setModules, () => undefined);
+  }, [ui.page, actions, vm.workLogTotals.eventsToday, vm.config]);
 
   const say = useCallback((text: string) => {
     dispatch({ type: "toast", text });
@@ -392,6 +421,23 @@ export function App({
       else return false;
       return true;
     }
+    if (ui.page === 3) {
+      const perRow = columns >= MODULES_WIDE_COLUMNS ? 2 : 1;
+      const move = (by: number) =>
+        setCard((c) => ({
+          ...c,
+          selected: Math.max(0, Math.min(MODULES.length - 1, c.selected + by)),
+        }));
+      if (key.upArrow) move(-perRow);
+      else if (key.downArrow) move(perRow);
+      else if (key.leftArrow) move(-1);
+      else if (key.rightArrow) move(1);
+      else if (key.return) setCard((c) => ({ ...c, details: !c.details }));
+      else if (key.escape && card.details) setCard((c) => ({ ...c, details: false }));
+      else if (input === " ") toggleModule();
+      else return false;
+      return true;
+    }
     if (ui.page === 5) {
       if (input === "t") setCostState((st) => ({ ...st, days: st.days === 1 ? 7 : 1 }));
       else if (input === "g")
@@ -464,6 +510,15 @@ export function App({
         : actions.setConfig(path, value),
       "Saved.",
     );
+  };
+
+  const toggleModule = () => {
+    const module = MODULES[card.selected];
+    if (!module) return;
+    if (!module.path) return say(`${module.name} has no switch.`);
+    const overlap = modules?.overlaps.find((o) => o.module === module.id);
+    if (overlap) return say(`Off while ${overlap.plugin} is enabled in .claude/settings.json.`);
+    changeSetting(module.path, valueOf(vm.config, settings.local, module.path) === false);
   };
 
   useInput((input, key) => {
@@ -586,7 +641,7 @@ export function App({
     }
   });
 
-  const pageData: PageData = { log: logPage, logState, cost, costState, settings };
+  const pageData: PageData = { log: logPage, logState, cost, costState, settings, modules, card };
   const pageInfo = PAGE_INFO[ui.page]?.(vm, pageData);
   const modal = ui.modal;
   const approval = modal?.kind === "approval" ? vm.approvals[modal.index] : undefined;

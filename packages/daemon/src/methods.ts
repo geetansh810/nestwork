@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { modulesReport } from "./modules-report.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import { parseDocument } from "yaml";
@@ -521,6 +522,8 @@ export function buildMethods(
       const since = days === 1 ? startOfToday() : Date.now() - days * 24 * 60 * 60 * 1000;
       return costSince(store, since);
     },
+
+    "modules.get": () => modulesReport(store, context.repoRoot, startOfToday()),
 
     "diff.get": async (params) => {
       const task = resolveTask(context, parse(schemas.taskTarget, params).target);

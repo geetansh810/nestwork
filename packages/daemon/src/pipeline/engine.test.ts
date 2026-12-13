@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Approval, Task } from "@nestwork/core";
+import type { Approval, ModulesReport, Task } from "@nestwork/core";
 import { BUILTIN_PIPELINES } from "@nestwork/library";
 import { FAKE_CLAUDE } from "@nestwork/testkit";
 import { startHarness, type Harness } from "../test-helpers.js";
@@ -43,7 +43,7 @@ const store = () => h.daemon.eventStore;
 const call = <T>(method: string, params?: unknown) => h.client.call<T>(method, params);
 const enqueue = (title: string) => call<Task>("run.enqueue", { title: `${title} [fake:plain]` });
 
-async function until(check: () => boolean, what: string, ms = 20_000) {
+async function until(check: () => boolean, what: string, ms = 45_000) {
   const deadline = Date.now() + ms;
   while (!check()) {
     if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}`);
@@ -249,7 +249,7 @@ describe("the feature track", () => {
       // Step 15 also asks whether the map step 0 wrote is still true.
       "architect",
     ]);
-  }, 60_000);
+  });
 
   it("a failed manual check goes back to the build with the person's note", async () => {
     await start();
@@ -273,7 +273,7 @@ describe("the feature track", () => {
       "a second build",
     );
     expect((await waitForApproval(task.id)).step).toBe(9);
-  }, 60_000);
+  });
 
   it("the bugfix and hotfix tracks skip what the design says they skip", async () => {
     await start();
@@ -292,7 +292,7 @@ describe("the feature track", () => {
     ]);
     // The bugfix has no design (2): its first stop is the plan review.
     expect((await waitForApproval(bug.id)).step).toBe(5);
-  }, 60_000);
+  });
 });
 
 describe("review loops", () => {
@@ -320,7 +320,7 @@ describe("review loops", () => {
         .filter((r) => r.step === 4),
     ).toHaveLength(2);
     expect(approval.summary).toContain("VERDICT: APPROVE");
-  }, 60_000);
+  });
 
   it("a wrong requirement goes back to the first step", async () => {
     vi.stubEnv("FAKE_CLAUDE_COUNTER_DIR", scratch);
@@ -337,7 +337,7 @@ describe("review loops", () => {
         .runs(task.id)
         .filter((r) => r.step === 1),
     ).toHaveLength(2);
-  }, 60_000);
+  });
 
   it("asks the person after three reviews that still want changes", async () => {
     await start();
@@ -357,7 +357,7 @@ describe("review loops", () => {
         .runs(task.id)
         .filter((r) => r.step === 4),
     ).toHaveLength(3);
-  }, 60_000);
+  });
 
   it("passes the verdict schema only to review steps", async () => {
     const log = join(scratch, "args.log");
@@ -377,7 +377,7 @@ describe("review loops", () => {
       .map((a) => a[a.indexOf("--agent") + 1]);
     expect(withSchema).toEqual(["reviewer"]);
     expect(calls.filter((a) => !a.includes("--json-schema")).length).toBeGreaterThan(3);
-  }, 60_000);
+  });
 });
 
 describe("redo and step", () => {
@@ -402,7 +402,7 @@ describe("redo and step", () => {
       "the build to run again",
     );
     expect((await waitForApproval(task.id)).kind).toBe("push");
-  }, 60_000);
+  });
 
   it("step makes one task stop after every step", async () => {
     await start();
@@ -412,7 +412,7 @@ describe("redo and step", () => {
     await approve(task.id);
     expect((await waitForApproval(task.id)).kind).toBe("approach");
     expect(store().events({ taskId: task.id, types: ["task.mode"] })).toHaveLength(1);
-  }, 60_000);
+  });
 });
 
 describe("the project map", () => {
@@ -432,7 +432,7 @@ describe("the project map", () => {
     expect(readFileSync(join(taskDir(h.repo.dir, task), "MAP.md"), "utf8")).toContain(
       "=== CONVENTIONS ===",
     );
-  }, 60_000);
+  });
 
   it("uses the map the repo already has and does not run an agent for step 0", async () => {
     await start();
@@ -455,7 +455,7 @@ describe("the project map", () => {
     expect(readFileSync(join(taskDir(h.repo.dir, task), "MAP.md"), "utf8")).toContain(
       "Committed architecture",
     );
-  }, 60_000);
+  });
 
   it("step 15 rewrites the map when the answer is a new one, and leaves it alone on NO CHANGE", async () => {
     await start();
@@ -522,7 +522,7 @@ describe("model routing", () => {
     const last = argsOf(log).at(-1) ?? [];
     expect(model(last)).toBe("haiku");
     expect(store().runs(fixed.id)[0]?.routedBecause).toBe("set by you for this task");
-  }, 60_000);
+  });
 
   it("moves a failing build up a tier after two failed tries", async () => {
     const log = join(scratch, "args.log");
@@ -540,7 +540,7 @@ describe("model routing", () => {
       "sonnet: the step's default",
       "opus: escalated after 2 failed tries",
     ]);
-  }, 60_000);
+  });
 });
 
 describe("token budget and lean mode", () => {
@@ -579,7 +579,7 @@ describe("token budget and lean mode", () => {
     expect(store().events({ taskId: task.id, types: ["task.failed"] })[0]?.data["reason"]).toBe(
       "stopped at the token budget",
     );
-  }, 60_000);
+  });
 
   it("adds the lean prompt to steps that write code, and not to the planner", async () => {
     const log = join(scratch, "args.log");
@@ -594,7 +594,7 @@ describe("token budget and lean mode", () => {
     expect(
       appended(calls.find((a) => a.includes("developer") || a.includes("backend-dev")) ?? []),
     ).toContain("Lean mode is on");
-  }, 60_000);
+  });
 
   it("does not add it when lean mode is off", async () => {
     const log = join(scratch, "args.log");
@@ -605,7 +605,7 @@ describe("token budget and lean mode", () => {
     await approve(task.id);
     await waitForApproval(task.id);
     expect(argsOf(log).some((a) => appended(a).includes("Lean mode is on"))).toBe(false);
-  }, 60_000);
+  });
 
   it("the reuse check reports a function the build added that already exists", async () => {
     await start();
@@ -634,7 +634,7 @@ describe("token budget and lean mode", () => {
       duplicates: 1,
       shortcuts: 1,
     });
-  }, 60_000);
+  });
 });
 
 describe("context for agents", () => {
@@ -665,7 +665,7 @@ describe("context for agents", () => {
     expect(first).toContain("# Task\nFirst task [fake:plain]");
     expect(second).toContain("# Task\nSecond task [fake:plain]");
     expect(first).not.toBe(second);
-  }, 60_000);
+  });
 
   it("summarises the files the plan names once per file version, and reuses the summary", async () => {
     const log = join(scratch, "args.log");
@@ -705,7 +705,7 @@ describe("context for agents", () => {
       .events({ taskId: two.id, types: ["context.built"] })
       .map((e) => e.data["summariesReused"]);
     expect(built).toContain(1);
-  }, 60_000);
+  });
 
   it("leaves the context out when the repo map and summaries are off", async () => {
     const log = join(scratch, "args.log");
@@ -714,7 +714,7 @@ describe("context for agents", () => {
     const task = await enqueue("Bare");
     await waitForApproval(task.id);
     expect(promptOf(argsOf(log)[0] ?? [])).not.toContain("# Repo context");
-  }, 60_000);
+  });
 });
 
 describe("a failed push", () => {
@@ -932,5 +932,70 @@ describe("gates chosen per pipeline", () => {
         .runs(task.id)
         .filter((r) => r.step === 7),
     ).toHaveLength(1);
+  });
+});
+
+describe("modules", () => {
+  const appendPrompts = (log: string) =>
+    readFileSync(log, "utf8")
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l) as string[])
+      .map((a) => ({
+        args: a,
+        added: a[a.indexOf("--append-system-prompt") + 1] ?? "",
+      }));
+
+  it("reports what each module did today", async () => {
+    await start();
+    const task = await enqueue("Add dark mode");
+    await waitForApproval(task.id);
+    await approve(task.id);
+    await waitForApproval(task.id);
+
+    const report = await call<ModulesReport>("modules.get");
+    expect(report.gates).toMatchObject({ passed: 3, failed: 0 });
+    expect(report.map.files).toBeGreaterThan(0);
+    expect(report.library.builtin).toBeGreaterThan(0);
+    expect(report.scheduler.models.reduce((n, m) => n + m.runs, 0)).toBeGreaterThan(0);
+    expect(report.overlaps).toEqual([]);
+  });
+
+  it("runs no checks, no built-ins and no repo map when those are switched off", async () => {
+    const log = join(scratch, "args.log");
+    vi.stubEnv("FAKE_CLAUDE_ARGS_LOG", log);
+    await start(
+      { modules: { library: false, qualityGates: false }, context: { enabled: false } },
+      { test: "false", lint: "true", types: "true" },
+    );
+    const task = await enqueue("Add dark mode");
+    await waitForApproval(task.id);
+    await approve(task.id);
+    expect((await waitForApproval(task.id)).kind).toBe("push");
+
+    expect(store().events({ taskId: task.id, types: ["gate.failed", "context.built"] })).toEqual(
+      [],
+    );
+    for (const { args } of appendPrompts(log)) expect(args).not.toContain("--agent");
+  });
+
+  it("leaves lean mode to a plugin the repo has enabled", async () => {
+    const log = join(scratch, "args.log");
+    vi.stubEnv("FAKE_CLAUDE_ARGS_LOG", log);
+    await start();
+    h.repo.write(
+      ".claude/settings.json",
+      JSON.stringify({ enabledPlugins: { "ponytail@market": true } }),
+    );
+    const task = await enqueue("Add dark mode");
+    await waitForApproval(task.id);
+    await approve(task.id);
+    await waitForApproval(task.id);
+
+    expect(store().events({ taskId: task.id, types: ["lean.checked"] })).toEqual([]);
+    for (const { added } of appendPrompts(log)) expect(added).not.toContain("smallest");
+    expect((await call<ModulesReport>("modules.get")).overlaps).toEqual([
+      { module: "lean", plugin: "ponytail@market" },
+    ]);
   });
 });

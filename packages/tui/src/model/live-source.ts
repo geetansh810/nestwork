@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { RpcClient, isDaemonUp, socketPath } from "@nestwork/daemon";
+import type { ModulesReport } from "@nestwork/core";
 import type { Actions } from "./actions.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -317,6 +318,8 @@ export class LiveSource {
       setConfig: (path, value) => call("config.set", { path, value }),
       loadLog: (query) => this.loadLog(query),
       loadCost: (days) => this.loadCost(days),
+      loadModules: () =>
+        this.client?.call<ModulesReport>("modules.get") ?? Promise.resolve(undefined),
       exportCsv: (name, header, rows) => Promise.resolve(this.exportCsv(name, header, rows)),
       undo: (target) => call("tasks.undo", { target }),
       watchAgent: (name) => {

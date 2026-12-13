@@ -13,7 +13,7 @@ afterEach(async () => {
   await h.close();
 });
 
-async function until(check: () => boolean, ms = 15_000) {
+async function until(check: () => boolean, ms = 45_000) {
   const deadline = Date.now() + ms;
   while (!check()) {
     if (Date.now() > deadline) throw new Error("timed out");
@@ -49,7 +49,7 @@ describe("DirectExecutor with fake-claude", () => {
     expect(store.runs()).toHaveLength(5);
     expect(store.runs().every((r) => r.sessionId && r.endedAt && r.exit === 0)).toBe(true);
     expect(store.runs()[0]?.port).toBeGreaterThanOrEqual(3001);
-  }, 30_000);
+  });
 
   it("marks a task failed when claude hits the usage limit", async () => {
     h = await startHarness(
@@ -60,7 +60,7 @@ describe("DirectExecutor with fake-claude", () => {
     await until(() => h.daemon.eventStore.task(1)?.state === "failed");
     const failed = h.daemon.eventStore.events({ types: ["task.failed"] })[0];
     expect(failed?.data["reason"]).toBe("usage limit");
-  }, 30_000);
+  });
 
   it("pauses a running task with SIGINT and resumes the same session", async () => {
     vi.stubEnv("FAKE_CLAUDE_SLOW", "1");
@@ -81,5 +81,5 @@ describe("DirectExecutor with fake-claude", () => {
     await until(() => h.daemon.eventStore.task(task.id)?.state === "done");
     expect(h.daemon.eventStore.runs()).toHaveLength(2);
     expect(h.daemon.eventStore.runs()[1]?.sessionId).toBe(sessionId);
-  }, 30_000);
+  });
 });

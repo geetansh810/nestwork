@@ -39,6 +39,45 @@ exports[`cost (screen 12) > 120 x 36 1`] = `
   1-6  pages  t  today / week  g  group by task, agent, model  e  export csv  ?  help               (O,O)"
 `;
 
+exports[`modules (screen 10) > 120 x 36 1`] = `
+"nestwork  dir ~/code/shop-web  ⎇ main  · modules                                7 of 8 on · config .nestwork/config.yaml
+1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
+──────────────────────────━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+╭─────────────────────────────────────────────────────────╮ ╭─────────────────────────────────────────────────────────╮
+│ Lean mode                                          ● on │ │ Cost band                             ● always on│
+│ smallest correct change; reuse before writing           │ │ tokens, cost and time per task        │
+│ today: 14 duplicates flagged · 5 shortcuts noted        │ │ today: 412k tokens · -38% vs all-opus │
+╰─────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────╯
+╭─────────────────────────────────────────────────────────╮ ╭─────────────────────────────────────────────────────────╮
+│ Journal + handoff notes                       ○ phase 3 │ │ Repo map + file summaries             ● on│
+│ findings that survive compaction and handoffs           │ │ one shared index; agents don't re-read the repo│
+│ arrives in phase 3                                      │ │ 1,284 files indexed · 212 summaries reused today│
+╰─────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────╯
+╭─────────────────────────────────────────────────────────╮ ╭─────────────────────────────────────────────────────────╮
+│ Work log                                    ● always on │ │ Quality gates                         ● on│
+│ every agent action, searchable                          │ │ tests, lint, types before done        │
+│ today: 1,932 events                                     │ │ today: 23 passed · 2 failed · 1 sent to you│
+╰─────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────╯
+╭─────────────────────────────────────────────────────────╮ ╭─────────────────────────────────────────────────────────╮
+│ Agent + skill library                              ● on │ │ Scheduler, routing, night shift       ● always on│
+│ built-ins fill roles the repo doesn't define            │ │ runs agents within machine and plan limits│
+│ 8 agents: 5 from repo, 3 built-in · 14 skills           │ │ today: haiku 3 · sonnet 9 · opus 2 · 1 paused for usage│
+╰─────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ overlapping plugins: none found · if one is installed, the matching module turns itself off       │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+  1-6  pages  ↑↓ ←→  move  space  on / off  enter  module details  ?  help                          (O,O)"
+`;
+
 exports[`settings (screen 13) > 80 x 24 stacks the panels 1`] = `
 "──────────────────────────────────────────────────────━━━━━━━━━━────────────────
 ╭─────────────────────────────────────────────────────────────────────────────╮

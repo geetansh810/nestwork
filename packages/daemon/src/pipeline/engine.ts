@@ -6,6 +6,7 @@ import type { DaemonContext } from "../context.js";
 import { logsDir } from "../paths.js";
 import type { Executor } from "../scheduler/executor.js";
 import { newRunId, recordRun } from "../scheduler/run-recorder.js";
+import { leanActive } from "../plugin-overlap.js";
 import { describeGates, runGates, unknownChecks } from "./gates.js";
 import { execFile } from "node:child_process";
 import { agentsJsonFor, ensureLibraryPlugin, resolveAgent } from "../library-lookup.js";
@@ -435,7 +436,8 @@ export class PipelineExecutor implements Executor {
         const outcome = await this.runAgent(task, def, feedback, ctx, alloc, dir);
         if (outcome.stop) return "stop";
         text = outcome.text;
-        if (ctx.config().lean.reuseCheck && writesCode(def))
+        const { lean } = ctx.config();
+        if (lean.reuseCheck && leanActive(repoRoot, lean.enabled) && writesCode(def))
           text = `${text}\n\n${await this.reuseCheck(task, ctx)}`;
         if (def.projectMap === "create") writeMap(worktree, splitMap(text).map);
         if (def.projectMap === "update")
@@ -462,6 +464,11 @@ export class PipelineExecutor implements Executor {
         break;
       }
       case "gates": {
+        if (!ctx.config().modules.qualityGates) {
+          text = "Quality gates are turned off, so no checks ran.";
+          this.writeArtifact(dir, def, text);
+          break;
+        }
         const worktree = join(repoRoot, store.task(task.id)?.worktree ?? "");
         const { gates } = ctx.config();
         const unknown = unknownChecks(gates, def.checks);
@@ -555,7 +562,9 @@ export class PipelineExecutor implements Executor {
       ? nightTools(stepTools, config.gates)
       : { allowed: stepTools, disallowed: [] as string[] };
     // Repo first, then the user's own, then the built-in library.
-    const agent = resolveAgent(role, { repoRoot });
+    const found = resolveAgent(role, { repoRoot });
+    const { library } = config.modules;
+    const agent = library || found?.source !== "built-in" ? found : undefined;
     // The cheapest model likely to do this step; failures move it up a tier.
     const routed = route({
       stepModel: def.model ?? agent?.def.model ?? "sonnet",
@@ -569,7 +578,13 @@ export class PipelineExecutor implements Executor {
       learned: learnTable(store),
     });
     const model = routed.model;
-    if (!this.plugins.has(repoRoot)) this.plugins.set(repoRoot, ensureLibraryPlugin({ repoRoot }));
+    const pluginKey = `${repoRoot}:${library}`;
+    let plugin = this.plugins.get(pluginKey);
+    if (!plugin) {
+      plugin = ensureLibraryPlugin({ repoRoot }, { builtins: library });
+      this.plugins.clear();
+      this.plugins.set(pluginKey, plugin);
+    }
 
     const prefix = await buildContextPrefix({
       ctx,
@@ -588,13 +603,15 @@ export class PipelineExecutor implements Executor {
       prompt: buildPrompt(task, def, dir, feedback, prefix),
       appendPrompt: [
         buildSystemAddition(readPrompt(repoRoot, def.promptFile ?? ""), def),
-        config.lean.enabled && writesCode(def) ? readPrompt(repoRoot, "lean.md") : undefined,
+        leanActive(repoRoot, config.lean.enabled) && writesCode(def)
+          ? readPrompt(repoRoot, "lean.md")
+          : undefined,
       ]
         .filter(Boolean)
         .join("\n\n"),
       model,
       ...(agent && { agent: agent.name, agentsJson: agentsJsonFor(agent) }),
-      pluginDirs: [this.plugins.get(repoRoot) ?? ""],
+      pluginDirs: [plugin],
       allowedTools: rules.allowed,
       ...(rules.disallowed.length && { disallowedTools: rules.disallowed }),
       permissionMode: "dontAsk",

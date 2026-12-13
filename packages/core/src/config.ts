@@ -67,7 +67,17 @@ const lean = z.object({
   reuseCheck: z.boolean().default(true),
 });
 
+/** Modules that have no settings of their own, only a switch. */
+const modules = z.object({
+  /** Built-in agents and skills fill what the repo does not define. */
+  library: z.boolean().default(true),
+  /** The pipeline's checks steps run the gate commands. */
+  qualityGates: z.boolean().default(true),
+});
+
 const context = z.object({
+  /** Off stops both the repo map and the file summaries. */
+  enabled: z.boolean().default(true),
   /** Put a short map of the repo at the start of every agent prompt. */
   repoMap: z.boolean().default(true),
   /** Summarise the files a plan names, once per file version, so agents do not re-read them. */
@@ -98,6 +108,7 @@ export const ConfigSchema = z.object({
   routing: routing.prefault({}),
   lean: lean.prefault({}),
   context: context.prefault({}),
+  modules: modules.prefault({}),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

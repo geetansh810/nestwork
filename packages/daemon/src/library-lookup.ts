@@ -161,7 +161,10 @@ export function stacksOf(repoRoot: string) {
  * `.nestwork/cache/`, so nothing is written into the developer's own repo. Stack packs are
  * included only for stacks the repo uses. Returns the folder.
  */
-export function ensureLibraryPlugin(lookup: Lookup): string {
+export function ensureLibraryPlugin(
+  lookup: Lookup,
+  { builtins = true }: { builtins?: boolean } = {},
+): string {
   const dir = join(lookup.repoRoot, NESTWORK_DIR, "cache", "library-plugin");
   const stackSkills = new Set(STACK_PACKS.map((p) => p.skill));
   const wanted = new Set(stacksOf(lookup.repoRoot).map((p) => p.skill));
@@ -175,7 +178,7 @@ export function ensureLibraryPlugin(lookup: Lookup): string {
       description: "Nestwork's built-in skills",
     }),
   );
-  for (const [name, skill] of Object.entries(BUILTIN_SKILLS)) {
+  for (const [name, skill] of builtins ? Object.entries(BUILTIN_SKILLS) : []) {
     if (stackSkills.has(name) && !wanted.has(name)) continue;
     if (skillSource(name, lookup) !== "built-in") continue; // the repo's or the user's own wins
     mkdirSync(join(dir, "skills", name), { recursive: true });

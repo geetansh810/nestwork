@@ -1,4 +1,4 @@
-import { ConfigSchema } from "@nestwork/core";
+import { ConfigSchema, type ModulesReport } from "@nestwork/core";
 import type { DetailVm, DiffLineVm, ViewModel } from "../model/types.js";
 import { SAMPLE_STATE } from "./sample-state.js";
 
@@ -129,6 +129,24 @@ export const DEMO_COST: CostVm = {
   totals: { tokens: 412000, tasks: 41, merged: 13 },
 };
 
+// The modules page as drawn in 10-modules.png.
+export const DEMO_MODULES: ModulesReport = {
+  lean: { duplicates: 14, shortcuts: 5 },
+  cost: { tokens: 412000, savedPercent: 38 },
+  map: { files: 1284, reused: 212 },
+  gates: { passed: 23, failed: 2, escalated: 1 },
+  library: { repo: 5, user: 0, builtin: 3, skills: 14 },
+  scheduler: {
+    models: [
+      { name: "haiku", runs: 3 },
+      { name: "sonnet", runs: 9 },
+      { name: "opus", runs: 2 },
+    ],
+    pausedForUsage: 1,
+  },
+  overlaps: [],
+};
+
 const DEMO_ENTRY: NonNullable<WorkLogVm["detail"]> = {
   ran: "npx vitest checkout.spec --repeat 20",
   saw: "clock shared between tests",
@@ -159,6 +177,7 @@ export function demoActions(vm: ViewModel): Actions {
       });
     },
     loadCost: () => Promise.resolve(DEMO_COST),
+    loadModules: () => Promise.resolve(DEMO_MODULES),
     exportCsv: (name) => Promise.resolve(`.nestwork/exports/${name}.csv`),
   };
 }

@@ -3,7 +3,7 @@ import { cpus, freemem, totalmem } from "node:os";
 import { promisify } from "node:util";
 import { TESTED_CLAUDE_VERSION } from "@nestwork/adapter-claude";
 import { ConfigSchema, loadConfig } from "@nestwork/core";
-import { isDaemonUp, loadPipeline, socketPath } from "@nestwork/daemon";
+import { isDaemonUp, pluginOverlaps, loadPipeline, socketPath } from "@nestwork/daemon";
 import { EXIT, type CommandResult } from "../result.js";
 import { formatRoles, rolesReport, stackNames, type RoleSource } from "./library.js";
 import { findRepoRoot } from "./init.js";
@@ -115,6 +115,14 @@ export async function runDoctor(cwd: string): Promise<CommandResult> {
   if (repoRoot) {
     roles = rolesReport(repoRoot);
     stacks = stackNames(repoRoot);
+    const overlaps = pluginOverlaps(repoRoot);
+    add(
+      "Plugins",
+      "ok",
+      overlaps.length
+        ? `${overlaps.map((o) => o.plugin).join(", ")}: the matching module stays off`
+        : "none that overlap a module",
+    );
     const missing = roles.filter((r) => r.source === "missing");
     add(
       "Agents",

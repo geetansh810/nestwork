@@ -107,13 +107,17 @@ export interface ContextInput {
 export async function buildContextPrefix(input: ContextInput): Promise<string> {
   const { ctx, task, worktree } = input;
   const config = ctx.config().context;
-  if (!config.repoMap && !config.summaries) return "";
+  if (!config.enabled || (!config.repoMap && !config.summaries)) return "";
   const info = ctx.git.getWorktree(task.slug);
   if (!info) return "";
 
   const parts: string[] = ["# Repo context"];
+  let files: number | undefined;
   if (config.repoMap) {
-    parts.push(await repoMapFor(ctx.repoRoot, worktree, info.baseSha));
+    const repoMap = await repoMapFor(ctx.repoRoot, worktree, info.baseSha);
+    const counted = /^(\d+) files\./m.exec(repoMap)?.[1];
+    if (counted) files = Number(counted);
+    parts.push(repoMap);
     const map = readMap(worktree);
     if (map) {
       parts.push(
@@ -144,7 +148,13 @@ export async function buildContextPrefix(input: ContextInput): Promise<string> {
   ctx.store.append({
     type: "context.built",
     taskId: task.id,
-    data: { sha: info.baseSha, step: input.step, summariesMade: made, summariesReused: reused },
+    data: {
+      sha: info.baseSha,
+      step: input.step,
+      summariesMade: made,
+      summariesReused: reused,
+      ...(files !== undefined && { files }),
+    },
   });
   return `${parts.join("\n\n")}\n`;
 }

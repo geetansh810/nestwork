@@ -264,6 +264,7 @@ describe("owl doctor", () => {
       "Machine:ok",
       "Pipeline:ok",
       "Daemon:ok",
+      "Plugins:ok",
       "Agents:ok",
     ]);
     expect(result.text.split("\n").at(-1)).toBe("All good.");
