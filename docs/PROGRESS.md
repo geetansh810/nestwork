@@ -134,7 +134,8 @@ Started before the phase 3 exit check was fully met, at the developer's request.
 | 2026-12-13 | – | Fixed, from the developer's screenshot: a long output line stretched the agent screen past the terminal; output now wraps and scrolls with j/k; the settings key bar fits 80 columns | Not in npm 0.1.0: needs a 0.1.1 release. |
 | 2026-12-13 | – | Redesigned the overview at the developer's request: one task list grouped by state with a preview of the selection, one line of figures, and pages merged with key hints into one bottom bar (design notes screen 1 updated) | Waiting for the developer to look at it. Not in npm 0.1.0. |
 | 2026-12-13 | – | Prepared 0.1.1 for npm: the agent screen fix, the new overview and the time on each task | Published: `nestwork@0.1.1` is latest on npm. |
-| 2026-12-13 | – | README rewritten around a demo GIF (scripts/demo-gif/record.sh), reference moved to docs/GUIDE.md; the cost page now shows real savings | The savings fix is not in npm 0.1.1. A request starting with a, d, 1 to 3, q, ? or : is taken as a shortcut on the empty start page: not fixed. |
+| 2026-12-13 | – | README rewritten around a demo GIF (scripts/demo-gif/record.sh), reference moved to docs/GUIDE.md; the cost page now shows real savings | The savings fix is not in npm 0.1.1. |
+| 2026-12-13 | – | Fixed: a request starting with a shortcut letter opened the approval box. The start page box now takes every key; `esc` or `tab` leaves it for the shortcuts | Not in npm 0.1.1. |
 
 ## Phase 4 exit
 

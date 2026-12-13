@@ -99,12 +99,12 @@ const press = async (key: string, ms: number) => {
 
 caption = "Type `owl`, then tell it what you want done";
 await shot(1800);
-// Must not start with a, d, 1 to 3 or ?: on an empty box those are shortcuts.
-for (const letter of "rate limit the login page") await press(letter, TYPE_MS);
+for (const letter of "add rate limiting to login") await press(letter, TYPE_MS);
 await shot(900);
 await press(KEYS.enter, 2800);
 
 caption = "Every task and agent in one list, with what needs you on top";
+await press(KEYS.esc, 700);
 await press("d", 2600);
 await press(KEYS.down, 2000);
 

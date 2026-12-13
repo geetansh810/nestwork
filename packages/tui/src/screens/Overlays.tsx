@@ -108,6 +108,17 @@ export const OVERVIEW_HELP: HelpEntry[] = [
   { k: "q", label: "quit" },
 ];
 
+export const START_HELP: HelpEntry[] = [
+  { k: "enter", label: "send what you typed, or go back to the box" },
+  { k: "esc", label: "clear the box; on an empty box, leave it" },
+  { k: "1-3", label: "run a suggestion" },
+  { k: "a", label: "review what is waiting for you" },
+  { k: "d", label: "dashboard" },
+  { k: "l", label: "full work log" },
+  { k: ":", label: "command palette" },
+  { k: "q", label: "quit" },
+];
+
 export const DETAIL_HELP: HelpEntry[] = [
   { k: "1-4", label: "output, diff, journal, usage" },
   { k: "j k", label: "scroll" },

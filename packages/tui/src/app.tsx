@@ -18,6 +18,7 @@ import {
   Help,
   NewTask,
   OVERVIEW_HELP,
+  START_HELP,
   TRANSCRIPT_ROWS,
   TranscriptView,
 } from "./screens/Overlays.js";
@@ -225,6 +226,8 @@ export function App({
   const [ui, dispatch] = useReducer(uiReducer, initialPage, initialUi);
   const vm = useDashboard(store);
   const [typed, setTyped] = useState("");
+  /** Whether the start page's box has the keyboard; its shortcuts work only when it does not. */
+  const [inBox, setInBox] = useState(true);
   const [thinking, setThinking] = useState(false);
   const [sent, setSent] = useState<{ request: string; reply: string } | undefined>();
   const themeValue = useMemo(() => makeTheme(theme), [theme]);
@@ -381,6 +384,10 @@ export function App({
     },
     [actions],
   );
+
+  useEffect(() => {
+    if (ui.page !== 0) setInBox(true);
+  }, [ui.page]);
 
   const openApprovals = useCallback(() => {
     if (!vm.approvals.length) return say("Nothing is waiting on you.");
@@ -704,26 +711,27 @@ export function App({
       return;
     }
 
-    // The start page's box takes every key; commands work only while it is empty.
+    // In the box every key is text, so a request can start with any letter.
     if (ui.page === 0 && !ui.detail) {
-      if (key.return) return void send(typed);
-      if (key.escape) return void setTyped("");
-      if (key.backspace || key.delete) return void setTyped((t) => t.slice(0, -1));
-      const global = input === ":" || input === "?" || input === "q";
-      if (typed === "") {
-        const suggestion = /^[1-3]$/.test(input)
-          ? vm.startPage.suggestedCommands?.[Number(input) - 1]
-          : undefined;
-        if (suggestion) return run(suggestion);
-        if (input === "d") return void dispatch({ type: "page", page: 1 });
-        if (input === "a") return openApprovals();
-        if (input === "l") return void dispatch({ type: "page", page: 2 });
-      }
-      if (!(typed === "" && global)) {
-        if (input && !key.ctrl && !key.meta && !key.tab && !key.upArrow && !key.downArrow)
+      if (inBox) {
+        if (key.return) return void send(typed);
+        if (key.tab) return void setInBox(false);
+        if (key.escape) return typed ? void setTyped("") : void setInBox(false);
+        if (key.backspace || key.delete) return void setTyped((t) => t.slice(0, -1));
+        if (input && !key.ctrl && !key.meta && !key.upArrow && !key.downArrow)
           setTyped((t) => t + input);
         return;
       }
+      if (key.return || key.tab) return void setInBox(true);
+      const suggestion = /^[1-3]$/.test(input)
+        ? vm.startPage.suggestedCommands?.[Number(input) - 1]
+        : undefined;
+      if (suggestion) return run(suggestion);
+      if (input === "d") return void dispatch({ type: "page", page: 1 });
+      if (input === "a") return openApprovals();
+      if (input === "l") return void dispatch({ type: "page", page: 2 });
+      // Anything else is left alone, apart from the keys every screen has.
+      if (input !== ":" && input !== "?" && input !== "q") return;
     }
 
     if (input === ":")
@@ -848,8 +856,10 @@ export function App({
           />
         ) : modal?.kind === "help" ? (
           <Help
-            screen={ui.detail ? "agent" : (PAGE_NAMES[ui.page] ?? "dashboard")}
-            keys={ui.detail ? DETAIL_HELP : OVERVIEW_HELP}
+            screen={
+              ui.detail ? "agent" : ui.page === 0 ? "start" : (PAGE_NAMES[ui.page] ?? "dashboard")
+            }
+            keys={ui.detail ? DETAIL_HELP : ui.page === 0 ? START_HELP : OVERVIEW_HELP}
           />
         ) : modal?.kind === "newTask" ? (
           <NewTask
@@ -878,6 +888,7 @@ export function App({
                 : vm
             }
             text={typed}
+            inBox={inBox}
             thinking={thinking}
             reducedMotion={reducedMotion}
             onText={setTyped}

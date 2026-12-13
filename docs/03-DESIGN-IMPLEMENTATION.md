@@ -167,7 +167,7 @@ The eight states and where Owlly appears. See section 8.
   - **Since you left:** merged and failed items.
   - **Suggested next:** 2 or 3 actions, picked with `1`–`3`, with a note on whether usage allows them.
 - **Bottom:** the last request and Owlly's reply, then the input "Tell the architect what you need". Owlly's reply names each task's track and where it will stop for the person.
-- **Keys:** `enter` send, `1`–`3` suggestion, `d` dashboard, `:` palette, `?` help.
+- **Keys:** the box has the keyboard when the page opens, and every character is typed into it, so a request can start with any letter; `enter` sends. `esc` on an empty box (or `tab`) leaves it, and then `1`–`3` suggestion, `a` approvals, `d` dashboard, `l` log, `:` palette, `?` help and `q` quit work; `enter` or `tab` goes back. The bottom bar lists the keys that work at that moment.
 - **Data:** `status`, a `since` query (events after the last time this person closed the UI, stored per user in `.nestwork/`), `suggestions.get`.
 
 ### Screen 9: Work log page (page 2)

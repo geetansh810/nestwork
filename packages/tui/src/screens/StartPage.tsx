@@ -10,8 +10,15 @@ import { useTheme } from "../theme/theme.js";
 import { faceFor } from "./Shell.js";
 import { owllyState, type OwllyState } from "../components/Owlly.js";
 
-export const START_KEYS: readonly KeySpec[] = [
+/** While the box has the keyboard. */
+export const TYPING_KEYS: readonly KeySpec[] = [
   { k: "enter", label: "send" },
+  { k: "esc", label: "shortcuts: dashboard, approve, help" },
+];
+
+/** Once it does not. */
+export const START_KEYS: readonly KeySpec[] = [
+  { k: "enter", label: "type" },
   { k: "1-3", label: "suggestion" },
   { k: "d", label: "dashboard" },
   { k: ":", label: "commands" },
@@ -180,6 +187,8 @@ function Panels({ vm }: { vm: ViewModel }) {
 export interface StartPageProps {
   vm: ViewModel;
   text: string;
+  /** The box has the keyboard. */
+  inBox?: boolean;
   thinking?: boolean;
   reducedMotion?: boolean;
   onText(value: string): void;
@@ -190,6 +199,7 @@ export interface StartPageProps {
 export function StartPage({
   vm,
   text,
+  inBox = true,
   thinking = false,
   reducedMotion = false,
   onText,
@@ -236,15 +246,17 @@ export function StartPage({
         <TextField
           label="Tell the architect what you need"
           value={text}
-          focused
+          focused={inBox}
           manual
           onChange={onText}
           onSubmit={onSubmit}
-          placeholder="e.g. add rate limiting to /login and write the tests"
+          placeholder={
+            inBox ? "e.g. add rate limiting to /login and write the tests" : "press enter to type"
+          }
         />
       </Box>
       <KeyBar
-        keys={narrow ? START_KEYS.filter((k) => k.k !== ":") : START_KEYS}
+        keys={inBox ? TYPING_KEYS : narrow ? START_KEYS.filter((k) => k.k !== ":") : START_KEYS}
         face={state}
         {...(note && { note })}
       />

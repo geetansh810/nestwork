@@ -26,7 +26,7 @@ npm install -g nestwork
 owl --demo
 ```
 
-Press `d` for the dashboard, arrows to move, `?` for keys, `q` to quit.
+Press `esc` then `d` for the dashboard. There, arrows move, `?` lists the keys and `q` quits.
 
 ## Why use it
 
