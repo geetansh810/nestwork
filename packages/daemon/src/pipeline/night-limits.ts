@@ -25,7 +25,11 @@ export interface ToolRules {
  * Bash. A step that may run commands gets only the repo's gate commands and read-only
  * git. Steps that ask for no Bash get none.
  */
-export function nightTools(stepTools: readonly string[], gates: Config["gates"]): ToolRules {
+export function nightTools(
+  stepTools: readonly string[],
+  gates: Config["gates"],
+  protectedPaths: readonly string[] = [],
+): ToolRules {
   const wantsBash = stepTools.some((t) => t === "Bash" || t.startsWith("Bash("));
   const kept = stepTools.filter((t) => !NIGHT_DENIED_TOOLS.includes(t) && !t.startsWith("Bash"));
   const commands = wantsBash
@@ -37,5 +41,7 @@ export function nightTools(stepTools: readonly string[], gates: Config["gates"])
       ]
     : [];
   const allowed = [...kept, ...commands].filter((t) => !isOpenBash(t));
-  return { allowed, disallowed: [...NIGHT_DENIED_TOOLS] };
+  // Nobody is there to ask, so protected files are simply out of reach.
+  const locked = protectedPaths.map((glob) => `Edit(${glob})`);
+  return { allowed, disallowed: [...NIGHT_DENIED_TOOLS, ...locked] };
 }

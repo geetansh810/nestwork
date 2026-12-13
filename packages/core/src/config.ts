@@ -82,6 +82,36 @@ const journal = z.object({
   maxInPrompt: z.number().int().min(1).max(20).default(5),
 });
 
+export const DEFAULT_PROTECTED = [
+  ".github/**",
+  ".claude/**",
+  ".gitlab-ci.yml",
+  "**/migrations/**",
+  "*.pem",
+  ".env*",
+  "Dockerfile",
+];
+
+const safety = z.object({
+  /** Files agents may not change without a person looking. A comma-separated string also works. */
+  protected: z
+    .preprocess(
+      (value) =>
+        typeof value === "string"
+          ? value
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : value,
+      z.array(z.string().min(1)),
+    )
+    .default(DEFAULT_PROTECTED),
+  /** Block a push or merge whose changes look like they hold a secret. */
+  secretScan: z.boolean().default(true),
+  /** A risk score from here up is high: the merge queue will not land it unasked. */
+  highRiskAt: z.number().int().min(1).max(100).default(60),
+});
+
 const context = z.object({
   /** Off stops both the repo map and the file summaries. */
   enabled: z.boolean().default(true),
@@ -117,6 +147,7 @@ export const ConfigSchema = z.object({
   context: context.prefault({}),
   modules: modules.prefault({}),
   journal: journal.prefault({}),
+  safety: safety.prefault({}),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

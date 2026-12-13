@@ -22,8 +22,6 @@ export interface SettingsPanel {
   settings: Setting[];
 }
 
-const later = (phase: string): SettingKind => ({ t: "readonly", value: phase });
-
 /** The nine panels of screen 13. Rows with no config key yet are shown but cannot be changed. */
 export const SETTINGS_PANELS: SettingsPanel[] = [
   {
@@ -123,8 +121,9 @@ export const SETTINGS_PANELS: SettingsPanel[] = [
       },
       {
         label: "protected paths",
-        kind: later("phase 3"),
-        help: "Files agents may not change without asking.",
+        path: "safety.protected",
+        kind: { t: "text" },
+        help: "Comma-separated globs. Changes to these hold a branch for you; night runs cannot edit them.",
       },
       {
         label: "agent network",
@@ -290,6 +289,7 @@ export function formatSetting(setting: Setting, value: unknown): string {
   const kind = setting.kind;
   if (kind.t === "readonly") return kind.value;
   if (value === undefined || value === null) return "-";
+  if (Array.isArray(value)) return `${value.length} paths`;
   if (kind.t === "toggle") return value ? "on" : "off";
   if (kind.t === "number")
     return `${typeof value === "number" && kind.scale ? value / kind.scale : value}${kind.unit ?? ""}`;

@@ -12,6 +12,8 @@ import { JOURNAL_TOOL, writeMcpConfig } from "../journal/mcp.js";
 import { splitNotes } from "../journal/notes.js";
 import { formatEntries, rankEntries } from "../journal/rank.js";
 import { planFiles } from "../context/repo-map.js";
+import { assessTask, describeSafety, describeSecrets } from "../safety/assess.js";
+import { ALLOW_COMMENT } from "../safety/secrets.js";
 import { leanActive } from "../plugin-overlap.js";
 import { describeGates, runGates, unknownChecks } from "./gates.js";
 import { execFile } from "node:child_process";
@@ -376,8 +378,10 @@ export class PipelineExecutor implements Executor {
         : def.reads[0]
           ? join(dir, def.reads[0])
           : undefined;
-    const text =
+    let text =
       source && existsSync(source) ? readFileSync(source, "utf8") : `Step ${def.n} ${def.name}`;
+    // A push is judged by what is in it, so the person sees that first.
+    if (def.kind === "push") text = `${describeSafety(await assessTask(ctx, task))}\n\n${text}`;
     // STATE.md first: the moment the approval exists, a person (or a test) may read it.
     await this.writeState(task, pipeline, ctx, [], `waiting for approval of ${def.n} ${def.name}`);
     this.requestApproval(task, def.n, gate.kind, text, ctx);
@@ -514,6 +518,16 @@ export class PipelineExecutor implements Executor {
       }
       case "push": {
         const config = ctx.config();
+        const report = await assessTask(ctx, task);
+        if (report.secrets.length) {
+          return this.escalate(
+            task,
+            pipeline,
+            def,
+            `Not pushed. ${describeSecrets(report)}\n\nRemove them in the worktree, or add a "${ALLOW_COMMENT}" comment to a line that is not one, then approve to scan again.`,
+            ctx,
+          );
+        }
         try {
           const sha = config.git.agentCommits
             ? await git.commitAll(task.slug, task.title.split("\n")[0] ?? task.slug)
@@ -580,7 +594,7 @@ export class PipelineExecutor implements Executor {
     // `Skill` lets the agent load the skills its instructions name.
     const stepTools = [...def.allowedTools, "Skill"];
     const rules = night
-      ? nightTools(stepTools, config.gates)
+      ? nightTools(stepTools, config.gates, config.safety.protected)
       : { allowed: stepTools, disallowed: [] as string[] };
     // Repo first, then the user's own, then the built-in library.
     const found = resolveAgent(role, { repoRoot });

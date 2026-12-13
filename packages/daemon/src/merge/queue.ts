@@ -3,6 +3,7 @@ import type { MergeItem, MergeState, NestworkEvent, Task } from "@nestwork/core"
 import type { EventStore } from "@nestwork/store";
 import type { DaemonContext } from "../context.js";
 import { runGates } from "../pipeline/gates.js";
+import { assessTask, describeSecrets } from "../safety/assess.js";
 
 /** A base that moved under a landing is rebased onto once more before asking the person. */
 const LAND_ATTEMPTS = 2;
@@ -90,7 +91,7 @@ export class MergeQueue {
       const landed = latestByTask(store).get(task.id)?.type === "merge.landed";
       return !landed && (taskId === undefined || task.id === taskId);
     });
-    this.current = this.landAll(tasks)
+    this.current = this.landAll(tasks, taskId)
       .catch((error) => this.ctx.log(`merge queue: ${String(error)}`))
       .finally(() => {
         this.current = undefined;
@@ -102,13 +103,13 @@ export class MergeQueue {
     await this.current;
   }
 
-  private async landAll(tasks: Task[]): Promise<void> {
+  private async landAll(tasks: Task[], taskId: number | undefined): Promise<void> {
     const stuck = new Set<number>();
     for (const task of tasks) {
       const blocker = task.dependsOn.find((id) => stuck.has(id));
       const reason = blocker
         ? `waits for task ${blocker}, which did not land`
-        : await this.land(task).catch((error) =>
+        : await this.land(task, taskId !== undefined).catch((error) =>
             error instanceof Error ? (error.message.split("\n")[0] ?? "failed") : String(error),
           );
       if (!reason) continue;
@@ -118,7 +119,7 @@ export class MergeQueue {
   }
 
   /** Rebases, checks and lands one task. Returns why it could not, or undefined on success. */
-  private async land(task: Task): Promise<string | undefined> {
+  private async land(task: Task, named: boolean): Promise<string | undefined> {
     const { store, git, repoRoot } = this.ctx;
     const info = git.getWorktree(task.slug);
     if (!info) return "its worktree is gone";
@@ -133,6 +134,13 @@ export class MergeQueue {
       if ((await git.aheadCount(task.slug)) === 0) {
         store.append({ type: "merge.landed", taskId: task.id, data: { sha: fresh.baseSha } });
         return undefined;
+      }
+
+      const report = await assessTask(this.ctx, task);
+      if (report.secrets.length) return describeSecrets(report);
+      // A risky change lands only when a person names it.
+      if (!named && (report.level === "high" || report.protected.length)) {
+        return `high risk (${report.reasons.join("; ")}). Read it, then run: owl merge ${task.slug}`;
       }
 
       const config = this.ctx.config();

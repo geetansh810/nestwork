@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MergeStatus, Task } from "@nestwork/core";
 import { FAKE_CLAUDE } from "@nestwork/testkit";
@@ -126,5 +127,40 @@ describe("merge queue", () => {
     expect(status.items).toHaveLength(1);
     expect(onBase()).toContain("b.txt");
     expect(onBase()).not.toContain("a.txt");
+  });
+
+  it("stops a push that holds a secret, until it is removed", async () => {
+    await start();
+    const task = await call<Task>("run.enqueue", { title: "Add a client [fake:plain]" });
+    const pending = () => store().approvals({ taskId: task.id, pending: true })[0];
+    await until(() => pending()?.kind === "plan", "the plan approval");
+    const file = `${h.repo.dir}/${store().task(task.id)?.worktree}/client.ts`;
+    // Built from parts so this test file does not trip the scan.
+    writeFileSync(file, `const id = "AKIA${"ABCDEFGHIJKLMNOP"}";\n`);
+    await call("approve", { target: task.id });
+
+    await until(() => pending()?.kind === "push", "the push approval");
+    expect(pending()?.summary).toContain("client.ts:1 AWS access key");
+    await call("approve", { target: task.id });
+    await until(() => pending()?.kind === "escalation", "the block");
+    expect(pending()?.summary).toContain("Not pushed");
+    expect(store().events({ types: ["git.checkpoint"] }).length).toBeGreaterThan(0);
+    expect(h.repo.git("ls-remote", "--heads", "origin")).not.toContain(task.slug);
+
+    writeFileSync(file, "const id = process.env.KEY_ID;\n");
+    await call("approve", { target: task.id });
+    await until(() => store().task(task.id)?.state === "done", "done");
+  });
+
+  it("holds a change to a protected path until the task is named", async () => {
+    await start();
+    const task = await finishTask("Change CI", "Dockerfile");
+    const held = await merge();
+    expect(held.items).toMatchObject([{ slug: task.slug, state: "blocked" }]);
+    expect(held.items[0]?.detail).toContain(`owl merge ${task.slug}`);
+    expect(onBase()).not.toContain("Dockerfile");
+
+    expect((await merge(task.slug)).items).toEqual([]);
+    expect(onBase()).toContain("Dockerfile");
   });
 });

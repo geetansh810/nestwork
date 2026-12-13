@@ -85,7 +85,7 @@ export const MODULES: readonly ModuleDef[] = [
   {
     id: "gates",
     name: "Quality gates",
-    what: "tests, lint, types before done",
+    what: "tests, lint, types, secret scan, risk score",
     detail:
       "The pipeline's checks steps run the commands under gates in config.yaml. Off means work is not checked.",
     path: "modules.qualityGates",

@@ -187,7 +187,7 @@ describe("settings (screen 13)", () => {
     await press("\u001B[C");
     await press("r");
     expect(calls.at(-1)).toBe("config limits.maxCpu=75");
-    for (let i = 0; i < 16; i++) await press("\u001B[B");
+    for (let i = 0; i < 17; i++) await press("\u001B[B");
     await press("\u001B[C");
     expect(calls.some((c) => c.startsWith("mode "))).toBe(true);
   });

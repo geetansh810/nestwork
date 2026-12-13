@@ -55,7 +55,7 @@ exports[`modules (screen 10) > 120 x 36 1`] = `
 ╰─────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────╯
 ╭─────────────────────────────────────────────────────────╮ ╭─────────────────────────────────────────────────────────╮
 │ Work log                                    ● always on │ │ Quality gates                         ● on│
-│ every agent action, searchable                          │ │ tests, lint, types before done        │
+│ every agent action, searchable                          │ │ tests, lint, types, secret scan, risk score│
 │ today: 1,932 events                                     │ │ today: 23 passed · 2 failed · 1 sent to you│
 ╰─────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────╯
 ╭─────────────────────────────────────────────────────────╮ ╭─────────────────────────────────────────────────────────╮
@@ -87,7 +87,7 @@ exports[`settings (screen 13) > 80 x 24 stacks the panels 1`] = `
 ╭─────────────────────────────────────────────────────────────────────────────╮
 ╰─ learn afterter──────────────────────────────────────────────2 failed5 runs─╯
 ╭─────────────────────────────────────────────────────────────────────────────╮
-╰─ night shift sandbox────────────────────────────────────────────────plimits─╯
+╰─ night shift sandbox────────────────────────────────────────────────7limits─╯
 ╭─────────────────────────────────────────────────────────────────────────────╮
 ╰─ colourd motion───────────────────────────────────auto · NO_COLOR respected─╯
 ╭─────────────────────────────────────────────────────────────────────────────╮
@@ -119,7 +119,7 @@ exports[`settings (screen 13) > 120 x 36 1`] = `
 ╭────────────────────────────────────╮ ╭────────────────────────────────────╮ ╭────────────────────────────────────╮
 │ SAFETY                             │ │ LOOK                               │ │ LOGIN AND DATA      │
 │  push and merge             ask me │ │  theme                        dark │ │  claude command     claude│
-│  protected paths           phase 3 │ │  Owlly                          on │ │  api key fallback   not set│
+│  protected paths           7 paths │ │  Owlly                          on │ │  api key fallback   not set│
 │  agent network                 off │ │  reduced motion                off │ │  work log kept      30 days│
 │  night shift sandbox        limits │ │  colour  auto · NO_COLOR respected │ │  telemetry          off│
 ╰────────────────────────────────────╯ ╰────────────────────────────────────╯ ╰────────────────────────────────────╯

@@ -48,7 +48,8 @@ function Row({
   const theme = useTheme();
   const shown =
     focused && editing !== null
-      ? `${editing}${theme.ascii ? "_" : "▍"}`
+      ? // The end is where the typing happens, so a long value scrolls off to the left.
+        `${editing.slice(-Math.floor(width / 2))}${theme.ascii ? "_" : "▍"}`
       : formatSetting(setting, value);
   const arrows = focused && editing === null && setting.path && setting.kind.t !== "text";
   const tone: Tone | undefined =
