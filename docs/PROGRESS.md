@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P3.06 Docker sandbox image: needs a decision on how claude signs in inside the container. The Phase 2 and 3 exit checks are being run with real agents (see `docs/EXIT-CHECK.md`); record the results here.
+**Next step:** P3.06 Docker sandbox image: needs a decision on how claude signs in inside the container. Also open: how journal notes get verified, and the routing comparison (see the exit check runs below).
 
 ## Phase 1: scheduler and dashboard
 
@@ -103,6 +103,13 @@ Plan section 9.
 | 2026-12-13 | P3.05 | Permission profiles per role: planner, reviewer, design and git roles cannot edit; QA edits test paths only; developers unchanged | Config permissions {roles, testPaths}; applied over the agent file and pipeline step. Path-scoped Edit rules checked with claude 2.1.346 and Haiku: Write follows them. |
 | 2026-12-13 | P3.07 | Replay and why?: owl replay and owl why, and r and w on the work log; each run's prompt and tool rules are now saved beside its log | Told from .nestwork/logs; no model call. P3.06 moved after P3.08: a container cannot use the machine's claude sign-in, and credentials must not be forwarded. |
 | 2026-12-13 | P3.08 | Journal page is live with filters, find, verify, remove and export; owl journal; agent screen journal tab; journal card on the modules page | owl journal export writes verified, non-stale findings, failures and decisions to LEARNINGS.md and never replaces a hand-written one. |
+
+## Exit check runs with real agents (13 December 2026, scratch repo, local remote)
+
+- **Phase 2, partly met:** a repo with no agent files ran all 17 feature steps to a push (24 runs, about 427k tokens for a one-line function). The routing comparison against all-Opus has not been run.
+- **Phase 3, partly met:** `owl merge --queue` landed 4 of 6 parallel branches with no manual rebasing; 2 were held back on real conflicts (same lines of `package.json` and `src/strings.js`). Merged base: 19 tests pass. "Fewer repeated failures" needs real use.
+- **Fixed from these runs:** the pacer never resumed after a usage reset; reviewers could not give a structured verdict; build and QA steps could not run the repo's checks.
+- **Open:** passing checks or an approval marks every journal note of the task verified, including notes that say they are unverified. Repos set up earlier keep their own pipeline files, so they do not get the checks permission. The feature track runs the design step on tasks with no UI.
 
 ## Decisions made during the build
 
