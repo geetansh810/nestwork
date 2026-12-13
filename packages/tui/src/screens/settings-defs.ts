@@ -119,8 +119,8 @@ export const SETTINGS_PANELS: SettingsPanel[] = [
       },
       {
         label: "agent network",
-        kind: { t: "readonly", value: "off · git: remote only" },
-        help: "Night runs have no web tools and no network beyond git.",
+        kind: { t: "readonly", value: "off" },
+        help: "Night runs have no web tools, and git is limited to reading.",
       },
       {
         label: "night shift sandbox",

@@ -204,6 +204,28 @@ describe("quick pipeline in gated mode", () => {
   });
 });
 
+describe("a failed push", () => {
+  it("asks the person instead of failing the task, and tries again once approved", async () => {
+    await start();
+    const task = await enqueue("No remote");
+    await waitForApproval(task.id);
+    await approve(task.id);
+    expect((await waitForApproval(task.id)).kind).toBe("push");
+    h.repo.git("remote", "remove", "origin");
+    await approve(task.id);
+
+    const escalation = await waitForApproval(task.id);
+    expect(escalation.kind).toBe("escalation");
+    expect(escalation.summary).toContain("The push failed");
+    expect(store().task(task.id)?.state).toBe("needs_you");
+
+    h.repo.git("remote", "add", "origin", h.repo.remote ?? "");
+    // Approving the escalation retries the push; the earlier push approval still stands.
+    await approve(task.id, "remote is back");
+    await until(() => store().task(task.id)?.state === "done", "done");
+  });
+});
+
 describe("autonomy modes", () => {
   it("step mode waits after every step", async () => {
     await start({ mode: "step" });

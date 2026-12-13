@@ -48,7 +48,7 @@ exports[`settings (screen 13) > 80 x 24 stacks the panels 1`] = `
 ╭─────────────────────────────────────────────────────────────────────────────╮
 ╰─ never aboveter─────────────────────────────────────────────────────phase 2─╯
 ╭─────────────────────────────────────────────────────────────────────────────╮
-╰─ night shift sandbox─────────────────────────────────off · git: remotlimits─╯
+╰─ night shift sandbox────────────────────────────────────────────────plimits─╯
 ╭─────────────────────────────────────────────────────────────────────────────╮
 ╰─ colourd motion───────────────────────────────────auto · NO_COLOR respected─╯
 ╭─────────────────────────────────────────────────────────────────────────────╮
@@ -81,7 +81,7 @@ exports[`settings (screen 13) > 120 x 36 1`] = `
 │ SAFETY                             │ │ LOOK                               │ │ LOGIN AND DATA      │
 │  push and merge             ask me │ │  theme                        dark │ │  claude command     claude│
 │  protected paths           phase 3 │ │  Owlly                          on │ │  api key fallback   not set│
-│  agent netw…off · git: remote only │ │  reduced motion                off │ │  work log kept      30 days│
+│  agent network                 off │ │  reduced motion                off │ │  work log kept      30 days│
 │  night shift sandbox        limits │ │  colour  auto · NO_COLOR respected │ │  telemetry          off│
 ╰────────────────────────────────────╯ ╰────────────────────────────────────╯ ╰────────────────────────────────────╯
 ╭────────────────────────────────────╮ ╭────────────────────────────────────╮ ╭────────────────────────────────────╮

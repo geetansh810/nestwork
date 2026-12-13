@@ -347,11 +347,23 @@ export class PipelineExecutor implements Executor {
       }
       case "push": {
         const config = ctx.config();
-        const sha = config.git.agentCommits
-          ? await git.commitAll(task.slug, task.title.split("\n")[0] ?? task.slug)
-          : undefined;
-        const pushed = await git.push(task.slug);
-        text = `${sha ? `Committed ${sha.slice(0, 7)}. ` : ""}Pushed ${pushed.branch} to ${pushed.remote}.`;
+        try {
+          const sha = config.git.agentCommits
+            ? await git.commitAll(task.slug, task.title.split("\n")[0] ?? task.slug)
+            : undefined;
+          const pushed = await git.push(task.slug);
+          text = `${sha ? `Committed ${sha.slice(0, 7)}. ` : ""}Pushed ${pushed.branch} to ${pushed.remote}.`;
+        } catch (error) {
+          // No remote, no permission, a rejected push: the person can fix it and say to try again.
+          const reason = error instanceof Error ? error.message.split("\n")[0] : String(error);
+          return this.escalate(
+            task,
+            pipeline,
+            def,
+            `The push failed: ${reason}\n\nFix it (for example add an origin remote), then approve to try again.`,
+            ctx,
+          );
+        }
         break;
       }
     }
