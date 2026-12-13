@@ -136,6 +136,7 @@ Started before the phase 3 exit check was fully met, at the developer's request.
 | 2026-12-13 | – | Prepared 0.1.1 for npm: the agent screen fix, the new overview and the time on each task | Published: `nestwork@0.1.1` is latest on npm. |
 | 2026-12-13 | – | README rewritten around a demo GIF (scripts/demo-gif/record.sh), reference moved to docs/GUIDE.md; the cost page now shows real savings | The savings fix is not in npm 0.1.1. |
 | 2026-12-13 | – | Fixed: a request starting with a shortcut letter opened the approval box. The start page box now takes every key; `esc` or `tab` leaves it for the shortcuts | Not in npm 0.1.1. |
+| 2026-12-13 | – | Prepared 0.1.2 for npm: the start page fix, real savings on the cost page and the new README with the GIF | Published from packages/cli at the developer's request. |
 
 ## Phase 4 exit
 
