@@ -205,6 +205,9 @@ export class StreamParser {
           result: clip(resultText, MAX_TEXT_CHARS),
           // Full text for step files. Callers keep it out of the event log.
           resultText,
+          structuredOutput: isObject(event["structured_output"])
+            ? event["structured_output"]
+            : undefined,
           tokensIn:
             (num(usage["input_tokens"]) ?? 0) + (num(usage["cache_creation_input_tokens"]) ?? 0),
           cacheReadTokens: num(usage["cache_read_input_tokens"]) ?? 0,

@@ -292,6 +292,126 @@ describe("the feature track", () => {
   }, 60_000);
 });
 
+describe("review loops", () => {
+  const featureWith = (marker: string) =>
+    call<Task>("run.enqueue", { title: `Review me [fake:${marker}]`, track: "feature" });
+  const verdicts = () =>
+    store()
+      .events({ types: ["step.verdict"] })
+      .map((e) => `${e.data["n"]}:${e.data["verdict"]}`);
+
+  it("sends a plan back to be rewritten with the reviewer's issues, then goes on", async () => {
+    vi.stubEnv("FAKE_CLAUDE_COUNTER_DIR", scratch);
+    await start();
+    const task = await featureWith("verdict-changes-once");
+    expect((await waitForApproval(task.id)).step).toBe(2);
+    await approve(task.id);
+
+    // Step 5 says CHANGES_NEEDED once: the plan (4) runs again, then the review approves and asks the person.
+    const approval = await waitForApproval(task.id);
+    expect(approval.step).toBe(5);
+    expect(verdicts().slice(0, 2)).toEqual(["5:CHANGES_NEEDED", "5:APPROVE"]);
+    expect(
+      store()
+        .runs(task.id)
+        .filter((r) => r.step === 4),
+    ).toHaveLength(2);
+    expect(approval.summary).toContain("VERDICT: APPROVE");
+  }, 60_000);
+
+  it("a wrong requirement goes back to the first step", async () => {
+    vi.stubEnv("FAKE_CLAUDE_COUNTER_DIR", scratch);
+    await start();
+    const task = await featureWith("verdict-wrong-once");
+    // Design is approved, the plan review says WRONG_REQUIREMENT, so the design is asked again.
+    for (const step of [2, 2, 5]) {
+      expect((await waitForApproval(task.id)).step).toBe(step);
+      if (step !== 5) await approve(task.id);
+    }
+    expect(verdicts().slice(0, 2)).toEqual(["5:WRONG_REQUIREMENT", "5:APPROVE"]);
+    expect(
+      store()
+        .runs(task.id)
+        .filter((r) => r.step === 1),
+    ).toHaveLength(2);
+  }, 60_000);
+
+  it("asks the person after three reviews that still want changes", async () => {
+    await start();
+    const task = await featureWith("verdict-changes");
+    await until(
+      () => store().approvals({ taskId: task.id, pending: true }).length > 0,
+      "design approval",
+    );
+    await approve(task.id);
+    const escalation = await waitForApproval(task.id);
+    expect(escalation.kind).toBe("escalation");
+    expect(escalation.summary).toContain("still wants changes after 3 tries");
+    expect(escalation.summary).toContain("1. handle the empty case");
+    expect(verdicts().filter((v) => v === "5:CHANGES_NEEDED")).toHaveLength(3);
+    expect(
+      store()
+        .runs(task.id)
+        .filter((r) => r.step === 4),
+    ).toHaveLength(3);
+  }, 60_000);
+
+  it("passes the verdict schema only to review steps", async () => {
+    const log = join(scratch, "args.log");
+    vi.stubEnv("FAKE_CLAUDE_ARGS_LOG", log);
+    vi.stubEnv("FAKE_CLAUDE_COUNTER_DIR", scratch);
+    await start();
+    const task = await featureWith("verdict-approve");
+    await waitForApproval(task.id);
+    await approve(task.id);
+    await waitForApproval(task.id);
+    const calls = readFileSync(log, "utf8")
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l) as string[]);
+    const withSchema = calls
+      .filter((a) => a.includes("--json-schema"))
+      .map((a) => a[a.indexOf("--agent") + 1]);
+    expect(withSchema).toEqual(["reviewer"]);
+    expect(calls.filter((a) => !a.includes("--json-schema")).length).toBeGreaterThan(3);
+  }, 60_000);
+});
+
+describe("redo and step", () => {
+  it("redo runs a step and everything after it again", async () => {
+    await start();
+    const task = await enqueue("Redo me");
+    await waitForApproval(task.id);
+    await approve(task.id);
+    expect((await waitForApproval(task.id)).kind).toBe("push");
+    const buildsBefore = store()
+      .runs(task.id)
+      .filter((r) => r.step === 7).length;
+
+    const result = await call<{ from: number }>("tasks.redo", { target: task.id, step: 7 });
+    expect(result.from).toBe(7);
+    await until(
+      () =>
+        store()
+          .runs(task.id)
+          .filter((r) => r.step === 7).length ===
+        buildsBefore + 1,
+      "the build to run again",
+    );
+    expect((await waitForApproval(task.id)).kind).toBe("push");
+  }, 60_000);
+
+  it("step makes one task stop after every step", async () => {
+    await start();
+    const task = await enqueue("Slowly");
+    await call("tasks.step", { target: task.id });
+    expect((await waitForApproval(task.id)).step).toBe(4);
+    await approve(task.id);
+    expect((await waitForApproval(task.id)).kind).toBe("approach");
+    expect(store().events({ taskId: task.id, types: ["task.mode"] })).toHaveLength(1);
+  }, 60_000);
+});
+
 describe("a failed push", () => {
   it("asks the person instead of failing the task, and tries again once approved", async () => {
     await start();

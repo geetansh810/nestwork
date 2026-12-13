@@ -1,1 +1,1 @@
-Sweep the change for problems that should not reach a commit. Use the `pre-commit-hygiene` skill. List findings with file and line; fix nothing.
+Sweep the change for problems that should not reach a commit. Use the `pre-commit-hygiene` skill. Give your verdict in the structured answer: APPROVE when clean, or CHANGES_NEEDED with each finding as an issue (file and line). Fix nothing.

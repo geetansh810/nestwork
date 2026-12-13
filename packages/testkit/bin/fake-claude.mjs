@@ -4,7 +4,8 @@
 //
 // Scenario: a `[fake:<name>]` marker in the prompt, else FAKE_CLAUDE_SCENARIO,
 // else `resume` when --resume is given, else `plain`.
-//   plain, tool, denied, resume, retry, usage-limit, unknown, crash
+//   plain, tool, denied, resume, retry, usage-limit, unknown, crash,
+//   verdict-approve, verdict-changes, verdict-changes-once, verdict-wrong-once (only when --json-schema is passed)
 // Environment:
 //   FAKE_CLAUDE_FIXTURES   fixture directory (default: newest next to this script)
 //   FAKE_CLAUDE_DELAY_MS   pause between lines (default 20)
@@ -13,7 +14,8 @@
 //   FAKE_CLAUDE_ARGS_LOG   append each run's argv, as a JSON line, to this file
 //   FAKE_CLAUDE_CPU_MS     busy-loop this long per line, to simulate CPU load
 import { randomUUID } from "node:crypto";
-import { appendFileSync, readFileSync, readdirSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -93,6 +95,11 @@ const FILES = {
   "usage-limit": "synthetic-usage-limit.jsonl",
   unknown: "synthetic-unknown.jsonl",
   crash: "plain.jsonl",
+  // Review steps pass --json-schema; these answer it. `-once` ones change their mind on the second call.
+  "verdict-approve": "plain.jsonl",
+  "verdict-changes": "plain.jsonl",
+  "verdict-changes-once": "plain.jsonl",
+  "verdict-wrong-once": "plain.jsonl",
 };
 
 const argv = process.argv.slice(2);
@@ -151,6 +158,38 @@ function finish(lines) {
 }
 
 let lines = recorded.map(withSession);
+
+function verdictFor(name) {
+  if (name === "verdict-approve") return "APPROVE";
+  if (name === "verdict-changes") return "CHANGES_NEEDED";
+  // The counter file lives in FAKE_CLAUDE_COUNTER_DIR (or the temp dir) so a later call sees the earlier one.
+  const dir = process.env.FAKE_CLAUDE_COUNTER_DIR ?? tmpdir();
+  const file = join(dir, `fake-claude-${name}.count`);
+  const calls = existsSync(file) ? Number(readFileSync(file, "utf8")) : 0;
+  writeFileSync(file, String(calls + 1));
+  if (calls > 0) return "APPROVE";
+  return name === "verdict-wrong-once" ? "WRONG_REQUIREMENT" : "CHANGES_NEEDED";
+}
+
+// Any run asked for a structured answer gets a verdict; unless a scenario says otherwise, it approves.
+if (argv.includes("--json-schema")) {
+  const verdict = verdictFor(scenario.startsWith("verdict") ? scenario : "verdict-approve");
+  const structured = {
+    verdict,
+    issues:
+      verdict === "APPROVE" ? [] : ["handle the empty case", "name the file the change touches"],
+    summary: `fake ${verdict}`,
+  };
+  lines = lines.map((line) => {
+    const event = JSON.parse(line);
+    if (event.type !== "result") return line;
+    return JSON.stringify({
+      ...event,
+      result: JSON.stringify(structured),
+      structured_output: structured,
+    });
+  });
+}
 if (scenario === "crash") lines = lines.slice(0, 2);
 
 for (let i = 0; i < lines.length; i++) {

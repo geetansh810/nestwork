@@ -9,6 +9,7 @@ import { newRunId, recordRun } from "../scheduler/run-recorder.js";
 import { describeGates, runGates } from "./gates.js";
 import { agentsJsonFor, ensureLibraryPlugin, resolveAgent } from "../library-lookup.js";
 import { nightTools } from "./night-limits.js";
+import { VERDICT_SCHEMA, formatReview, readVerdict } from "./verdict.js";
 import { loadPipeline, readPrompt } from "./load.js";
 import { buildPrompt, buildSystemAddition } from "./prompt.js";
 import type { Pipeline, StepDef } from "./schema.js";
@@ -139,7 +140,7 @@ export class PipelineExecutor implements Executor {
 
   private decide(task: Task, pipeline: Pipeline, ctx: DaemonContext): Decision {
     const { store } = ctx;
-    const mode = ctx.mode();
+    const mode = this.modeOf(task, ctx);
     const steps = new Map(store.steps(task.id).map((s) => [s.n, s]));
     const approvals = store.approvals({ taskId: task.id });
     const doneAt = this.doneTimes(task, ctx);
@@ -183,6 +184,12 @@ export class PipelineExecutor implements Executor {
     return { kind: "finished" };
   }
 
+  /** A task's own mode (`owl step`) wins over the daemon's. */
+  private modeOf(task: Task, ctx: DaemonContext): Mode {
+    const own = ctx.store.events({ taskId: task.id, types: ["task.mode"] }).at(-1);
+    return (own?.data["mode"] as Mode | undefined) ?? ctx.mode();
+  }
+
   /** When each step last finished, so an approval from before a re-run is not mistaken for a new one. */
   private doneTimes(task: Task, ctx: DaemonContext): Map<number, number> {
     const out = new Map<number, number>();
@@ -217,7 +224,11 @@ export class PipelineExecutor implements Executor {
     const resets = ctx.store.events({ taskId: task.id, types: ["step.reset"] });
     if (resets.some((e) => e.at >= (answered.decidedAt ?? 0))) return undefined;
     const def = pipeline.steps.find((s) => s.n === answered.step);
-    return { kind: "reopen", from: def?.retryStep ?? answered.step, feedback: answered.feedback };
+    return {
+      kind: "reopen",
+      from: def?.retryStep ?? def?.review?.changesTo ?? answered.step,
+      feedback: answered.feedback,
+    };
   }
 
   private reopen(
@@ -276,7 +287,7 @@ export class PipelineExecutor implements Executor {
       data: {
         approval: { id, step, kind, summary: summary.trim().slice(0, SUMMARY_CHARS) },
         // In night mode nobody is watching: it waits on the morning list.
-        ...(ctx.mode() === "night" && { morning: true }),
+        ...(this.modeOf(task, ctx) === "night" && { morning: true }),
       },
     });
   }
@@ -310,6 +321,11 @@ export class PipelineExecutor implements Executor {
         const outcome = await this.runAgent(task, def, feedback, ctx, alloc, dir);
         if (outcome.stop) return "stop";
         text = outcome.text;
+        if (def.review) {
+          const looped = await this.afterReview(task, pipeline, def, outcome, ctx, dir);
+          if (looped.text === undefined) return looped.outcome;
+          text = looped.text;
+        }
         break;
       }
       case "base": {
@@ -394,7 +410,7 @@ export class PipelineExecutor implements Executor {
     ctx: DaemonContext,
     alloc: Alloc,
     dir: string,
-  ): Promise<{ stop: true } | { stop: false; text: string }> {
+  ): Promise<{ stop: true } | { stop: false; text: string; structured?: unknown }> {
     const { store, repoRoot } = ctx;
     const config = ctx.config();
     const worktree = join(repoRoot, store.task(task.id)?.worktree ?? "");
@@ -403,7 +419,7 @@ export class PipelineExecutor implements Executor {
     const model = def.model ?? "sonnet";
     const resumeSessionId = this.resumable(task, def.n, ctx);
     // Unattended runs get the strict list; the step's own tools only apply while someone is around.
-    const night = ctx.mode() === "night" || task.night;
+    const night = this.modeOf(task, ctx) === "night" || task.night;
     // `Skill` lets the agent load the skills its instructions name.
     const stepTools = [...def.allowedTools, "Skill"];
     const rules = night
@@ -432,6 +448,7 @@ export class PipelineExecutor implements Executor {
       env: alloc.env,
       logDir: logsDir(repoRoot),
       runId,
+      ...(def.review && { jsonSchema: VERDICT_SCHEMA as unknown as Record<string, unknown> }),
       ...(resumeSessionId && !feedback && { resumeSessionId }),
     });
     this.active.set(task.id, handle);
@@ -470,7 +487,65 @@ export class PipelineExecutor implements Executor {
       store.append({ type: "task.failed", taskId: task.id, data: { reason, step: def.n } });
       return { stop: true };
     }
-    return { stop: false, text: String(result["resultText"] ?? result["result"] ?? "") };
+    return {
+      stop: false,
+      text: String(result["resultText"] ?? result["result"] ?? ""),
+      structured: result["structuredOutput"],
+    };
+  }
+
+  /**
+   * What to do with a review's verdict: approve and go on, send the work back with the issues
+   * (at most `max` times, then ask the person), or go back to the requirements.
+   * Returns the artifact text to carry on, or the outcome to return from the step.
+   */
+  private async afterReview(
+    task: Task,
+    pipeline: Pipeline,
+    def: StepDef,
+    outcome: { text: string; structured?: unknown },
+    ctx: DaemonContext,
+    dir: string,
+  ): Promise<{ text: string; outcome?: undefined } | { text?: undefined; outcome: StepOutcome }> {
+    const review = def.review;
+    if (!review) return { text: outcome.text };
+    const result = readVerdict(outcome.structured, outcome.text);
+    if (!result) {
+      const outcomeAfter = await this.escalate(
+        task,
+        pipeline,
+        def,
+        `The reviewer gave no verdict.\n\n${outcome.text.slice(-500)}`,
+        ctx,
+      );
+      return { outcome: outcomeAfter };
+    }
+    const text = formatReview(result);
+    ctx.store.append({
+      type: "step.verdict",
+      taskId: task.id,
+      data: { n: def.n, verdict: result.verdict, issues: result.issues.length },
+    });
+    if (result.verdict === "APPROVE") return { text };
+
+    this.writeArtifact(dir, def, text);
+    if (result.verdict === "CHANGES_NEEDED" && this.attemptsSince(task, def.n, ctx) >= review.max) {
+      const stopped = await this.escalate(
+        task,
+        pipeline,
+        def,
+        `The review still wants changes after ${review.max} tries.\n\n${text}`,
+        ctx,
+      );
+      return { outcome: stopped };
+    }
+    const target =
+      result.verdict === "WRONG_REQUIREMENT"
+        ? ((pipeline.steps.find((s) => s.n >= (review.wrongTo ?? 0)) ?? pipeline.steps[0])?.n ??
+          review.changesTo)
+        : review.changesTo;
+    this.reopen(task, pipeline, target, text, ctx, dir);
+    return { outcome: "continue" };
   }
 
   /** A run for this step that was cut off before it finished, so its session can be continued. */
@@ -560,7 +635,7 @@ export class PipelineExecutor implements Executor {
       task: fresh,
       pipeline,
       steps: ctx.store.steps(task.id),
-      mode: ctx.mode(),
+      mode: this.modeOf(task, ctx),
       files,
       blockers,
       next,

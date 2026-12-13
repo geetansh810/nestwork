@@ -58,6 +58,8 @@ const schemas = {
     by: z.string().default("cli"),
   }),
   taskTarget: z.object({ target }),
+  redo: z.object({ target, step: z.number().int().min(0).max(16).optional() }),
+  stepMode: z.object({ target, mode: z.enum(MODES).default("step") }),
   mode: z.object({ mode: z.enum(MODES) }),
   configSet: z.object({ path: z.string().min(1), value: z.unknown() }),
   subscribe: z.object({ afterSeq: z.number().int().min(0).optional() }).default({}),
@@ -521,6 +523,44 @@ export function buildMethods(
       if (!context.git.getWorktree(task.slug)) return { files: [], totalAdd: 0, totalDel: 0 };
       const { diff, untracked } = await context.git.diffAgainstBase(task.slug);
       return summariseDiff(diff, untracked);
+    },
+
+    "tasks.redo": (params) => {
+      const input = parse(schemas.redo, params);
+      const task = resolveTask(context, input.target);
+      if (task.state === "running") throw appError(`${task.slug} is running. Pause it first.`);
+      const from = input.step ?? task.currentStep;
+      const steps = store.steps(task.id);
+      if (!steps.some((s) => s.n === from)) throw appError(`${task.slug} has no step ${from} yet`);
+      for (const step of steps.filter((s) => s.n >= from)) {
+        store.append({ type: "step.reset", taskId: task.id, data: { n: step.n } });
+      }
+      for (const approval of store.approvals({ taskId: task.id, pending: true })) {
+        store.append({
+          type: "approval.given",
+          taskId: task.id,
+          data: { id: approval.id, decision: "rejected", by: "redo", feedback: "redo" },
+        });
+      }
+      store.append({
+        type: "task.state",
+        taskId: task.id,
+        data: { state: "queued", reason: `redo from step ${from}` },
+      });
+      return { task: store.task(task.id), from };
+    },
+
+    "tasks.step": (params) => {
+      const { target: value, mode } = parse(schemas.stepMode, params);
+      const task = resolveTask(context, value);
+      store.append({ type: "task.mode", taskId: task.id, data: { mode } });
+      if (task.state === "paused")
+        store.append({
+          type: "task.state",
+          taskId: task.id,
+          data: { state: "queued", from: "paused" },
+        });
+      return { task: store.task(task.id), mode };
     },
 
     "tasks.undo": async (params) => {

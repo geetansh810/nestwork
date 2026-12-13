@@ -22,6 +22,17 @@ export const StepDefSchema = z
     /** For a checks step: the step to reopen, with the failure output, when a check fails. */
     retryStep: z.number().int().min(0).max(16).optional(),
     allowedTools: z.array(z.string()).default([]),
+    /** A reviewing step: it answers APPROVE, CHANGES_NEEDED or WRONG_REQUIREMENT, and the engine loops back. */
+    review: z
+      .object({
+        /** The step to reopen, with the reviewer's issues, on CHANGES_NEEDED. */
+        changesTo: z.number().int().min(0).max(16),
+        /** The step to reopen on WRONG_REQUIREMENT; the first step of the pipeline when left out. */
+        wrongTo: z.number().int().min(0).max(16).optional(),
+        /** How many reviews before the person is asked. */
+        max: z.number().int().min(1).max(10).default(3),
+      })
+      .optional(),
   })
   .superRefine((step, ctx) => {
     if (step.kind === "agent") {
@@ -55,6 +66,16 @@ export const PipelineSchema = z
           code: "custom",
           path: ["steps", index, "n"],
           message: "steps must be in increasing order",
+        });
+      }
+      if (
+        step.review &&
+        !pipeline.steps.some((s) => s.n === step.review?.changesTo && s.n < step.n)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["steps", index, "review", "changesTo"],
+          message: `step ${step.review.changesTo} must come before step ${step.n}`,
         });
       }
       for (const field of ["retryStep", "onReject"] as const) {

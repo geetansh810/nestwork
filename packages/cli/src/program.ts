@@ -4,8 +4,10 @@ import {
   runApprove,
   runMode,
   runPause,
+  runRedo,
   runReject,
   runResume,
+  runStep,
   runUndo,
 } from "./commands/control.js";
 import { runAttach } from "./commands/attach.js";
@@ -175,6 +177,33 @@ export function buildProgram(): Command {
     .action((target: string, o: { feedback?: string; json?: boolean }) =>
       execute(o.json, () => runReject(cwd(), target, o.feedback)),
     );
+
+  program
+    .command("redo <task> [step]")
+    .description("Run a task again from a step (default: its current one)")
+    .option("--json", jsonFlag)
+    .action((task: string, step: string | undefined, o: { json?: boolean }) =>
+      execute(o.json, () => runRedo(cwd(), task, step)),
+    );
+
+  program
+    .command("step <task>")
+    .description("Make a task stop after every step; owl next lets it take one")
+    .option("--off", "go back to the daemon's usual mode")
+    .option("--json", jsonFlag)
+    .action((task: string, o: { off?: boolean; json?: boolean }) =>
+      execute(o.json, () => runStep(cwd(), task, Boolean(o.off))),
+    );
+
+  for (const track of ["bugfix", "hotfix"] as const) {
+    program
+      .command(`${track} <task>`)
+      .description(`Queue a task on the ${track} track`)
+      .option("--json", jsonFlag)
+      .action((task: string, o: { json?: boolean }) =>
+        execute(o.json, () => runRun(cwd(), task, { track })),
+      );
+  }
 
   program
     .command("attach <task>")

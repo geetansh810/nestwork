@@ -1,7 +1,7 @@
 # The bugfix track: no design step and no end-to-end step.
 # Edit freely; `owl init` only writes this file when it does not exist.
-# Review loops (capped at 3) and structured verdicts arrive in later steps; for now a review
-# is read by the person at the next approval.
+# Review steps answer APPROVE, CHANGES_NEEDED or WRONG_REQUIREMENT. Changes go back to the step in
+# `changesTo` with the issues, three times at most; then the person is asked.
 name: bugfix
 track: bugfix
 steps:
@@ -47,6 +47,9 @@ steps:
     promptFile: step-plan-review.md
     reads: [REQUIREMENTS.md, PLAN.md]
     writes: PLAN-REVIEW.md
+    review:
+      changesTo: 4
+      wrongTo: 1
     gate: person
     approval: plan
     onReject: 4
@@ -73,6 +76,9 @@ steps:
     promptFile: step-code-review.md
     reads: [PLAN.md, BUILD.md]
     writes: REVIEW.md
+    review:
+      changesTo: 7
+      wrongTo: 1
     allowedTools: [Read, Glob, Grep, "Bash(git diff*)", "Bash(git status*)", "Bash(git log*)"]
 
   - n: 9
@@ -109,6 +115,8 @@ steps:
     promptFile: step-hygiene.md
     reads: [BUILD.md]
     writes: HYGIENE.md
+    review:
+      changesTo: 7
     allowedTools: [Read, Glob, Grep, "Bash(git diff*)", "Bash(git status*)"]
 
   - n: 14

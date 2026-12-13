@@ -1,1 +1,1 @@
-Review the change against the plan and the requirements. Use `git diff` to read it. Use the `review-checklist` and `security-checklist` skills. End with a verdict: APPROVE, CHANGES NEEDED, or WRONG REQUIREMENT.
+Review the change against the plan and the requirements. Use `git diff` to read it, and the `review-checklist` and `security-checklist` skills. Give your verdict in the structured answer: APPROVE, CHANGES_NEEDED (list the issues, most important first) or WRONG_REQUIREMENT.

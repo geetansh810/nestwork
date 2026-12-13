@@ -1,1 +1,1 @@
-Review the plan against the requirements. Use the `plan-review` skill and give its verdict. You may not change the plan.
+Review the plan against the requirements. Use the `plan-review` skill. Give your verdict in the structured answer: APPROVE, CHANGES_NEEDED (list the issues, most important first) or WRONG_REQUIREMENT (the plan solves the wrong problem). You may not change the plan.

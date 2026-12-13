@@ -70,3 +70,37 @@ export async function runUndo(cwd: string, target: string): Promise<CommandResul
     result,
   );
 }
+
+export async function runRedo(
+  cwd: string,
+  target: string,
+  step: string | undefined,
+): Promise<CommandResult> {
+  const n = step === undefined ? undefined : Number(step);
+  if (n !== undefined && (!Number.isInteger(n) || n < 0 || n > 16))
+    throw new CliError("The step is a number from 0 to 16");
+  const result = await withDaemon(cwd, (s) =>
+    s.call<{ task: Task; from: number }>("tasks.redo", {
+      target,
+      ...(n !== undefined && { step: n }),
+    }),
+  );
+  return ok(
+    `Redoing ${result.task.slug} from step ${result.from}. It is back in the queue.`,
+    result,
+  );
+}
+
+/** One step at a time for this task: it stops for you after every step, whatever the daemon's mode. */
+export async function runStep(cwd: string, target: string, off: boolean): Promise<CommandResult> {
+  const mode = off ? "gated" : "step";
+  const result = await withDaemon(cwd, (s) =>
+    s.call<{ task: Task; mode: string }>("tasks.step", { target, mode }),
+  );
+  return ok(
+    off
+      ? `${result.task.slug} follows the daemon's usual mode again (gated).`
+      : `${result.task.slug} now stops after every step. owl next ${result.task.slug} lets it take one.`,
+    result,
+  );
+}

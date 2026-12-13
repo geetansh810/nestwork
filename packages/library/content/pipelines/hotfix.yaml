@@ -1,7 +1,7 @@
 # The hotfix track: plan, build, check, sweep, summary, push. Only the push waits for a person.
 # Edit freely; `owl init` only writes this file when it does not exist.
-# Review loops (capped at 3) and structured verdicts arrive in later steps; for now a review
-# is read by the person at the next approval.
+# Review steps answer APPROVE, CHANGES_NEEDED or WRONG_REQUIREMENT. Changes go back to the step in
+# `changesTo` with the issues, three times at most; then the person is asked.
 name: hotfix
 track: hotfix
 steps:
@@ -40,6 +40,8 @@ steps:
     promptFile: step-hygiene.md
     reads: [BUILD.md]
     writes: HYGIENE.md
+    review:
+      changesTo: 7
     allowedTools: [Read, Glob, Grep, "Bash(git diff*)", "Bash(git status*)"]
 
   - n: 15

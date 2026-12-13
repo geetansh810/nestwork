@@ -6,7 +6,16 @@ import { createTempRepo } from "@nestwork/testkit";
 import { startCliHarness, type CliHarness } from "../test-harness.js";
 import { CliError, type CommandResult } from "../result.js";
 import { runAttach } from "./attach.js";
-import { runApprove, runMode, runPause, runReject, runResume, runUndo } from "./control.js";
+import {
+  runApprove,
+  runMode,
+  runPause,
+  runRedo,
+  runReject,
+  runResume,
+  runStep,
+  runUndo,
+} from "./control.js";
 import { runDoctor } from "./doctor.js";
 import { runEject } from "./library.js";
 import { formatInitReport, runInit } from "./init.js";
@@ -320,5 +329,24 @@ describe("owl eject", () => {
     } finally {
       repo.cleanup();
     }
+  });
+});
+
+describe("owl redo and owl step", () => {
+  it("redo reruns from a step and says so", async () => {
+    const { cwd, daemon } = await harness();
+    await runRun(cwd, "Redo it [fake:plain]", {});
+    await waitForApproval(1);
+    const result = await runRedo(cwd, "1", "4");
+    expect(result.text).toBe("Redoing redo-it-fake-plain from step 4. It is back in the queue.");
+    await until(() => daemon.eventStore.approvals({ taskId: 1 }).length >= 2, "the plan again");
+    await expect(runRedo(cwd, "1", "99")).rejects.toThrow("The step is a number from 0 to 16");
+  });
+
+  it("step makes a task stop after every step, and --off undoes it", async () => {
+    const { cwd } = await harness();
+    await runRun(cwd, "Slow [fake:plain]", {});
+    expect((await runStep(cwd, "1", false)).text).toContain("now stops after every step");
+    expect((await runStep(cwd, "1", true)).text).toContain("follows the daemon's usual mode again");
   });
 });

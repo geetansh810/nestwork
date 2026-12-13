@@ -8,6 +8,8 @@ export interface RunOptions {
   agentsJson?: string;
   /** Run the session as this agent (from `--agents`, or one Claude Code finds in the repo or user folders). */
   agent?: string;
+  /** JSON Schema the final answer must follow; the parsed object comes back as `structuredOutput`. */
+  jsonSchema?: Record<string, unknown>;
   /** Plugin folders to load, e.g. the built-in skills. */
   pluginDirs?: string[];
   /** File whose text is appended to the system prompt. */
@@ -50,6 +52,7 @@ export function buildArgs(options: RunOptions, config: ArgsConfig = {}): string[
   if (options.settingSources) args.push("--setting-sources", options.settingSources);
   if (options.agent) args.push("--agent", options.agent);
   for (const dir of options.pluginDirs ?? []) args.push("--plugin-dir", dir);
+  if (options.jsonSchema) args.push("--json-schema", JSON.stringify(options.jsonSchema));
   if (options.agentsJson) args.push("--agents", options.agentsJson);
 
   // 2.1.346 has no --append-system-prompt-file, so the file is read here.
