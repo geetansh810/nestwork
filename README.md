@@ -20,7 +20,13 @@ Then `owl` opens the start page, `owl dash` the dashboard, `owl status` a short 
 
 ## Commands
 
-`init`, `up`, `down`, `run "<task>"` (or `--from tasks.md`), `status`, `approve`/`next`, `reject --feedback`, `attach`, `mode step|gated|night`, `pause`, `resume`, `undo`, `merge`, `doctor`, `dash`. Exit codes: 0 ok, 1 error, 2 waiting on a person.
+`init`, `up`, `down`, `run "<task>"` (or `--from tasks.md`), `status`, `approve`/`next`, `reject --feedback`, `attach`, `mode step|gated|night`, `pause`, `resume`, `undo`, `merge`, `journal`, `replay`, `why`, `doctor`, `dash`. Exit codes: 0 ok, 1 error, 2 waiting on a person.
+
+## Journal and safety
+
+Agents leave short notes about the repo and read each other's. A note counts as verified only when your checks pass or you approve the work; it goes stale when the code it describes changes. `owl journal` lists them and `owl journal export` writes the verified ones to `LEARNINGS.md`.
+
+Before a push or merge, changes are scanned for secrets and scored for risk. Changes to `safety.protected` paths are never merged unless you name the task. Reviewers and planners cannot edit files, and QA edits test paths only.
 
 ## Merging
 

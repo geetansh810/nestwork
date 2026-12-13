@@ -227,13 +227,13 @@ describe("modules (screen 10)", () => {
     expect(out).toMatchSnapshot();
     for (const t of [
       "· modules",
-      "7 of 8 on · config .nestwork/config.yaml",
+      "8 of 8 on · config .nestwork/config.yaml",
       "Lean mode",
       "today: 14 duplicates flagged · 5 shortcuts noted",
       "1,284 files indexed · 212 summaries reused today",
       "today: 23 passed · 2 failed · 1 sent to you",
       "8 agents: 5 from repo, 3 built-in · 14 skills",
-      "phase 3",
+      "today: +6 entries · 3 verified · 1 flagged stale",
       "overlapping plugins: none found",
     ]) {
       expect(out).toContain(t);
@@ -245,7 +245,7 @@ describe("modules (screen 10)", () => {
     await press("");
     let out = await press(" ");
     expect(calls).toContain("config lean.enabled=false");
-    expect(out).toContain("6 of 8 on");
+    expect(out).toContain("7 of 8 on");
     out = await press("\r");
     expect(out).toContain("config: lean.enabled");
     await press(" ");
@@ -272,8 +272,48 @@ describe("modules (screen 10)", () => {
   });
 });
 
-describe("stubs", () => {
-  it("journal says phase 3", async () => {
-    expect(await mount(4).frame()).toContain("The journal arrives in phase 3.");
+describe("journal (screen 11)", () => {
+  it("120 x 36", async () => {
+    const out = await mount(4).frame();
+    for (const t of [
+      "· journal",
+      "10 entries · 7 verified · 2 unverified · 1 stale",
+      "all kinds",
+      "Auth tokens are checked in AuthFilter",
+      "FINDING · verified",
+      "used by 7 later runs",
+      "export to LEARNINGS.md",
+      "code changed since, check again",
+    ]) {
+      expect(out).toContain(t);
+    }
+  });
+
+  it("filters, verifies, removes on the second x, and exports", async () => {
+    const done: string[] = [];
+    const { press } = mount(4, undefined, {
+      verifyNote: (id) => (done.push(`verify ${id}`), Promise.resolve()),
+      removeNote: (id) => (done.push(`remove ${id}`), Promise.resolve()),
+      exportJournal: () => (done.push("export"), Promise.resolve("LEARNINGS.md")),
+    });
+    await press("");
+    let out = await press("t");
+    expect(out).not.toContain("plan.md for search-v2");
+    await press("v");
+    out = await press("x");
+    expect(out).toContain("Press x again");
+    expect(done).toEqual(["verify 1"]);
+    await press("x");
+    await press("e");
+    expect(done).toEqual(["verify 1", "remove 1", "export"]);
+  });
+
+  it("finds by text", async () => {
+    const { press } = mount(4);
+    await press("");
+    await press("/");
+    const out = await press("canvas");
+    expect(out).toContain("Vitest needs");
+    expect(out).not.toContain("Auth tokens");
   });
 });

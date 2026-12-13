@@ -10,6 +10,7 @@ export interface ModulesReport {
   cost: { tokens: number; savedPercent: number | null };
   map: { files: number | null; reused: number };
   gates: { passed: number; failed: number; escalated: number };
+  journal: { added: number; verified: number; stale: number };
   library: { repo: number; user: number; builtin: number; skills: number };
   scheduler: { models: { name: string; runs: number }[]; pausedForUsage: number };
   overlaps: PluginOverlap[];

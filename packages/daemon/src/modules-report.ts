@@ -69,6 +69,11 @@ export function modulesReport(store: EventStore, repoRoot: string, since: number
       ).length,
     },
     library: libraryCounts(repoRoot),
+    journal: {
+      added: today("journal.added").length,
+      verified: today("journal.verified").length,
+      stale: store.journal().filter((e) => e.stale).length,
+    },
     scheduler: {
       models: models.map(({ name, runs: count }) => ({ name, runs: count })),
       pausedForUsage: today("pacer.paused").length,

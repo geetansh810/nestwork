@@ -25,8 +25,16 @@ import { Palette, buildPaletteItems, matchItems } from "./screens/Palette.js";
 import { Shell, faceFor } from "./screens/Shell.js";
 import { Cost, initialCost, type CostState } from "./screens/Cost.js";
 import { MODULES, MODULES_WIDE_COLUMNS, Modules, modulesOn } from "./screens/Modules.js";
-import type { ModulesReport } from "@nestwork/core";
-import { Journal } from "./screens/Stubs.js";
+import type { JournalEntry, ModulesReport } from "@nestwork/core";
+import {
+  JOURNAL_KIND_FILTERS,
+  JOURNAL_STATUS_FILTERS,
+  Journal,
+  filterEntries,
+  initialJournal,
+  statusOf,
+  type JournalState,
+} from "./screens/Journal.js";
 import { Settings, initialSettings, valueOf, type SettingsState } from "./screens/Settings.js";
 import { editableSettings, getPath, DEFAULTS, nudge, parseEdit } from "./screens/settings-defs.js";
 import { KIND_PRESETS, WorkLog, initialLog, type LogState } from "./screens/WorkLog.js";
@@ -66,6 +74,7 @@ interface PageData {
   costState: CostState;
   settings: SettingsState;
   modules: ModulesReport | undefined;
+  journal: { entries: JournalEntry[]; state: JournalState };
   card: { selected: number; details: boolean };
 }
 
@@ -78,7 +87,14 @@ const PAGE_INFO: Record<number, (vm: ViewModel, d: PageData) => { name: string; 
     name: "modules",
     right: `${modulesOn((path) => d.settings.local[path] ?? getPath(vm.config, path), d.modules)} of ${MODULES.length} on · config .nestwork/config.yaml`,
   }),
-  4: () => ({ name: "journal", right: "arrives in phase 3" }),
+  4: (_vm, d) => {
+    const count = (status: string) =>
+      d.journal.entries.filter((e) => statusOf(e) === status).length;
+    return {
+      name: "journal",
+      right: `${d.journal.entries.length} entries · ${count("verified")} verified · ${count("unverified")} unverified · ${count("stale")} stale`,
+    };
+  },
   5: (_vm, d) => ({
     name: "cost",
     right: `${d.costState.days === 1 ? "today" : "this week"} · tokens only on a Claude plan; money shown with an API key`,
@@ -107,7 +123,17 @@ const PAGE_KEYS: Record<number, readonly { k: string; label: string; optional?: 
     k("enter", "module details"),
     k("?", "help"),
   ],
-  4: [k("1-6", "pages"), k("?", "help")],
+  4: [
+    k("1-6", "pages"),
+    k("j k", "move"),
+    k("t", "kind"),
+    k("s", "status"),
+    k("v", "verify"),
+    k("x", "remove"),
+    k("e", "export", true),
+    k("/", "find", true),
+    k("?", "help"),
+  ],
   5: [
     k("1-6", "pages"),
     k("t", "today / week"),
@@ -165,7 +191,8 @@ function PageBody({
         eventsToday={vm.workLogTotals.eventsToday}
       />
     );
-  if (page === 4) return <Journal />;
+  if (page === 4)
+    return <Journal entries={data.journal.entries} state={data.journal.state} now={Date.now()} />;
   if (page === 5) return <Cost vm={vm} cost={data.cost} state={data.costState} />;
   if (page === 6) return <Settings config={vm.config} state={data.settings} />;
   return <Placeholder title={PAGE_NAMES[page] ?? "page"} />;
@@ -210,6 +237,9 @@ export function App({
   });
   const [settings, setSettings] = useState<SettingsState>(initialSettings());
   const [modules, setModules] = useState<ModulesReport | undefined>();
+  const [entries, setEntries] = useState<JournalEntry[]>([]);
+  const [notes, setNotes] = useState<JournalState>(initialJournal());
+  const [journalVersion, setJournalVersion] = useState(0);
   const [card, setCard] = useState({ selected: 0, details: false });
 
   // The work log reloads when a filter changes, and while following, whenever the dashboard data does.
@@ -230,6 +260,10 @@ export function App({
     if (ui.page !== 5) return;
     void actions.loadCost(costState.days).then(setCost, () => undefined);
   }, [ui.page, actions, costState.days]);
+  useEffect(() => {
+    if (ui.page !== 4) return;
+    void actions.loadJournal().then(setEntries, () => undefined);
+  }, [ui.page, actions, journalVersion, vm.workLogTotals.eventsToday]);
   useEffect(() => {
     if (ui.page !== 3) return;
     void actions.loadModules().then(setModules, () => undefined);
@@ -452,6 +486,59 @@ export function App({
       else if (key.return) setCard((c) => ({ ...c, details: !c.details }));
       else if (key.escape && card.details) setCard((c) => ({ ...c, details: false }));
       else if (input === " ") toggleModule();
+      else return false;
+      return true;
+    }
+    if (ui.page === 4) {
+      if (notes.finding) {
+        if (key.return || key.escape) setNotes((st) => ({ ...st, finding: false }));
+        else typing(notes.find, (find) => setNotes((st) => ({ ...st, find, selected: 0 })));
+        return true;
+      }
+      if (/^[0-6]$/.test(input)) return false;
+      const shown = filterEntries(entries, notes);
+      const at = Math.max(0, Math.min(notes.selected, shown.length - 1));
+      const entry = shown[at];
+      const move = (to: number) =>
+        setNotes((st) => ({
+          ...st,
+          selected: Math.max(0, Math.min(shown.length - 1, to)),
+          removing: null,
+        }));
+      const change = (work: Promise<unknown>, done: string) =>
+        attempt(
+          work.then(() => setJournalVersion((v) => v + 1)),
+          done,
+        );
+      if (key.downArrow || input === "j") move(at + 1);
+      else if (key.upArrow || input === "k") move(at - 1);
+      else if (input === "/") setNotes((st) => ({ ...st, finding: true }));
+      else if (input === "t")
+        setNotes((st) => ({
+          ...st,
+          kind: (st.kind + 1) % JOURNAL_KIND_FILTERS.length,
+          selected: 0,
+        }));
+      else if (input === "s")
+        setNotes((st) => ({
+          ...st,
+          status: (st.status + 1) % JOURNAL_STATUS_FILTERS.length,
+          selected: 0,
+        }));
+      else if (key.return) setNotes((st) => ({ ...st, open: !st.open }));
+      else if (key.escape) setNotes((st) => ({ ...st, open: false, find: "", removing: null }));
+      else if (input === "v" && entry) change(actions.verifyNote(entry.id), "Verified.");
+      else if (input === "x" && entry) {
+        // Removing cannot be undone, so it takes a second press.
+        if (notes.removing === entry.id) {
+          setNotes((st) => ({ ...st, removing: null }));
+          change(actions.removeNote(entry.id), "Removed.");
+        } else {
+          setNotes((st) => ({ ...st, removing: entry.id }));
+          say("Press x again to remove this entry.");
+        }
+      } else if (input === "e")
+        attempt(actions.exportJournal().then((file) => say(`Saved ${file}`)));
       else return false;
       return true;
     }
@@ -680,7 +767,16 @@ export function App({
     }
   });
 
-  const pageData: PageData = { log: logPage, logState, cost, costState, settings, modules, card };
+  const pageData: PageData = {
+    log: logPage,
+    logState,
+    cost,
+    costState,
+    settings,
+    modules,
+    card,
+    journal: { entries, state: notes },
+  };
   const pageInfo = PAGE_INFO[ui.page]?.(vm, pageData);
   const modal = ui.modal;
   const approval = modal?.kind === "approval" ? vm.approvals[modal.index] : undefined;

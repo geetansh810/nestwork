@@ -23,6 +23,8 @@ export interface Theme {
   /** The glyph for a status, in the current mode. */
   status(id: StatusId): { glyph: string; role: Role };
   symbol(id: Exclude<SymbolId, "borders">): string;
+  /** The glyph for how far a journal entry can be trusted. */
+  journal(state: "verified" | "unverified" | "stale"): { glyph: string; role: Role };
   pipeline(cell: "done" | "now" | "todo" | "skipped"): { glyph: string; role: Role };
   /** The border style for Ink's `Box`. */
   border:
@@ -65,6 +67,10 @@ export function makeTheme(options: ThemeOptions = {}): Theme {
     c: (role) => (color ? colors[role] : undefined),
     status: (id) => ({ glyph: pick(TOKENS.status[id]), role: TOKENS.status[id].role as Role }),
     symbol: (id) => pick(TOKENS.symbols[id] as { glyph: string; ascii: string }),
+    journal: (state) => ({
+      glyph: pick(TOKENS.journal[state]),
+      role: TOKENS.journal[state].role as Role,
+    }),
     pipeline: (cell) => ({
       glyph: pick(TOKENS.pipeline[cell]),
       role: TOKENS.pipeline[cell].role as Role,

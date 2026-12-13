@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P3.08 Journal page and owl journal export (P3.06 is waiting on a decision about sign-in inside the container)
+**Next step:** P3.06 Docker sandbox image: needs a decision on how claude signs in inside the container. Then the Phase 3 exit check (manual).
 
 ## Phase 1: scheduler and dashboard
 
@@ -55,7 +55,7 @@ Plan section 8.
 - [x] P3.05 Permission profiles per role
 - [ ] P3.06 Docker sandbox image
 - [x] P3.07 Replay and "why?"
-- [ ] P3.08 Journal page and `owl journal export`
+- [x] P3.08 Journal page and `owl journal export`
 
 ## Phase 4: team and integrations
 
@@ -102,6 +102,7 @@ Plan section 9.
 | 2026-12-13 | P3.04 | Secret scan (local patterns, value never recorded) blocks push and merge; a risk score and protected paths show in the push approval and hold branches in the merge queue; night runs cannot edit protected files | Config safety {protected, secretScan, highRiskAt 60}; event safety.checked. Edit(glob) deny rules checked with claude 2.1.346 and Haiku. A line with 'nestwork:allow-secret' is skipped. Known since phase 1: at 80x24 the settings panels squeeze and a row overprints a border. |
 | 2026-12-13 | P3.05 | Permission profiles per role: planner, reviewer, design and git roles cannot edit; QA edits test paths only; developers unchanged | Config permissions {roles, testPaths}; applied over the agent file and pipeline step. Path-scoped Edit rules checked with claude 2.1.346 and Haiku: Write follows them. |
 | 2026-12-13 | P3.07 | Replay and why?: owl replay and owl why, and r and w on the work log; each run's prompt and tool rules are now saved beside its log | Told from .nestwork/logs; no model call. P3.06 moved after P3.08: a container cannot use the machine's claude sign-in, and credentials must not be forwarded. |
+| 2026-12-13 | P3.08 | Journal page is live with filters, find, verify, remove and export; owl journal; agent screen journal tab; journal card on the modules page | owl journal export writes verified, non-stale findings, failures and decisions to LEARNINGS.md and never replaces a hand-written one. |
 
 ## Decisions made during the build
 

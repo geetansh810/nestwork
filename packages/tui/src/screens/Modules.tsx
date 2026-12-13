@@ -20,9 +20,8 @@ interface ModuleDef {
   name: string;
   what: string;
   detail: string;
-  /** The config switch; a module without one is always on unless `later` says otherwise. */
+  /** The config switch; a module without one is always on. */
   path?: string;
-  later?: string;
   today: (report: ModulesReport, eventsToday: number) => Part[];
 }
 
@@ -58,8 +57,12 @@ export const MODULES: readonly ModuleDef[] = [
     name: "Journal + handoff notes",
     what: "findings that survive compaction and handoffs",
     detail: "Findings from each run, checked and handed to the next agent.",
-    later: "phase 3",
-    today: () => [{ text: "arrives in phase 3", tone: "muted" }],
+    path: "journal.enabled",
+    today: (r) => [
+      { text: `today: +${count(r.journal.added)} entries` },
+      { text: `${count(r.journal.verified)} verified` },
+      { text: `${count(r.journal.stale)} flagged stale` },
+    ],
   },
   {
     id: "map",
@@ -147,7 +150,6 @@ export function moduleStatus(
   value: (path: string) => unknown,
   report: ModulesReport | undefined,
 ): ModuleStatus {
-  if (module.later) return { on: false, label: module.later };
   const overlap = report?.overlaps.find((o) => o.module === module.id);
   if (overlap) return { on: false, label: `off · ${overlap.plugin.split("@")[0]}` };
   if (!module.path) return { on: true, label: "always on" };

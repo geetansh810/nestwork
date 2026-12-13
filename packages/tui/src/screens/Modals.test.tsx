@@ -51,7 +51,9 @@ describe("agent detail (screen 2)", () => {
 
   it("output, journal and usage tabs", () => {
     expect(detail(120, 30, { ...diffState, tab: 1 })).toContain("› ✓ 18 passed");
-    expect(detail(120, 30, { ...diffState, tab: 3 })).toContain("The journal arrives in phase 3.");
+    expect(detail(120, 30, { ...diffState, tab: 3 })).toContain(
+      "failure: Theme reset after logout",
+    );
     expect(detail(120, 30, { ...diffState, tab: 4 })).toContain("sonnet");
   });
 

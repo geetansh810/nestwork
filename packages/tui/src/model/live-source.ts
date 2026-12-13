@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { RpcClient, isDaemonUp, socketPath } from "@nestwork/daemon";
-import type { ModulesReport, Transcript } from "@nestwork/core";
+import type { JournalEntry, ModulesReport, Transcript } from "@nestwork/core";
 import type { Actions } from "./actions.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -184,7 +184,7 @@ export class LiveSource {
     const name = this.watched;
     const task = overview.tasks.find((t) => t.lastRun?.agent === name);
     if (!name || !task) return null;
-    const [diff, tail, gates] = await Promise.all([
+    const [diff, tail, gates, notes] = await Promise.all([
       client.call<{
         files: {
           path: string;
@@ -208,6 +208,7 @@ export class LiveSource {
         tail: true,
         limit: CHECK_TAIL,
       }),
+      client.call<{ entries: JournalEntry[] }>("journal.list", { taskId: task.id }),
     ]);
     const latest = new Map<string, { ok: boolean; text: string }>();
     for (const e of gates.events)
@@ -227,6 +228,7 @@ export class LiveSource {
       totalAdd: diff.totalAdd,
       totalDel: diff.totalDel,
       checks: [...latest.values()],
+      journal: notes.entries,
       output: tail.events
         .map(outputLine)
         .filter((l): l is { text: string; ok?: boolean } => l !== undefined),
@@ -318,6 +320,14 @@ export class LiveSource {
       setConfig: (path, value) => call("config.set", { path, value }),
       loadLog: (query) => this.loadLog(query),
       loadCost: (days) => this.loadCost(days),
+      loadJournal: async () =>
+        (await this.client?.call<{ entries: JournalEntry[] }>("journal.list"))?.entries ?? [],
+      verifyNote: (id) => call("journal.verify", { id }),
+      removeNote: (id) => call("journal.remove", { id }),
+      exportJournal: async () => {
+        if (!this.client) throw new Error("The daemon is not running. Start it with: owl up");
+        return (await this.client.call<{ file: string }>("journal.export")).file;
+      },
       loadTranscript: (kind, ref) =>
         this.client?.call<Transcript>(`run.${kind}`, {
           ...(ref.runId ? { runId: ref.runId } : { target: ref.taskId }),

@@ -1,4 +1,4 @@
-import { ConfigSchema, type ModulesReport } from "@nestwork/core";
+import { ConfigSchema, type JournalEntry, type ModulesReport } from "@nestwork/core";
 import type { DetailVm, DiffLineVm, ViewModel } from "../model/types.js";
 import { SAMPLE_STATE } from "./sample-state.js";
 
@@ -45,6 +45,7 @@ function demoDetail(
     })),
     output: [{ text: "running vitest --changed" }, { text: "18 passed", ok: true }],
     routedBecause: "feature work",
+    journal: demoJournal().slice(1, 3),
   };
 }
 
@@ -136,6 +137,7 @@ export const DEMO_MODULES: ModulesReport = {
   map: { files: 1284, reused: 212 },
   gates: { passed: 23, failed: 2, escalated: 1 },
   library: { repo: 5, user: 0, builtin: 3, skills: 14 },
+  journal: { added: 6, verified: 3, stale: 1 },
   scheduler: {
     models: [
       { name: "haiku", runs: 3 },
@@ -146,6 +148,35 @@ export const DEMO_MODULES: ModulesReport = {
   },
   overlaps: [],
 };
+
+// The journal page as drawn in 11-journal.png: kind, text, from, minutes ago, status.
+const DEMO_NOTES: [JournalEntry["kind"], string, string, number, "v" | "u" | "s"][] = [
+  ["finding", "Auth tokens are checked in AuthFilter, not in controllers", "be-dev-1", 2880, "v"],
+  ["failure", "Theme reset after logout: state wasn't persisted", "fe-dev-1", 60, "v"],
+  ["finding", "Use cursor paging, not offsets (your feedback)", "owlly", 20, "v"],
+  ["finding", "Checkout tests share one fake clock", "qa-1", 7, "u"],
+  ["output", "plan.md for search-v2, waiting for your approval", "arch-1", 16, "u"],
+  ["failure", "mvn verify fails unless Docker is running", "be-dev-1", 4320, "v"],
+  ["finding", "Paging helper lives in utils/paginate.ts", "fe-dev-2", 7200, "s"],
+  ["output", "PR #57 feat/settings-tabs, 14 files", "git-1", 2, "v"],
+  ["finding", "Feature flags live in config/flags.yaml, not env vars", "be-dev-2", 5760, "v"],
+  ["failure", "Vitest needs --pool=forks for the canvas tests", "qa-1", 8640, "v"],
+];
+
+export const demoJournal = (now = Date.now()): JournalEntry[] =>
+  DEMO_NOTES.map(([kind, text, agent, minutes, status], i) => ({
+    id: i + 1,
+    kind,
+    text,
+    files: i === 0 ? [{ path: "src/auth/AuthFilter.java", seen: "", base: "" }] : [],
+    commit: "3f2a1c9",
+    agent,
+    ...(i === 0 && { taskId: 416, proof: "AuthFilterTest passed at 3f2a1c9" }),
+    createdAt: now - minutes * 60_000,
+    verified: status === "v",
+    stale: status === "s",
+    uses: i === 0 ? 7 : 0,
+  }));
 
 const DEMO_ENTRY: NonNullable<WorkLogVm["detail"]> = {
   ran: "npx vitest checkout.spec --repeat 20",
@@ -178,6 +209,7 @@ export function demoActions(vm: ViewModel): Actions {
     },
     loadCost: () => Promise.resolve(DEMO_COST),
     loadModules: () => Promise.resolve(DEMO_MODULES),
+    loadJournal: () => Promise.resolve(demoJournal()),
     loadTranscript: (kind) =>
       Promise.resolve({
         title: `qa-1 · step 10 · haiku · ${kind}`,

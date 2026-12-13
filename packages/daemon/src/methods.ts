@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { journalRepo } from "./journal/capture.js";
-import { refreshStale } from "./journal/journal.js";
+import { exportLearnings } from "./journal/export.js";
+import { refreshStale, removeEntry, verifyEntry } from "./journal/journal.js";
 import { formatEntries, rankEntries } from "./journal/rank.js";
 import { explainRun, findRun, replayRun } from "./replay.js";
 import { modulesReport } from "./modules-report.js";
@@ -53,6 +54,8 @@ const schemas = {
     target: z.union([z.number().int(), z.string()]).optional(),
     step: z.number().int().min(0).optional(),
   }),
+  journalList: z.object({ taskId: z.number().int().optional() }).default({}),
+  journalEntry: z.object({ id: z.number().int().positive() }),
   journalSearch: z.object({ query: z.string(), files: z.array(z.string()).default([]) }),
   cost: z.object({ days: z.number().int().min(1).max(90).default(1) }).default({ days: 1 }),
   enqueue: z.object({
@@ -550,6 +553,38 @@ export function buildMethods(
     "run.replay": (params) => replayRun(context.repoRoot, askedRun(params)),
 
     "run.why": (params) => explainRun(store, context.repoRoot, askedRun(params)),
+
+    "journal.list": async (params) => {
+      const { taskId } = parse(schemas.journalList, params);
+      await refreshStale(journalRepo(context));
+      const entries = store
+        .journal()
+        .filter((e) => taskId === undefined || e.taskId === taskId)
+        .reverse();
+      return { entries };
+    },
+
+    "journal.verify": async (params) => {
+      const { id } = parse(schemas.journalEntry, params);
+      const entry = await verifyEntry(journalRepo(context), id, "approved by you");
+      if (!entry) throw appError(`No journal entry ${id}`);
+      return { id };
+    },
+
+    "journal.remove": (params) => {
+      const { id } = parse(schemas.journalEntry, params);
+      if (!removeEntry(journalRepo(context), id)) throw appError(`No journal entry ${id}`);
+      return { id };
+    },
+
+    "journal.export": async () => {
+      await refreshStale(journalRepo(context));
+      try {
+        return exportLearnings(context.repoRoot, store.journal());
+      } catch (error) {
+        throw appError(error instanceof Error ? error.message : "could not export");
+      }
+    },
 
     "journal.search": async (params) => {
       const { query, files } = parse(schemas.journalSearch, params);

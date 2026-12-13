@@ -1,3 +1,4 @@
+import type { JournalEntry } from "@nestwork/core";
 // The shape of what the dashboard draws. design/sample-state.json is an example of it, and the
 // live adapter (live.ts) builds it from the daemon's `overview`.
 
@@ -134,6 +135,8 @@ export interface DetailVm {
   checks: { ok: boolean | null; text: string; note?: string }[];
   /** The latest output lines of its run, newest last. */
   output: { text: string; ok?: boolean }[];
+  /** What this task's agents noted. */
+  journal?: JournalEntry[];
   /** Why the router picked the model, e.g. `feature work`. */
   routedBecause?: string;
 }

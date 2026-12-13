@@ -1,4 +1,4 @@
-import type { ModulesReport, Transcript } from "@nestwork/core";
+import type { JournalEntry, ModulesReport, Transcript } from "@nestwork/core";
 import type { CostVm, LogPage, LogQuery, WorkLogVm } from "./types.js";
 /** What the dashboard can ask the daemon to do. Demo mode swaps in no-ops. */
 export interface Actions {
@@ -14,6 +14,10 @@ export interface Actions {
   loadLog(query: LogQuery): Promise<LogPage>;
   loadCost(days: number): Promise<CostVm>;
   loadModules(): Promise<ModulesReport | undefined>;
+  loadJournal(): Promise<JournalEntry[]>;
+  verifyNote(id: number): Promise<void>;
+  removeNote(id: number): Promise<void>;
+  exportJournal(): Promise<string>;
   loadTranscript(
     kind: "replay" | "why",
     ref: { runId?: string; taskId?: number },
@@ -53,6 +57,10 @@ export const noActions: Actions = {
     }),
   loadModules: () => Promise.resolve(undefined),
   loadTranscript: () => Promise.resolve(undefined),
+  loadJournal: () => Promise.resolve([]),
+  verifyNote: done,
+  removeNote: done,
+  exportJournal: () => Promise.resolve("LEARNINGS.md"),
   exportCsv: (name) => Promise.resolve(name),
   watchAgent: () => undefined,
 };

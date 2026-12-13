@@ -40,7 +40,7 @@ exports[`cost (screen 12) > 120 x 36 1`] = `
 `;
 
 exports[`modules (screen 10) > 120 x 36 1`] = `
-"nestwork  dir ~/code/shop-web  ⎇ main  · modules                                7 of 8 on · config .nestwork/config.yaml
+"nestwork  dir ~/code/shop-web  ⎇ main  · modules                                8 of 8 on · config .nestwork/config.yaml
 1 overview   2 work log   3 modules   4 journal   5 cost   6 settings
 ──────────────────────────━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
 ╭─────────────────────────────────────────────────────────╮ ╭─────────────────────────────────────────────────────────╮
@@ -49,9 +49,9 @@ exports[`modules (screen 10) > 120 x 36 1`] = `
 │ today: 14 duplicates flagged · 5 shortcuts noted        │ │ today: 412k tokens · -38% vs all-opus │
 ╰─────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────╯
 ╭─────────────────────────────────────────────────────────╮ ╭─────────────────────────────────────────────────────────╮
-│ Journal + handoff notes                       ○ phase 3 │ │ Repo map + file summaries             ● on│
+│ Journal + handoff notes                            ● on │ │ Repo map + file summaries             ● on│
 │ findings that survive compaction and handoffs           │ │ one shared index; agents don't re-read the repo│
-│ arrives in phase 3                                      │ │ 1,284 files indexed · 212 summaries reused today│
+│ today: +6 entries · 3 verified · 1 flagged stale        │ │ 1,284 files indexed · 212 summaries reused today│
 ╰─────────────────────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────╯
 ╭─────────────────────────────────────────────────────────╮ ╭─────────────────────────────────────────────────────────╮
 │ Work log                                    ● always on │ │ Quality gates                         ● on│

@@ -1,3 +1,5 @@
+import type { JournalEntry } from "@nestwork/core";
+import { statusOf } from "./Journal.js";
 import { Box, Text } from "ink";
 import { Divider, StatusGlyph, T } from "../components/primitives.js";
 import { PipelineBar } from "../components/PipelineBar.js";
@@ -7,6 +9,24 @@ import { fmtMinutes, fmtTokens } from "../format.js";
 import { useLayout } from "../layout.js";
 import type { AgentVm, DetailVm, TaskVm, ViewModel } from "../model/types.js";
 import { useTheme } from "../theme/theme.js";
+
+function JournalTab({ entries }: { entries: readonly JournalEntry[] }) {
+  const theme = useTheme();
+  if (entries.length === 0) return <T role="muted">No notes from this task yet.</T>;
+  return (
+    <Box flexDirection="column">
+      {entries.map((entry) => {
+        const mark = theme.journal(statusOf(entry));
+        return (
+          <Box key={entry.id}>
+            <T role={mark.role}>{`${mark.glyph} `}</T>
+            <T wrap="truncate-end">{`${entry.kind}: ${entry.text}`}</T>
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}
 
 export const DETAIL_TABS = ["output", "diff", "journal", "usage"] as const;
 
@@ -348,7 +368,7 @@ export function Detail({ vm, state }: { vm: ViewModel; state: DetailState }) {
               <T role="muted">Loading the diff…</T>
             )
           ) : null}
-          {state.tab === 3 ? <T role="muted">The journal arrives in phase 3.</T> : null}
+          {state.tab === 3 ? <JournalTab entries={detail?.journal ?? []} /> : null}
           {state.tab === 4 ? <UsageTab agent={agent} /> : null}
         </Panel>
       </Box>

@@ -12,6 +12,7 @@ import {
 } from "./commands/control.js";
 import { runAttach } from "./commands/attach.js";
 import { RpcClient, serveJournalMcp, socketPath } from "@nestwork/daemon";
+import { runJournal } from "./commands/journal.js";
 import { runMerge } from "./commands/merge.js";
 import { runTranscript } from "./commands/replay.js";
 import { runDaemonProcess, runDown, runUp, type UpOptions } from "./commands/daemon.js";
@@ -287,6 +288,14 @@ export function buildProgram(): Command {
         execute(o.json, () => runTranscript(cwd(), method, task, step)),
       );
   }
+
+  program
+    .command("journal [action] [id]")
+    .description("Shared notes: list, verify <id>, remove <id>, or export to LEARNINGS.md")
+    .option("--json", jsonFlag)
+    .action((action: string | undefined, id: string | undefined, o: { json?: boolean }) =>
+      execute(o.json, () => runJournal(cwd(), action, id)),
+    );
 
   program
     .command("__journal-mcp", { hidden: true })
