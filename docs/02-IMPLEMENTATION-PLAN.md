@@ -449,6 +449,8 @@ Plan each milestone in detail (Opus) when phase 1's exit check passes; the outli
 
 **P4.02 as built:** GitHub issues only, by the developer's choice (13 December 2026). GitLab, Jira and fix attempts for CI failures are not built. Running untrusted repos with `--bare` and an API key is not needed for issues in the developer's own repo and is not built.
 
+**P4.03 as built:** ntfy only, by the developer's choice. Slack and Teams webhooks are not built.
+
 ## 10. Testing strategy
 
 | Layer | How |

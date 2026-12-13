@@ -13,6 +13,7 @@ import {
 import { runAttach } from "./commands/attach.js";
 import { RpcClient, serveJournalMcp, socketPath } from "@nestwork/daemon";
 import { runIntake, type IntakeOptions } from "./commands/intake.js";
+import { runNotify, type NotifyOptions } from "./commands/notify.js";
 import { runJournal } from "./commands/journal.js";
 import { runMerge } from "./commands/merge.js";
 import { runTranscript } from "./commands/replay.js";
@@ -298,6 +299,20 @@ export function buildProgram(): Command {
     .option("--dry-run", "list them without queueing")
     .option("--json", jsonFlag)
     .action((o: IntakeOptions & { json?: boolean }) => execute(o.json, () => runIntake(cwd(), o)));
+
+  program
+    .command("notify [action]")
+    .description("Approvals on your phone through ntfy: setup, test or off")
+    .option("--server <url>", "an ntfy server of your own")
+    .option("--token <token>", "an ntfy access token")
+    .option("--detail", "send plan and summary text too")
+    .option("--no-detail", "send task titles only")
+    .option("--no-buttons", "notify only; answer at the terminal")
+    .option("--buttons", "answer from the notification")
+    .option("--json", jsonFlag)
+    .action((action: string | undefined, o: NotifyOptions & { json?: boolean }) =>
+      execute(o.json, () => runNotify(cwd(), action, o)),
+    );
 
   program
     .command("journal [action] [id]")

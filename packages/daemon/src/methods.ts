@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { journalRepo } from "./journal/capture.js";
 import { missingSteps } from "./organisation/pipeline-policy.js";
+import { answerApproval } from "./approvals.js";
 import { listIssues } from "./intake/github.js";
 import { exportLearnings } from "./journal/export.js";
 import { refreshStale, removeEntry, verifyEntry } from "./journal/journal.js";
@@ -380,23 +381,7 @@ export function buildMethods(
     const task = resolveTask(context, input.target);
     const approval = store.approvals({ taskId: task.id, pending: true })[0];
     if (!approval) throw appError(`Nothing is waiting on ${task.slug}`);
-    store.append({
-      type: "approval.given",
-      taskId: task.id,
-      data: {
-        id: approval.id,
-        decision,
-        by: input.by,
-        ...(input.feedback !== undefined && { feedback: input.feedback }),
-      },
-    });
-    // The pipeline engine continues or re-runs the step when it sees the event;
-    // a rejected task goes back to the queue so the step can run again.
-    store.append({
-      type: "task.state",
-      taskId: task.id,
-      data: { state: "queued", after: `approval.${decision}` },
-    });
+    answerApproval(store, task, approval, { ...input, decision });
     return {
       approval: store.approvals({ taskId: task.id }).find((a) => a.id === approval.id),
       task: store.task(task.id),

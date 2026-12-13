@@ -69,6 +69,18 @@ Agents run on your machine, not in a container. The limits above are permission 
 
 `owl merge` lists finished, pushed branches. `owl merge --queue` lands them in order: each is rebased onto the latest base, your checks run again, and the base is fast-forwarded on the remote. `owl merge <task>` lands one. Nothing is merged unless you run it, and nothing is force-pushed.
 
+## Approvals on your phone
+
+`owl notify setup` creates a private [ntfy](https://ntfy.sh) topic. Subscribe to it in the ntfy app, then run `owl notify test`. A running daemon picks it up without a restart. When a task needs you, you get a notification with **Approve** and **Reject** buttons. Reject runs the step again; to say what to change, use `owl reject --feedback` at the terminal.
+
+- Only the repo name, task title and kind of approval are sent. `--detail` also sends the plan or summary text, which then sits on the ntfy server.
+- The topic works like a password: anyone who knows it can read the notifications and press the buttons. It is stored in `~/.nestwork/notify.yaml`, never in a repo.
+- Each button is signed and answers only its own question.
+- `--no-buttons` notifies only. `--server` and `--token` use a protected or self-hosted ntfy. `owl notify off` removes it all.
+- Night-mode approvals are not sent; they wait for the morning. The public server allows about 250 messages a day.
+
+Your computer has to be on and `owl up` running: it asks the ntfy server for answers, and nothing connects in to your machine.
+
 ## GitHub issues
 
 `owl intake` queues the open issues labelled `owl`, each one once, using your own signed-in [`gh`](https://cli.github.com) (install it and run `gh auth login`). `owl intake --dry-run` only lists them. The label, track and limit are under `intake` in the config.
@@ -124,6 +136,7 @@ The policy is applied on each developer's machine, by their own copy of Nestwork
 | `replay`, `why` | see what an agent did, what it was given and why that model |
 | `journal`, `merge` | shared notes, landing branches |
 | `intake` | queue labelled GitHub issues |
+| `notify` | approvals on your phone |
 | `eject`, `dash` | customise a built-in, open the dashboard |
 
 Every command has `--json`. Exit codes: 0 ok, 1 error, 2 waiting on a person.

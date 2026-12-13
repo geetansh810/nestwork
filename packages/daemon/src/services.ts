@@ -2,6 +2,7 @@ import type { ServiceFactory } from "./context.js";
 import { journalService } from "./journal/service.js";
 import { mergeService } from "./merge/service.js";
 import { libraryService } from "./library-watcher.js";
+import { notifyService } from "./notify/service.js";
 import { organisationService } from "./organisation/service.js";
 import { pacerService } from "./pacer/pacer.js";
 import { PipelineExecutor } from "./pipeline/engine.js";
@@ -14,6 +15,7 @@ export function defaultServices(): ServiceFactory[] {
     libraryService(),
     journalService(),
     organisationService(),
+    notifyService(),
     mergeService(),
     pacerService(),
     pipelineService(),

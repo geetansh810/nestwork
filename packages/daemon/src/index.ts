@@ -19,3 +19,5 @@ export * from "./plugin-overlap.js";
 export * from "./journal/journal.js";
 export * from "./journal/mcp.js";
 export * from "./organisation/organisation.js";
+export * from "./notify/settings.js";
+export { publish } from "./notify/ntfy.js";
