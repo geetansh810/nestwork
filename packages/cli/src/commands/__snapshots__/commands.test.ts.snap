@@ -211,7 +211,16 @@ exports[`owl init > text and JSON 1`] = `
     ".nestwork/logs/",
     ".nestwork/home.json",
     ".nestwork/exports/"
-  ]
+  ],
+  "builtinRoles": [
+    "architect",
+    "developer",
+    "qa",
+    "reviewer",
+    "spec-writer",
+    "ui-designer"
+  ],
+  "stacks": []
 }",
   "text": "Nestwork set up in <repo>
   base      origin/main
@@ -219,7 +228,8 @@ exports[`owl init > text and JSON 1`] = `
   lint      pnpm lint  (from CLAUDE.md, confirm in .nestwork/config.yaml)
   types     pnpm typecheck  (from CLAUDE.md, confirm in .nestwork/config.yaml)
   agents    none in .claude/agents
-  skills    none in .claude/skills",
+  skills    none in .claude/skills
+  built-ins fill architect, developer, qa, reviewer, spec-writer, ui-designer",
 }
 `;
 
@@ -418,7 +428,7 @@ exports[`owl status > lists tasks and exits 2 while something waits on a person 
         {
           "n": 7,
           "name": "build",
-          "role": "dev",
+          "role": "developer",
           "model": "sonnet",
           "writes": "BUILD.md",
           "gate": "none"
@@ -434,7 +444,7 @@ exports[`owl status > lists tasks and exits 2 while something waits on a person 
         {
           "n": 15,
           "name": "summary",
-          "role": "writer",
+          "role": "architect",
           "model": "haiku",
           "writes": "SUMMARY.md",
           "gate": "none"
@@ -449,6 +459,7 @@ exports[`owl status > lists tasks and exits 2 while something waits on a person 
         }
       ],
       "lastRun": {
+        "source": "built-in",
         "agent": "architect-1",
         "role": "architect",
         "model": "claude-haiku-5-5",

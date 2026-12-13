@@ -19,8 +19,10 @@ What Nestwork relies on, checked against the installed binary. Re-check on every
 | `--setting-sources` | confirmed | `project` ignores the developer's user-level allow rules. Without it, user rules apply to Nestwork runs (a Bash allow rule let a "denied" test run). |
 | `--append-system-prompt <text>` | confirmed | Takes the text itself. |
 | `--append-system-prompt-file` | **not present** in 2.1.346 | Plan section 2 assumed it. The adapter reads the file and passes `--append-system-prompt`. |
-| `--agents <json-or-file>` | confirmed | With `-p`, a path to a file works. |
-| `--plugin-dir`, `--mcp-config`, `--json-schema` | confirmed in `--help` | Not exercised yet. |
+| `--agents <json-or-file>` | confirmed | With `-p`, a path to a file works, and so does inline JSON. Each entry takes `description`, `prompt`, `tools` and `model`. |
+| `--agent <name>` | confirmed (P2.02) | Runs the session as that agent: its prompt, its `tools` list (a one-tool agent really had one tool) and its persona. Works with an agent defined in `--agents`. |
+| `--plugin-dir <folder>` | confirmed (P2.02) | Skills in `skills/<name>/SKILL.md` load as `<plugin name>:<skill>`. The model can only use them if `Skill` is in the agent's `tools`; without it the skill is listed but never used. |
+| `--mcp-config`, `--json-schema` | confirmed in `--help` | Not exercised yet. |
 | `--session-id <uuid>` | present | Lets the daemon choose the id before the run starts. |
 | `--bare` | present | Never passed for plan logins; see plan section 2. |
 

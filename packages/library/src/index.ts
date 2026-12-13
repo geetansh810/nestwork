@@ -154,3 +154,6 @@ export function materializePlugin(dir: string, skills: readonly string[]): strin
   }
   return dir;
 }
+
+/** The raw Markdown of each built-in agent, for `owl eject`. */
+export const AGENT_FILES: Readonly<Record<string, string>> = CONTENT.agents;

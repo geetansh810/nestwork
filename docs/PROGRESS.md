@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P2.02 Lookup order and tools
+**Next step:** P2.03 Live sync of agents, skills and CLAUDE.md
 
 ## Phase 1: scheduler and dashboard
 
@@ -33,7 +33,7 @@ Read this first in every session. Tick a step only when its "Done when" checks p
 Started before the phase 1 exit check was reported, at the developer's request. Steps from plan section 7:
 
 - [x] P2.01 Built-in library
-- [ ] P2.02 Lookup order and tools: repo, then user, then built-in; `--agents` per run; `owl doctor` roles; `owl eject`
+- [x] P2.02 Lookup order and tools: repo, then user, then built-in; `--agents` per run; `owl doctor` roles; `owl eject`
 - [ ] P2.03 Live sync of `.claude/agents`, `.claude/skills` and `CLAUDE.md`
 - [ ] P2.04 Full delivery pipeline: review loops, verdicts, `owl next/step/redo`
 - [ ] P2.05 Project map (steps 0 and 15 write ARCHITECTURE.md and CONVENTIONS.md)
@@ -77,6 +77,7 @@ Plan section 9.
 | 2026-12-13 | P1.18 | Accelerated load test (15 fake agents, CPU load, retries, crashes, denials; LOAD_SECONDS for the long run), key-to-screen test, docs/EXIT-CHECK.md | The real day-long exit check is the developer's: see docs/EXIT-CHECK.md. Not ticked as passed until they report back. |
 | 2026-12-13 | P1.19 | Package `nestwork` (bin owl; workspace packages bundled, native and CommonJS deps external), minimal Claude Code plugin (/owl:status, /owl:run, /owl:approve), GitHub Actions CI on Ubuntu and macOS, product README | A packed tarball installed with npm into a clean prefix ran owl doctor, owl init, owl up and a task against fake-claude. The repo URL in packages/cli/package.json is a placeholder (OWNER). A scratch repo without an origin remote fails at the push step; that is expected. Publishing to npm and the plugin marketplace are not done. |
 | 2026-12-13 | P2.01 | Built-in library: 8 agents, 20 skills, 5 stack packs (detected from the repo), feature, bugfix, hotfix and quick pipelines with their step prompts; loaders, agentsJson and materializePlugin; init writes all four pipelines; --track picks the pipeline | Content lives in packages/library/content and is embedded by scripts/gen-content.mjs into src/generated.ts (committed; run pnpm --filter @nestwork/library gen after editing content). Nothing is passed to claude yet: P2.02 adds the repo > user > built-in lookup and uses agentsJson and materializePlugin per run. Pipeline role 'developer' is an alias for backend-dev until the plan assigns frontend or backend work. Review loops and verdicts are P2.04 and P2.06; for now a review is read at the next approval. A rejected after-gate step now honours onReject (a failed manual check goes back to the build). |
+| 2026-12-13 | P2.02 | Lookup order repo > user > built-in for agents and skills; every agent step runs as its resolved agent (--agent, --agents) with the built-in skills as a plugin folder (--plugin-dir); run records the source; owl doctor lists roles and sources; owl eject; owl init reports the roles built-ins fill and the detected stack | Runs use --setting-sources project, so user-level agents are passed through --agents and user skills are copied into the plugin folder (.nestwork/cache/library-plugin, written once per daemon start). Agent tools now include Skill. The quick pipeline roles are architect, developer, architect (summary). Test runs use an empty HOME (vitest.config.ts) so the developer's own ~/.claude never changes a result. fake-claude can log its argv with FAKE_CLAUDE_ARGS_LOG. |
 
 ## Decisions made during the build
 

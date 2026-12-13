@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "yaml";
+import { rolesReport, stackNames } from "./library.js";
 import { BUILTIN_PIPELINES } from "@nestwork/library";
 import { ConfigSchema, CONFIG_FILE, NESTWORK_DIR, configPath, type Config } from "@nestwork/core";
 
@@ -25,6 +26,9 @@ export interface InitReport {
   agents: string[];
   skills: string[];
   gitignoreAdded: string[];
+  /** Roles the pipelines use that no repo or user agent defines: the built-ins fill them. */
+  builtinRoles: string[];
+  stacks: string[];
 }
 
 export class NotAGitRepoError extends Error {
@@ -125,6 +129,10 @@ export function runInit(cwd: string): InitReport {
     agents: listEntries(join(repoRoot, ".claude", "agents")),
     skills: listEntries(join(repoRoot, ".claude", "skills")),
     gitignoreAdded,
+    builtinRoles: rolesReport(repoRoot)
+      .filter((r) => r.source === "built-in")
+      .map((r) => r.role),
+    stacks: stackNames(repoRoot),
   };
 }
 
@@ -148,5 +156,8 @@ export function formatInitReport(report: InitReport): string {
   lines.push(
     `  skills    ${report.skills.length ? report.skills.join(", ") : "none in .claude/skills"}`,
   );
+  if (report.builtinRoles.length) lines.push(`  built-ins fill ${report.builtinRoles.join(", ")}`);
+  if (report.stacks.length)
+    lines.push(`  stack     ${report.stacks.join(", ")} (skill pack added)`);
   return lines.join("\n");
 }

@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import { CliError, type CommandResult } from "../result.js";
 import { runAttach } from "./attach.js";
 import { runApprove, runMode, runPause, runReject, runResume, runUndo } from "./control.js";
 import { runDoctor } from "./doctor.js";
+import { runEject } from "./library.js";
 import { formatInitReport, runInit } from "./init.js";
 import { parseTaskList, runRun } from "./run.js";
 import { runStatus } from "./status.js";
@@ -254,6 +255,7 @@ describe("owl doctor", () => {
       "Machine:ok",
       "Pipeline:ok",
       "Daemon:ok",
+      "Agents:ok",
     ]);
     expect(result.text.split("\n").at(-1)).toBe("All good.");
   });
@@ -265,6 +267,56 @@ describe("owl doctor", () => {
       const result = await runDoctor(repo.dir);
       expect(result.exitCode).toBe(1);
       expect(result.text).toContain("✗ claude");
+    } finally {
+      repo.cleanup();
+    }
+  });
+});
+
+describe("owl doctor roles", () => {
+  it("lists each role and where it comes from, and a repo agent wins", async () => {
+    const { cwd, repo } = await harness();
+    repo.write(
+      ".claude/agents/qa.md",
+      '---\nname: qa\ndescription: "ours"\nmodel: sonnet\ntools: Read\n---\nour qa\n',
+    );
+    const result = await runDoctor(cwd);
+    const data = result.data as { roles: { role: string; source: string }[] };
+    expect(data.roles.find((r) => r.role === "qa")?.source).toBe("repo");
+    expect(data.roles.find((r) => r.role === "architect")?.source).toBe("built-in");
+    expect(result.text).toContain("Roles and where each comes from");
+    expect(result.text).toMatch(/qa\s+repo \(\.claude\/agents\/qa\.md\)/);
+  });
+});
+
+describe("owl eject", () => {
+  it("copies a built-in agent into the repo, which then wins", () => {
+    const repo = createTempRepo();
+    try {
+      const result = runEject(repo.dir, "qa");
+      expect(result.text).toContain("Copied the built-in agent qa to .claude/agents/qa.md");
+      expect(readFileSync(join(repo.dir, ".claude/agents/qa.md"), "utf8")).toContain("name: qa");
+      expect(() => runEject(repo.dir, "qa")).toThrow(/already exists/);
+      expect(runEject(repo.dir, "qa", { force: true }).exitCode).toBe(0);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  it("copies a skill, follows role aliases, and refuses unknown names", () => {
+    const repo = createTempRepo();
+    try {
+      expect(runEject(repo.dir, "write-tests", { skill: true }).data).toMatchObject({
+        kind: "skill",
+        file: ".claude/skills/write-tests/SKILL.md",
+      });
+      expect(runEject(repo.dir, "developer").data).toMatchObject({
+        kind: "agent",
+        name: "backend-dev",
+      });
+      expect(() => runEject(repo.dir, "wizard")).toThrow(
+        /No built-in agent or skill named "wizard"/,
+      );
     } finally {
       repo.cleanup();
     }

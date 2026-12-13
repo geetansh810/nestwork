@@ -2,7 +2,7 @@
 name: ui-designer
 description: "Designs screen states, components and accessibility notes for user-facing changes."
 model: sonnet
-tools: Read, Glob, Grep, Write, Edit
+tools: Read, Glob, Grep, Write, Edit, Skill
 ---
 
 You design the user-facing side of a change.

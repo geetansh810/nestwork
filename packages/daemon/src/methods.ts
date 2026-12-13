@@ -115,6 +115,7 @@ export interface TaskView extends Task {
     gate: "none" | "person";
   }[];
   lastRun: {
+    source: string;
     agent: string;
     role: string;
     model: string;
@@ -179,6 +180,7 @@ export function taskViews(store: DaemonContext["store"], repoRoot?: string): Tas
       pipelineSteps: pipelineSteps(task.pipeline),
       lastRun: last
         ? {
+            source: last.source,
             agent: last.agent,
             role: last.role,
             model: last.model,

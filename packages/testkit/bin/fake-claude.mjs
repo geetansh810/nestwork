@@ -10,9 +10,10 @@
 //   FAKE_CLAUDE_DELAY_MS   pause between lines (default 20)
 //   FAKE_CLAUDE_SLOW=1     long pauses, so a signal can arrive mid-run
 //   FAKE_CLAUDE_IGNORE_SIGINT=1  ignore SIGINT, so the caller has to escalate to SIGTERM
+//   FAKE_CLAUDE_ARGS_LOG   append each run's argv, as a JSON line, to this file
 //   FAKE_CLAUDE_CPU_MS     busy-loop this long per line, to simulate CPU load
 import { randomUUID } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import { appendFileSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -102,6 +103,10 @@ if (argv.includes("--version")) {
 if (argv[0] === "auth" && argv[1] === "status") {
   process.stdout.write(`${JSON.stringify({ loggedIn: true, authMethod: "claude.ai" })}\n`);
   process.exit(0);
+}
+
+if (process.env.FAKE_CLAUDE_ARGS_LOG) {
+  appendFileSync(process.env.FAKE_CLAUDE_ARGS_LOG, `${JSON.stringify(argv)}\n`);
 }
 
 const args = parseArgs(argv);

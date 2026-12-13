@@ -2,7 +2,7 @@
 name: qa
 description: "Writes and runs tests, triages failures and sends real bugs back as subtasks."
 model: sonnet
-tools: Read, Glob, Grep, Edit, Write, Bash
+tools: Read, Glob, Grep, Edit, Write, Bash, Skill
 ---
 
 You are the QA engineer.

@@ -7,6 +7,7 @@ import { logsDir } from "../paths.js";
 import type { Executor } from "../scheduler/executor.js";
 import { newRunId, recordRun } from "../scheduler/run-recorder.js";
 import { describeGates, runGates } from "./gates.js";
+import { agentsJsonFor, ensureLibraryPlugin, resolveAgent } from "../library-lookup.js";
 import { nightTools } from "./night-limits.js";
 import { loadPipeline, readPrompt } from "./load.js";
 import { buildPrompt, buildSystemAddition } from "./prompt.js";
@@ -42,6 +43,8 @@ interface Alloc {
 export class PipelineExecutor implements Executor {
   private readonly active = new Map<number, RunHandle>();
   private stopping = false;
+  /** The built-in skills folder, written once per repo while the daemon runs. */
+  private readonly plugins = new Map<string, string>();
 
   async execute(task: Task, ctx: DaemonContext): Promise<void> {
     const { store, git, ports, repoRoot } = ctx;
@@ -401,9 +404,14 @@ export class PipelineExecutor implements Executor {
     const resumeSessionId = this.resumable(task, def.n, ctx);
     // Unattended runs get the strict list; the step's own tools only apply while someone is around.
     const night = ctx.mode() === "night" || task.night;
+    // `Skill` lets the agent load the skills its instructions name.
+    const stepTools = [...def.allowedTools, "Skill"];
     const rules = night
-      ? nightTools(def.allowedTools, config.gates)
-      : { allowed: def.allowedTools, disallowed: [] as string[] };
+      ? nightTools(stepTools, config.gates)
+      : { allowed: stepTools, disallowed: [] as string[] };
+    // Repo first, then the user's own, then the built-in library.
+    const agent = resolveAgent(role, { repoRoot });
+    if (!this.plugins.has(repoRoot)) this.plugins.set(repoRoot, ensureLibraryPlugin({ repoRoot }));
 
     const handle = new ClaudeRunner({
       binary: config.claude.binary,
@@ -414,6 +422,8 @@ export class PipelineExecutor implements Executor {
       prompt: buildPrompt(task, def, dir, feedback),
       appendPrompt: buildSystemAddition(readPrompt(repoRoot, def.promptFile ?? ""), def),
       model,
+      ...(agent && { agent: agent.name, agentsJson: agentsJsonFor(agent) }),
+      pluginDirs: [this.plugins.get(repoRoot) ?? ""],
       allowedTools: rules.allowed,
       ...(rules.disallowed.length && { disallowedTools: rules.disallowed }),
       permissionMode: "dontAsk",
@@ -433,7 +443,7 @@ export class PipelineExecutor implements Executor {
         agent: `${role}-${task.id}`,
         role,
         model,
-        source: "built-in",
+        source: agent?.source ?? "built-in",
         port: alloc.port,
       },
       handle,

@@ -13,3 +13,4 @@ export * from "./services.js";
 export * from "./pacer/index.js";
 export * from "./pipeline/index.js";
 export * from "./diff.js";
+export * from "./library-lookup.js";

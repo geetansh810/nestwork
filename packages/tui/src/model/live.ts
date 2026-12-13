@@ -32,6 +32,7 @@ export interface OverviewTask {
     gate?: "none" | "person";
   }[];
   lastRun: {
+    source?: string;
     agent: string;
     role: string;
     model: string;
@@ -348,7 +349,7 @@ export function buildViewModel(input: BuildInput): ViewModel {
           t.state === "running"
             ? Math.max(0, Math.round((now - t.lastRun.startedAt) / MINUTE_MS))
             : null,
-        source: "built-in",
+        source: t.lastRun.source ?? "built-in",
         ...(t.worktree && { worktree: t.worktree }),
         ...(t.branch && { branch: t.branch }),
         ...(t.run?.port && { port: t.run.port }),

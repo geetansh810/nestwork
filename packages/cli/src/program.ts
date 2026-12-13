@@ -14,6 +14,7 @@ import { runDoctor } from "./commands/doctor.js";
 import { findRepoRoot, formatInitReport, runInit } from "./commands/init.js";
 import { existsSync } from "node:fs";
 import { configPath } from "@nestwork/core";
+import { runEject } from "./commands/library.js";
 import { runRun, type RunOptions } from "./commands/run.js";
 import { runStatus } from "./commands/status.js";
 import { CliError, EXIT, ok, type CommandResult } from "./result.js";
@@ -201,6 +202,16 @@ export function buildProgram(): Command {
       .option("--json", jsonFlag)
       .action((task: string, o: { json?: boolean }) => execute(o.json, () => fn(cwd(), task)));
   }
+
+  program
+    .command("eject <name>")
+    .description("Copy a built-in agent or skill into .claude/ so the repo's own version wins")
+    .option("--skill", "the name is a skill, not an agent")
+    .option("--force", "overwrite a file that is already there")
+    .option("--json", jsonFlag)
+    .action((name: string, o: { skill?: boolean; force?: boolean; json?: boolean }) =>
+      execute(o.json, async () => runEject(cwd(), name, o)),
+    );
 
   program
     .command("doctor")

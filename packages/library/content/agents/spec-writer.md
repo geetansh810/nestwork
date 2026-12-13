@@ -2,7 +2,7 @@
 name: spec-writer
 description: "Turns a request into requirements, acceptance criteria and edge cases before any code is written."
 model: sonnet
-tools: Read, Glob, Grep, Write
+tools: Read, Glob, Grep, Write, Skill
 ---
 
 You write the requirements for a task before it is built.

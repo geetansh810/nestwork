@@ -6,6 +6,10 @@ export interface RunOptions {
   model?: string;
   /** Agent definitions as a JSON string, passed inline with --agents. */
   agentsJson?: string;
+  /** Run the session as this agent (from `--agents`, or one Claude Code finds in the repo or user folders). */
+  agent?: string;
+  /** Plugin folders to load, e.g. the built-in skills. */
+  pluginDirs?: string[];
   /** File whose text is appended to the system prompt. */
   appendPromptFile?: string;
   appendPrompt?: string;
@@ -44,6 +48,8 @@ export function buildArgs(options: RunOptions, config: ArgsConfig = {}): string[
   if (options.permissionMode) args.push("--permission-mode", options.permissionMode);
   if (options.permissionPrompts) args.push("--permission-prompts", options.permissionPrompts);
   if (options.settingSources) args.push("--setting-sources", options.settingSources);
+  if (options.agent) args.push("--agent", options.agent);
+  for (const dir of options.pluginDirs ?? []) args.push("--plugin-dir", dir);
   if (options.agentsJson) args.push("--agents", options.agentsJson);
 
   // 2.1.346 has no --append-system-prompt-file, so the file is read here.

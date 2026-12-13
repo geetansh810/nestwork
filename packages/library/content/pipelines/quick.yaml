@@ -19,7 +19,7 @@ steps:
 
   - n: 7
     name: build
-    role: dev
+    role: developer
     model: sonnet
     promptFile: quick-build.md
     reads: [PLAN.md]
@@ -35,7 +35,7 @@ steps:
 
   - n: 15
     name: summary
-    role: writer
+    role: architect
     model: haiku
     promptFile: quick-summary.md
     reads: [PLAN.md, BUILD.md, GATES.md]

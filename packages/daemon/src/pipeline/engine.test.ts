@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -91,7 +91,7 @@ describe("quick pipeline in gated mode", () => {
       store()
         .runs(task.id)
         .map((r) => `${r.step}:${r.role}`),
-    ).toEqual(["4:architect", "7:dev", "15:writer"]);
+    ).toEqual(["4:architect", "7:developer", "15:architect"]);
     expect(existsSync(join(h.repo.remote ?? "", "refs/heads/task"))).toBe(false);
 
     await approve(task.id);
@@ -311,6 +311,43 @@ describe("a failed push", () => {
     // Approving the escalation retries the push; the earlier push approval still stands.
     await approve(task.id, "remote is back");
     await until(() => store().task(task.id)?.state === "done", "done");
+  });
+});
+
+describe("the agent each step runs as", () => {
+  it("passes the library agent and skills, tags the run built-in, and lets the repo's own agent win", async () => {
+    const log = join(scratch, "args.log");
+    vi.stubEnv("FAKE_CLAUDE_ARGS_LOG", log);
+    await start();
+    mkdirSync(join(h.repo.dir, ".claude", "agents"), { recursive: true });
+    writeFileSync(
+      join(h.repo.dir, ".claude", "agents", "architect.md"),
+      '---\nname: architect\ndescription: "our architect"\nmodel: opus\ntools: Read, Skill\n---\nWe plan in haiku form.\n',
+    );
+    const task = await enqueue("Own agent");
+    await waitForApproval(task.id);
+
+    const args = JSON.parse(readFileSync(log, "utf8").trim().split("\n")[0] ?? "[]") as string[];
+    const value = (flag: string) => args[args.indexOf(flag) + 1] ?? "";
+    expect(value("--agent")).toBe("architect");
+    expect(JSON.parse(value("--agents"))["architect"].prompt).toBe("We plan in haiku form.");
+    expect(value("--plugin-dir")).toContain(join(".nestwork", "cache", "library-plugin"));
+    expect(value("--allowedTools")).toContain("Skill");
+    expect(store().runs(task.id)[0]?.source).toBe("repo");
+
+    await approve(task.id);
+    await waitForApproval(task.id);
+    const second = store()
+      .runs(task.id)
+      .find((r) => r.role === "developer");
+    expect(second?.source).toBe("built-in");
+    const buildArgs =
+      readFileSync(log, "utf8")
+        .trim()
+        .split("\n")
+        .map((l) => JSON.parse(l) as string[])
+        .find((a) => a.includes("backend-dev")) ?? [];
+    expect(buildArgs[buildArgs.indexOf("--agent") + 1]).toBe("backend-dev");
   });
 });
 

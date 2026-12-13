@@ -5,6 +5,7 @@ import { TESTED_CLAUDE_VERSION } from "@nestwork/adapter-claude";
 import { ConfigSchema, loadConfig } from "@nestwork/core";
 import { isDaemonUp, loadPipeline, socketPath } from "@nestwork/daemon";
 import { EXIT, type CommandResult } from "../result.js";
+import { formatRoles, rolesReport, stackNames, type RoleSource } from "./library.js";
 import { findRepoRoot } from "./init.js";
 
 const run = promisify(execFile);
@@ -109,6 +110,21 @@ export async function runDoctor(cwd: string): Promise<CommandResult> {
     );
   }
 
+  let roles: RoleSource[] = [];
+  let stacks: string[] = [];
+  if (repoRoot) {
+    roles = rolesReport(repoRoot);
+    stacks = stackNames(repoRoot);
+    const missing = roles.filter((r) => r.source === "missing");
+    add(
+      "Agents",
+      missing.length ? "warn" : "ok",
+      missing.length
+        ? `no agent for: ${missing.map((r) => r.role).join(", ")}`
+        : `${roles.length} roles covered`,
+    );
+  }
+
   const worst: CheckStatus = checks.some((c) => c.status === "fail")
     ? "fail"
     : checks.some((c) => c.status === "warn")
@@ -116,6 +132,14 @@ export async function runDoctor(cwd: string): Promise<CommandResult> {
       : "ok";
   const text = [
     ...checks.map((c) => `${MARK[c.status]} ${c.name.padEnd(12)} ${c.detail}`),
+    ...(repoRoot && roles.length
+      ? [
+          "",
+          "Roles and where each comes from (repo beats user beats built-in):",
+          formatRoles(roles, repoRoot),
+          ...(stacks.length ? [`Stack: ${stacks.join(", ")} (skill pack added)`] : []),
+        ]
+      : []),
     "",
     worst === "fail"
       ? "Fix the ✗ items first."
@@ -126,7 +150,7 @@ export async function runDoctor(cwd: string): Promise<CommandResult> {
   return {
     exitCode: worst === "fail" ? EXIT.error : EXIT.ok,
     text,
-    data: { checks, ok: worst !== "fail" },
+    data: { checks, roles, stacks, ok: worst !== "fail" },
   };
 }
 

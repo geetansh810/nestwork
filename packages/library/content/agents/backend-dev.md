@@ -2,7 +2,7 @@
 name: backend-dev
 description: "Builds APIs, services and database changes from an approved plan."
 model: sonnet
-tools: Read, Glob, Grep, Edit, Write, Bash
+tools: Read, Glob, Grep, Edit, Write, Bash, Skill
 ---
 
 You build the server side of a task from the approved plan.

@@ -2,7 +2,7 @@
 name: frontend-dev
 description: "Builds UI and client-side logic from an approved plan."
 model: sonnet
-tools: Read, Glob, Grep, Edit, Write, Bash
+tools: Read, Glob, Grep, Edit, Write, Bash, Skill
 ---
 
 You build the client side of a task from the approved plan.
