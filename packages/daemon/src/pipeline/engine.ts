@@ -10,6 +10,7 @@ import { describeGates, runGates } from "./gates.js";
 import { agentsJsonFor, ensureLibraryPlugin, resolveAgent } from "../library-lookup.js";
 import { nightTools } from "./night-limits.js";
 import { isNoChange, joinMap, readMap, splitMap, writeMap } from "./project-map.js";
+import { learnTable, route } from "../routing.js";
 import { VERDICT_SCHEMA, formatReview, readVerdict } from "./verdict.js";
 import { loadPipeline, readPrompt } from "./load.js";
 import { buildPrompt, buildSystemAddition } from "./prompt.js";
@@ -459,7 +460,6 @@ export class PipelineExecutor implements Executor {
     const worktree = join(repoRoot, store.task(task.id)?.worktree ?? "");
     const runId = newRunId();
     const role = def.role ?? "agent";
-    const model = def.model ?? "sonnet";
     const resumeSessionId = this.resumable(task, def.n, ctx);
     // Unattended runs get the strict list; the step's own tools only apply while someone is around.
     const night = this.modeOf(task, ctx) === "night" || task.night;
@@ -470,6 +470,19 @@ export class PipelineExecutor implements Executor {
       : { allowed: stepTools, disallowed: [] as string[] };
     // Repo first, then the user's own, then the built-in library.
     const agent = resolveAgent(role, { repoRoot });
+    // The cheapest model likely to do this step; failures move it up a tier.
+    const routed = route({
+      stepModel: def.model ?? agent?.def.model ?? "sonnet",
+      role,
+      title: task.title,
+      plannedFiles: task.files.length,
+      priorFailures: Math.max(0, this.attemptsSince(task, def.n, ctx) - 1),
+      agent: agent?.def,
+      taskModel: task.model,
+      config: config.routing,
+      learned: learnTable(store),
+    });
+    const model = routed.model;
     if (!this.plugins.has(repoRoot)) this.plugins.set(repoRoot, ensureLibraryPlugin({ repoRoot }));
 
     const handle = new ClaudeRunner({
@@ -505,6 +518,7 @@ export class PipelineExecutor implements Executor {
         model,
         source: agent?.source ?? "built-in",
         ...(agent?.hash && { agentFileHash: agent.hash }),
+        routedBecause: routed.reason,
         port: alloc.port,
       },
       handle,

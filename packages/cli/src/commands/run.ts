@@ -10,6 +10,7 @@ export interface RunOptions {
   after?: string[];
   files?: string;
   from?: string;
+  model?: string;
 }
 
 /** Task lines of a Markdown list: `- title` or `- [ ] title`. Ticked `[x]` items are done and skipped. */
@@ -35,6 +36,7 @@ function toParams(title: string, options: RunOptions): Record<string, unknown> {
     ...(options.track && { track: options.track }),
     ...(priority !== undefined && { priority }),
     ...(options.night && { night: true }),
+    ...(options.model && { model: options.model }),
     ...(dependsOn.length && { dependsOn }),
     ...(options.files && {
       files: options.files

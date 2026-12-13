@@ -145,6 +145,7 @@ export function buildProgram(): Command {
     .option("--track <track>", "feature, bugfix, hotfix or quick")
     .option("--priority <n>", "higher starts first")
     .option("--night", "start only inside the night-shift window")
+    .option("--model <model>", "use this model for every step; the router leaves it alone")
     .option("--after <id...>", "start only after these task ids are done")
     .option("--files <list>", "comma-separated files the task will touch")
     .option("--json", jsonFlag)

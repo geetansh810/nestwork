@@ -89,18 +89,27 @@ export const SETTINGS_PANELS: SettingsPanel[] = [
     settings: [
       {
         label: "routing",
-        kind: later("phase 2"),
-        help: "Nestwork will pick the cheapest model that can do each step.",
+        path: "routing.mode",
+        kind: { t: "enum", options: ["auto", "fixed"] },
+        help: "auto: each step uses the cheapest model likely to do it, moving up after failures. fixed: every step uses the model its pipeline names.",
       },
       {
         label: "escalate after",
-        kind: later("phase 2"),
-        help: "Failed tries before a step moves to a stronger model.",
+        path: "routing.escalateAfter",
+        kind: { t: "number", step: 1, min: 1, max: 10, unit: " failed tries" },
+        help: "Failed tries of a step before it moves up a model, with the failure attached.",
       },
       {
         label: "never above",
-        kind: later("phase 2"),
+        path: "routing.neverAbove",
+        kind: { t: "enum", options: ["haiku", "sonnet", "opus"] },
         help: "The strongest model routing may use.",
+      },
+      {
+        label: "learn after",
+        path: "routing.learnAfterRuns",
+        kind: { t: "number", step: 1, min: 2, max: 100, unit: " runs" },
+        help: "Runs of a role and model before this repo's own results steer the choice.",
       },
     ],
   },

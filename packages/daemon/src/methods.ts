@@ -20,6 +20,9 @@ import type { DaemonContext } from "./context.js";
 import { ERR, RpcFailure, appError } from "./rpc-protocol.js";
 import type { RpcMethods } from "./rpc-server.js";
 import { uniqueSlug } from "./slug.js";
+import { modelAlias } from "./models.js";
+import { savings, type Savings } from "./routing.js";
+export { modelAlias };
 import { loadPipeline } from "./pipeline/load.js";
 import { summariseDiff } from "./diff.js";
 
@@ -51,6 +54,7 @@ const schemas = {
     files: z.array(z.string()).default([]),
     priority: z.number().int().default(0),
     night: z.boolean().default(false),
+    model: z.string().min(1).optional(),
   }),
   decide: z.object({
     target,
@@ -117,6 +121,7 @@ export interface TaskView extends Task {
     gate: "none" | "person";
   }[];
   lastRun: {
+    routedBecause: string | null;
     source: string;
     agent: string;
     role: string;
@@ -183,6 +188,7 @@ export function taskViews(store: DaemonContext["store"], repoRoot?: string): Tas
       lastRun: last
         ? {
             source: last.source,
+            routedBecause: last.routedBecause ?? null,
             agent: last.agent,
             role: last.role,
             model: last.model,
@@ -232,12 +238,7 @@ export interface CostReport {
   models: { name: string; tokens: number }[];
   agents: { name: string; tokens: number }[];
   totals: { tokens: number; tasks: number; merged: number };
-}
-
-/** `claude-haiku-5-5` and `haiku` are both haiku. */
-export function modelAlias(model: string): string {
-  const known = ["haiku", "sonnet", "opus", "fable"].find((m) => model.toLowerCase().includes(m));
-  return known ?? model;
+  savings: Savings;
 }
 
 /** Tokens by task, model and agent for runs that started since `since`, most tokens first. */
@@ -268,10 +269,12 @@ export function costSince(store: DaemonContext["store"], since: number): CostRep
   const sorted = <T extends { tokens: number }>(rows: T[]) =>
     rows.sort((a, b) => b.tokens - a.tokens);
   const tasks = sorted([...byTask.values()]);
+  const models = sorted([...byModel].map(([name, tokens]) => ({ name, tokens })));
   return {
+    savings: savings(models),
     since,
     tasks,
-    models: sorted([...byModel].map(([name, tokens]) => ({ name, tokens }))),
+    models,
     agents: sorted([...byAgent].map(([name, tokens]) => ({ name, tokens }))),
     totals: {
       tokens: tasks.reduce((n, t) => n + t.tokens, 0),
@@ -420,6 +423,7 @@ export function buildMethods(
         files: input.files,
         priority: input.priority,
         night: input.night,
+        ...(input.model && { model: input.model }),
       });
     },
 

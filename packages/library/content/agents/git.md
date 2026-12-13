@@ -2,6 +2,7 @@
 name: git
 description: "Commits, branches, rebases and writes pull request text. Git commands only; asks before any push."
 model: haiku
+ceiling: sonnet
 tools: Read, Bash(git status*), Bash(git diff*), Bash(git log*), Bash(git add*), Bash(git commit*), Bash(git rebase*), Bash(git branch*), Bash(git checkout*), Bash(git show*), Skill
 ---
 

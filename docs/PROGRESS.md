@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P2.07 Model routing
+**Next step:** P2.08 Token budgets and lean mode
 
 ## Phase 1: scheduler and dashboard
 
@@ -38,7 +38,7 @@ Started before the phase 1 exit check was reported, at the developer's request. 
 - [x] P2.04 Full delivery pipeline: review loops, verdicts, `owl next/step/redo`
 - [x] P2.05 Project map (steps 0 and 15 write ARCHITECTURE.md and CONVENTIONS.md)
 - [x] P2.06 Plan review, manual check and hygiene gates with structured verdicts
-- [ ] P2.07 Model routing
+- [x] P2.07 Model routing
 - [ ] P2.08 Token budgets and lean mode
 - [ ] P2.09 Repo map, file summaries and context packs
 - [ ] P2.10 Quality gates, configurable per pipeline
@@ -82,6 +82,7 @@ Plan section 9.
 | 2026-12-13 | P2.04 | Review steps (plan review, code review, hygiene) give structured verdicts via --json-schema; CHANGES_NEEDED loops back to the named step with the issues (three times, then asks the person), WRONG_REQUIREMENT goes back to the first step; owl redo, owl step (per-task step mode), owl bugfix, owl hotfix | pipeline review: {changesTo, wrongTo, max} in YAML. Verdict falls back to reading the end of the text when there is no structured output. task.mode events override the daemon's mode for one task. P2.06's structured verdicts for plan review, code review and hygiene are in here; its manual-check gate was already a person gate with onReject. |
 | 2026-12-13 | P2.06 | Plan review, manual check and hygiene gates with structured verdicts (done with P2.04: --json-schema, step.verdict events, review loops) | Done together with P2.04; nothing separate to add. |
 | 2026-12-13 | P2.05 | Project map: step 0 writes .nestwork/ARCHITECTURE.md and CONVENTIONS.md into the task's worktree (committed with it) or reuses the repo's map without running an agent; step 15 asks whether the map is still true and rewrites it if not | Pipeline field projectMap: create | update. The answer format is ARCHITECTURE, a line '=== CONVENTIONS ===', then CONVENTIONS; an update answer that is NO CHANGE or not in that form leaves the map alone. fake-claude takes FAKE_CLAUDE_RESULT_TEXT. |
+| 2026-12-13 | P2.07 | Model routing: start at the step's tier, adjust for routine or hard work, steer by this repo's own pass rates (read from the event log), escalate one tier per two failed tries, clamp to the agent's floor and ceiling and routing.neverAbove; owl run --model wins; each run records why (routedBecause); savings against an all-Opus baseline on status and the cost page; routing rows in settings | Routing is config.routing {mode, escalateAfter, neverAbove, learnAfterRuns}. Agent files accept floor, ceiling and lock. Relative prices in COST_WEIGHT (opus 1, sonnet 0.2, haiku 0.07) are assumptions used only for the savings figure; adjust them in packages/daemon/src/routing.ts. The learning table never explores: it can only confirm that a cheaper tier has held up, or move off one that keeps failing. The 'short Haiku call to rate unclear tasks' from the ideation doc is not built; rules cover the rating. |
 
 ## Decisions made during the build
 

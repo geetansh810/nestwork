@@ -32,6 +32,7 @@ export interface OverviewTask {
     gate?: "none" | "person";
   }[];
   lastRun: {
+    routedBecause?: string | null;
     source?: string;
     agent: string;
     role: string;
@@ -63,7 +64,11 @@ export interface Overview {
     };
   };
   tasks: OverviewTask[];
-  tokensToday: { in: number; out: number };
+  tokensToday: {
+    in: number;
+    out: number;
+    savings?: { percent: number | null; savedTokens: number };
+  };
   repo: { root: string; branch: string; user: string };
 }
 
@@ -365,6 +370,7 @@ export function buildViewModel(input: BuildInput): ViewModel {
             ? Math.max(0, Math.round((now - t.lastRun.startedAt) / MINUTE_MS))
             : null,
         source: t.lastRun.source ?? "built-in",
+        ...(t.lastRun.routedBecause && { routedBecause: t.lastRun.routedBecause }),
         ...(t.worktree && { worktree: t.worktree }),
         ...(t.branch && { branch: t.branch }),
         ...(t.run?.port && { port: t.run.port }),
@@ -421,7 +427,11 @@ export function buildViewModel(input: BuildInput): ViewModel {
       pacing: config.pacing.enabled ? "on" : "off",
       pauseAt: config.pacing.pauseAt,
     },
-    tokensToday: { total: tokens, savedVsAllOpusPercent: null, savedTokens: null },
+    tokensToday: {
+      total: tokens,
+      savedVsAllOpusPercent: overview.tokensToday.savings?.percent ?? null,
+      savedTokens: overview.tokensToday.savings?.savedTokens ?? null,
+    },
     tasks: taskVms,
     agents,
     needsYou: waiting.map((t) => ({

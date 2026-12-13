@@ -344,7 +344,13 @@ exports[`owl status > is calm when there is nothing to do 1`] = `
   "tasks": [],
   "tokensToday": {
     "in": 0,
-    "out": 0
+    "out": 0,
+    "savings": {
+      "baselineTokens": 0,
+      "spentTokens": 0,
+      "savedTokens": 0,
+      "percent": null
+    }
   },
   "repo": {
     "root": "<repo>",
@@ -460,6 +466,7 @@ exports[`owl status > lists tasks and exits 2 while something waits on a person 
       ],
       "lastRun": {
         "source": "built-in",
+        "routedBecause": "opus: the step's default",
         "agent": "architect-1",
         "role": "architect",
         "model": "claude-haiku-5-5",
@@ -485,7 +492,13 @@ exports[`owl status > lists tasks and exits 2 while something waits on a person 
   ],
   "tokensToday": {
     "in": 18023,
-    "out": 4
+    "out": 4,
+    "savings": {
+      "baselineTokens": 18027,
+      "spentTokens": 1262,
+      "savedTokens": 16765,
+      "percent": 93
+    }
   },
   "repo": {
     "root": "<repo>",

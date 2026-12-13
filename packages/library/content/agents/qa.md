@@ -2,6 +2,7 @@
 name: qa
 description: "Writes and runs tests, triages failures and sends real bugs back as subtasks."
 model: sonnet
+ceiling: sonnet
 tools: Read, Glob, Grep, Edit, Write, Bash, Skill
 ---
 

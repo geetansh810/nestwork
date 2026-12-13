@@ -31,6 +31,8 @@ export const TaskSchema = z.object({
   files: z.array(z.string()).default([]),
   priority: z.number().int().default(0),
   night: z.boolean().default(false),
+  /** A model the person set for the whole task; the router leaves it alone. */
+  model: z.string().optional(),
 });
 export type Task = z.infer<typeof TaskSchema>;
 
@@ -64,6 +66,8 @@ export const RunSchema = z.object({
   tokensOut: z.number().int().min(0).default(0),
   costUsd: z.number().min(0).default(0),
   agentFileHash: z.string().optional(),
+  /** Why the router picked this model, e.g. `escalated after 2 failed tries`. */
+  routedBecause: z.string().optional(),
 });
 export type Run = z.infer<typeof RunSchema>;
 

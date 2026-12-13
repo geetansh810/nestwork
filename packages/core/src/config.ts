@@ -44,6 +44,20 @@ const look = z.object({
   reducedMotion: z.boolean().default(false),
 });
 
+export const MODEL_TIERS = ["haiku", "sonnet", "opus"] as const;
+export type ModelTier = (typeof MODEL_TIERS)[number];
+
+const routing = z.object({
+  /** `fixed` uses each step's model as written; `auto` lets the router adjust it. */
+  mode: z.enum(["auto", "fixed"]).default("auto"),
+  /** Failed tries of a step before it moves up a tier. */
+  escalateAfter: z.number().int().min(1).max(10).default(2),
+  /** The strongest model the router may pick. */
+  neverAbove: z.enum(MODEL_TIERS).default("opus"),
+  /** Runs of a role and model needed before this repo's own results steer the choice. */
+  learnAfterRuns: z.number().int().min(2).max(100).default(5),
+});
+
 const gates = z.object({
   test: z.string().default("pnpm test"),
   lint: z.string().default("pnpm lint"),
@@ -61,6 +75,7 @@ export const ConfigSchema = z.object({
   claude: claude.prefault({}),
   look: look.prefault({}),
   gates: gates.prefault({}),
+  routing: routing.prefault({}),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

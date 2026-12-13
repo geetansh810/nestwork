@@ -11,6 +11,11 @@ export interface AgentDef {
   description: string;
   model: ModelTier;
   tools: string[];
+  /** The router may not go below or above these tiers for this agent ("QA: never Opus"). */
+  floor?: ModelTier;
+  ceiling?: ModelTier;
+  /** Always use `model`; the router never changes it. */
+  lock?: boolean;
   /** The agent's instructions: the body of its Markdown file. */
   prompt: string;
 }
@@ -40,6 +45,9 @@ export function splitTools(text: string): string[] {
     .filter(Boolean);
 }
 
+const isTier = (v: unknown): v is ModelTier =>
+  typeof v === "string" && (MODEL_TIERS as readonly string[]).includes(v);
+
 export function parseAgent(text: string): AgentDef {
   const { data, body } = parseFrontmatter(text);
   return {
@@ -47,6 +55,9 @@ export function parseAgent(text: string): AgentDef {
     description: String(data["description"] ?? ""),
     model: String(data["model"] ?? "sonnet") as ModelTier,
     tools: splitTools(String(data["tools"] ?? "")),
+    ...(isTier(data["floor"]) && { floor: data["floor"] }),
+    ...(isTier(data["ceiling"]) && { ceiling: data["ceiling"] }),
+    ...(data["lock"] === true && { lock: true }),
     prompt: body,
   };
 }

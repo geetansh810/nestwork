@@ -493,6 +493,55 @@ describe("the project map", () => {
   }
 });
 
+describe("model routing", () => {
+  const argsOf = (log: string) =>
+    readFileSync(log, "utf8")
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l) as string[]);
+  const model = (a: string[]) => a[a.indexOf("--model") + 1];
+
+  it("downshifts routine work, records why, and lets --model win", async () => {
+    const log = join(scratch, "args.log");
+    vi.stubEnv("FAKE_CLAUDE_ARGS_LOG", log);
+    await start();
+    const routine = await call<Task>("run.enqueue", {
+      title: "Fix a typo in the readme [fake:plain]",
+    });
+    await waitForApproval(routine.id);
+    // The plan step names opus; routine work goes one tier down.
+    expect(model(argsOf(log)[0] ?? [])).toBe("sonnet");
+    expect(store().runs(routine.id)[0]?.routedBecause).toBe("sonnet: routine work");
+
+    const fixed = await call<Task>("run.enqueue", {
+      title: "Fix a typo too [fake:plain]",
+      model: "haiku",
+    });
+    await waitForApproval(fixed.id);
+    const last = argsOf(log).at(-1) ?? [];
+    expect(model(last)).toBe("haiku");
+    expect(store().runs(fixed.id)[0]?.routedBecause).toBe("set by you for this task");
+  }, 60_000);
+
+  it("moves a failing build up a tier after two failed tries", async () => {
+    const log = join(scratch, "args.log");
+    vi.stubEnv("FAKE_CLAUDE_ARGS_LOG", log);
+    await start({}, { test: "exit 1", lint: "true", types: "true" });
+    const task = await enqueue("Add the thing");
+    await waitForApproval(task.id);
+    await approve(task.id);
+    expect((await waitForApproval(task.id)).kind).toBe("escalation");
+    const builds = store()
+      .runs(task.id)
+      .filter((r) => r.step === 7);
+    expect(builds.map((r) => r.routedBecause)).toEqual([
+      "sonnet: the step's default",
+      "sonnet: the step's default",
+      "opus: escalated after 2 failed tries",
+    ]);
+  }, 60_000);
+});
+
 describe("a failed push", () => {
   it("asks the person instead of failing the task, and tries again once approved", async () => {
     await start();

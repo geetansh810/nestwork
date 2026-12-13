@@ -14,6 +14,7 @@ export interface RunMeta {
   source: Run["source"];
   port?: number;
   agentFileHash?: string;
+  routedBecause?: string;
 }
 
 export interface RunOutcome {
@@ -50,6 +51,7 @@ export async function recordRun(
     ...(handle.pid !== undefined && { pid: handle.pid }),
     ...(meta.port !== undefined && { port: meta.port }),
     ...(meta.agentFileHash !== undefined && { agentFileHash: meta.agentFileHash }),
+    ...(meta.routedBecause !== undefined && { routedBecause: meta.routedBecause }),
   };
   store.append({ type: "run.started", taskId: meta.taskId, runId, data: { run } });
 
