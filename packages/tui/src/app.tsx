@@ -9,7 +9,7 @@ import { noActions, type Actions } from "./model/actions.js";
 import { useDashboard, type DashboardStore } from "./model/store.js";
 import type { ViewModel } from "./model/types.js";
 import type { Command } from "./model/command.js";
-import { describeReply } from "./model/start.js";
+import { CHAT_REPLY, describeReply, looksLikeChat } from "./model/start.js";
 import { ApprovalModal } from "./screens/ApprovalModal.js";
 import { DETAIL_KEYS, Detail } from "./screens/Detail.js";
 import { DETAIL_HELP, Help, NewTask, OVERVIEW_HELP } from "./screens/Overlays.js";
@@ -293,6 +293,10 @@ export function App({
       const text = request.trim();
       if (!text) return;
       setTyped("");
+      if (looksLikeChat(text)) {
+        setSent({ request: text, reply: CHAT_REPLY });
+        return;
+      }
       setThinking(true);
       try {
         const reply = await actions.enqueue(text);

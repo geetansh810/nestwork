@@ -10,6 +10,7 @@ import {
   readHome,
   suggest,
   writeHome,
+  looksLikeChat,
 } from "./start.js";
 
 const dirs: string[] = [];
@@ -108,5 +109,28 @@ describe("home state", () => {
     // overwrite with junk
     writeHome(dir, emptyHome());
     expect(readHome(dir)).toEqual(emptyHome());
+  });
+});
+
+describe("looksLikeChat", () => {
+  it("treats greetings and questions as chat", () => {
+    for (const t of [
+      "hi",
+      "hi, what can you do for me",
+      "what can you do?",
+      "How do I approve?",
+      "can you add a test",
+    ]) {
+      expect(looksLikeChat(t), t).toBe(true);
+    }
+  });
+  it("treats instructions as tasks", () => {
+    for (const t of [
+      "add rate limiting to /login",
+      "fix the flaky checkout test",
+      "Update the readme",
+    ]) {
+      expect(looksLikeChat(t), t).toBe(false);
+    }
   });
 });

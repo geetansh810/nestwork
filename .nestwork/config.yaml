@@ -1,0 +1,31 @@
+# config.yaml: written by owl init, edit freely
+version: 1
+base: main
+limits:
+  maxCpu: 75
+  maxRamGb: 12
+  maxAgents: 8
+  ports: 3001-3020
+pacing:
+  enabled: true
+  pauseAt: 80
+  nightShift: 23:00-07:00
+  tokenBudgetPerTask: 60000
+mode: gated
+git:
+  agentCommits: true
+  fetchBeforeTask: true
+  refetchMinutes: 5
+  copyUncommitted: true
+longCommands: run
+claude:
+  binary: claude
+  extraArgs: []
+look:
+  theme: dark
+  mascot: true
+  reducedMotion: false
+gates:
+  test: pnpm test
+  lint: pnpm lint
+  types: pnpm typecheck

@@ -129,3 +129,15 @@ export function buildStartPage(input: StartInput): StartPageVm {
     owllyReply: input.home.reply,
   };
 }
+
+const CHAT_STARTS =
+  /^(hi|hello|hey|yo|thanks|thank you|help|what|whats|what's|how|who|why|when|where|which|can you|could you|do you|are you|is there|tell me about)\b/i;
+
+/** Greetings and questions get an answer, not a task. Anything else is work for the agents. */
+export function looksLikeChat(text: string): boolean {
+  const t = text.trim();
+  return t.endsWith("?") || CHAT_STARTS.test(t);
+}
+
+export const CHAT_REPLY =
+  'I queue work for agents; I don\'t chat yet. Say what to change, like "add rate limiting to /login and write the tests". I plan it, ask you to approve, then build and check it. Press ? for keys, or : for commands.';
