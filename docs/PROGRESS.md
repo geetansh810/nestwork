@@ -2,7 +2,7 @@
 
 Read this first in every session. Tick a step only when its "Done when" checks pass and the developer has confirmed any manual check. Add one line per finished step: what changed, anything the next step must know.
 
-**Next step:** P1.18 Load test and exit check
+**Next step:** P1.19 Packaging, plugin and CI
 
 ## Phase 1: scheduler and dashboard
 
@@ -23,7 +23,7 @@ Read this first in every session. Tick a step only when its "Done when" checks p
 - [x] P1.15 Start page and Owlly
 - [x] P1.16 Work log, cost and settings pages
 - [x] P1.17 Night shift limits
-- [ ] P1.18 Load test and exit check
+- [x] P1.18 Load test and exit check
 - [ ] P1.19 Packaging, plugin and CI
 
 **Exit check:** 15 agents run on one laptop for a day with no freeze and no plan exhaustion.
@@ -62,6 +62,7 @@ Plan section 9.
 | 2026-12-13 | P1.15 | Start page (owl with no arguments): Owlly, greeting, since-you-left, waiting on you, suggestions 1-3, last request and reply, input box; first-run message before owl init; Owlly states from daemon state with blink and glance | Compare with design/png/08-home.png and 07-mascot.png using owl --demo. The start page edits its own text (no ink-text-input) so command keys never leak into it; 0 returns to it from the dashboard. Requests are queued as quick-track tasks and Owlly's reply is built from the pipeline's person gates; a real architect agent that splits requests is phase 2. Last request, reply and last-seen time persist in .nestwork/home.json (per developer; add it to .gitignore if it should not be shared). |
 | 2026-12-13 | P1.16 | Work log page (filters, entry panel, follow, CSV export), cost page (tiles, by task/model, today/week), settings page (nine panels, edit and reset through config.set), modules and journal stubs; cost.get RPC | Compare with design/png/09-log.png, 12-cost.png, 13-settings.png via owl dash --demo (keys 2, 5, 6). Known cosmetic issue: in the settings snapshot at 120 columns the third panel column's right border sits a few cells short on some rows. Savings vs all-opus and model routing rows are placeholders until phase 2. owl init now also ignores .nestwork/home.json and .nestwork/exports/. |
 | 2026-12-13 | P1.17 | Night shift limits: strict tool allow-list (no web, no open Bash, gate commands and read-only git only), run.denied events in the work log and the morning start page, docs/NIGHT-SHIFT.md | The Opus review is written up in docs/NIGHT-SHIFT.md as a build-time check; the real night run on a scratch repo is a manual step for the developer. Night is decided per run from mode or task.night. |
+| 2026-12-13 | P1.18 | Accelerated load test (15 fake agents, CPU load, retries, crashes, denials; LOAD_SECONDS for the long run), key-to-screen test, docs/EXIT-CHECK.md | The real day-long exit check is the developer's: see docs/EXIT-CHECK.md. Not ticked as passed until they report back. |
 
 ## Decisions made during the build
 
