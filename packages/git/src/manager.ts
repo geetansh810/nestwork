@@ -73,7 +73,14 @@ export interface DriftResult {
 }
 
 /** Used only when the developer has no git identity configured. */
-const IDENTITY = ["-c", "user.name=Nestwork", "-c", "user.email=nestwork@localhost"];
+/** Who Nestwork's own commits are by when the developer has set no git identity. */
+export const FALLBACK_IDENTITY = { name: "Nestwork", email: "nestwork@localhost" };
+const IDENTITY = [
+  "-c",
+  `user.name=${FALLBACK_IDENTITY.name}`,
+  "-c",
+  `user.email=${FALLBACK_IDENTITY.email}`,
+];
 
 const hashOf = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
 

@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { git } from "@nestwork/git";
+import { FALLBACK_IDENTITY, git } from "@nestwork/git";
 import { organisationDir, syncRepo } from "./repo.js";
 
 export interface AuditRecord {
@@ -57,7 +57,20 @@ export async function writeAudit(
     `${JSON.stringify({ ...record, at: time, project, by }, null, 2)}\n`,
   );
   await git(dir, ["add", "--", file]);
-  await git(dir, ["commit", "--quiet", "-m", `${record.action}: ${project} task ${record.task}`]);
-  await git(dir, ["pull", "--quiet", "--rebase"]);
+  // The clone does not see the project's own git settings, and a rebase needs an author too.
+  const author = [
+    "-c",
+    `user.name=${by.name || FALLBACK_IDENTITY.name}`,
+    "-c",
+    `user.email=${by.email || FALLBACK_IDENTITY.email}`,
+  ];
+  await git(dir, [
+    ...author,
+    "commit",
+    "--quiet",
+    "-m",
+    `${record.action}: ${project} task ${record.task}`,
+  ]);
+  await git(dir, [...author, "pull", "--quiet", "--rebase"]);
   await git(dir, ["push", "--quiet", "origin", "HEAD"]);
 }

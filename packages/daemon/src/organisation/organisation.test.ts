@@ -109,6 +109,7 @@ describe("an organisation's policy", () => {
     const record = JSON.parse(git(audit, "show", `main:${file}`)) as Record<string, unknown>;
     expect(record).toMatchObject({ action: "rejected", task: task.id, feedback: "Smaller please" });
     expect(record["by"]).toHaveProperty("email");
+    expect(git(audit, "log", "-1", "--format=%an", "main").trim()).toBe("Nestwork");
   });
 
   it("shares agents from the registry, behind the repo's and the developer's own", async () => {

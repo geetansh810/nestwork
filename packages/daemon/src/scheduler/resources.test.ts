@@ -56,6 +56,21 @@ describe("ResourceMonitor", () => {
     expect((await monitor.sample()).cpuAvgPercent).toBeCloseTo(20);
   });
 
+  it("stops listing a run the moment it ends, before the next sample", async () => {
+    const s = fakeSources();
+    s.stats.set(100, { cpu: 40, memory: 1 });
+    let running = [{ runId: "r-1", taskId: 1, pid: 100 }];
+    const monitor = new ResourceMonitor(
+      () => running,
+      () => caps,
+      s,
+    );
+    await monitor.sample();
+    expect(monitor.snapshot().runs).toHaveLength(1);
+    running = [];
+    expect(monitor.snapshot().runs).toEqual([]);
+  });
+
   it("reports RAM in use", async () => {
     const s = fakeSources();
     s.usedGb = 9.5;

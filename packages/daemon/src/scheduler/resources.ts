@@ -164,8 +164,10 @@ export class ResourceMonitor {
     this.timer = undefined;
   }
 
+  /** The last sample, without any run that has ended since it was taken. */
   snapshot(): ResourceSnapshot {
-    return this.latest;
+    const live = new Set(this.runs().map((r) => r.runId));
+    return { ...this.latest, runs: this.latest.runs.filter((r) => live.has(r.runId)) };
   }
 
   async sample(): Promise<ResourceSnapshot> {
