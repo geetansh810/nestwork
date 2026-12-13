@@ -63,6 +63,15 @@ export async function recordRun(
       continue;
     }
     store.append({ ...toStoreEvent(event), taskId: meta.taskId, runId });
+    // A denied call is worth its own row in the work log, and the morning summary lists them.
+    if (event.type === "run.tool" && event.data["phase"] === "denied") {
+      store.append({
+        type: "run.denied",
+        taskId: meta.taskId,
+        runId,
+        data: { name: event.data["name"], message: event.data["message"] },
+      });
+    }
   }
   return { runId, exit: await handle.done, result };
 }

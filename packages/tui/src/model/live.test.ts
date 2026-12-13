@@ -245,6 +245,17 @@ describe("work log rows", () => {
     ).toMatchObject({ kind: "git", text: "fetched origin/main · offline, stale" });
   });
 
+  it("marks a denied call in the log, with what was refused", () => {
+    expect(
+      toWorkLogRow(event("run.denied", { name: "Bash", message: "not allowed" }), tasks),
+    ).toMatchObject({
+      kind: "gate",
+      ok: false,
+      text: "denied Bash · not allowed on this run",
+      detail: { ran: "Bash", saw: "not allowed" },
+    });
+  });
+
   it("skips events that are noise", () => {
     expect(toWorkLogRow(event("run.tool", { name: "Read" }), tasks)).toBeUndefined();
     expect(toWorkLogRow(event("run.message", {}), tasks)).toBeUndefined();

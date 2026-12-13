@@ -10,6 +10,8 @@ export interface RunOptions {
   appendPromptFile?: string;
   appendPrompt?: string;
   allowedTools?: string[];
+  /** Tools removed from the model entirely, e.g. web access on a night run. */
+  disallowedTools?: string[];
   permissionMode?: "acceptEdits" | "auto" | "dontAsk" | "manual" | "plan";
   /** `none` denies every permission prompt, for unattended runs. */
   permissionPrompts?: "none" | "host";
@@ -37,6 +39,8 @@ export function buildArgs(options: RunOptions, config: ArgsConfig = {}): string[
   if (options.model) args.push("--model", options.model);
   if (options.resumeSessionId) args.push("--resume", options.resumeSessionId);
   if (options.allowedTools?.length) args.push("--allowedTools", options.allowedTools.join(","));
+  if (options.disallowedTools?.length)
+    args.push("--disallowedTools", options.disallowedTools.join(","));
   if (options.permissionMode) args.push("--permission-mode", options.permissionMode);
   if (options.permissionPrompts) args.push("--permission-prompts", options.permissionPrompts);
   if (options.settingSources) args.push("--setting-sources", options.settingSources);

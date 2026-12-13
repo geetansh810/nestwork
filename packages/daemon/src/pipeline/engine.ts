@@ -7,6 +7,7 @@ import { logsDir } from "../paths.js";
 import type { Executor } from "../scheduler/executor.js";
 import { newRunId, recordRun } from "../scheduler/run-recorder.js";
 import { describeGates, runGates } from "./gates.js";
+import { nightTools } from "./night-limits.js";
 import { loadPipeline, readPrompt } from "./load.js";
 import { buildPrompt, buildSystemAddition } from "./prompt.js";
 import type { Pipeline, StepDef } from "./schema.js";
@@ -386,6 +387,11 @@ export class PipelineExecutor implements Executor {
     const role = def.role ?? "agent";
     const model = def.model ?? "sonnet";
     const resumeSessionId = this.resumable(task, def.n, ctx);
+    // Unattended runs get the strict list; the step's own tools only apply while someone is around.
+    const night = ctx.mode() === "night" || task.night;
+    const rules = night
+      ? nightTools(def.allowedTools, config.gates)
+      : { allowed: def.allowedTools, disallowed: [] as string[] };
 
     const handle = new ClaudeRunner({
       binary: config.claude.binary,
@@ -396,7 +402,8 @@ export class PipelineExecutor implements Executor {
       prompt: buildPrompt(task, def, dir, feedback),
       appendPrompt: buildSystemAddition(readPrompt(repoRoot, def.promptFile ?? ""), def),
       model,
-      allowedTools: def.allowedTools,
+      allowedTools: rules.allowed,
+      ...(rules.disallowed.length && { disallowedTools: rules.disallowed }),
       permissionMode: "dontAsk",
       permissionPrompts: "none",
       settingSources: "project",

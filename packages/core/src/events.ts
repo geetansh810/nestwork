@@ -14,6 +14,7 @@ export const EVENT_TYPES = [
   "run.tool",
   "run.message",
   "run.usage",
+  "run.denied",
   "run.retry",
   "run.result",
   "run.exited",

@@ -113,6 +113,7 @@ export const WORK_LOG_TYPES: EventType[] = [
   "mode.changed",
   "task.done",
   "task.failed",
+  "run.denied",
 ];
 
 const clock = (at: number) => {
@@ -198,6 +199,15 @@ export function toWorkLogRow(
         ...base,
         kind: "git",
         text: `base changed ${((d["files"] as string[]) ?? []).length} file(s) this task touches`,
+      };
+    case "run.denied":
+      return {
+        ...base,
+        kind: "gate",
+        ok: false,
+        text: `denied ${String(d["name"])} · not allowed on this run`,
+        event: event.type,
+        detail: { ran: String(d["name"]), saw: String(d["message"] ?? "") },
       };
     case "mode.changed":
       return {
@@ -440,12 +450,18 @@ function startPage(
   const name = (id: number | undefined) => (id === undefined ? undefined : tasks.get(id));
   const doneEvents = events.filter((e) => e.type === "task.done");
   const failedEvents = events.filter((e) => e.type === "task.failed");
+  const deniedEvents = events.filter((e) => e.type === "run.denied");
   const since = [
     ...doneEvents.map((e) => ({ ok: true, text: name(e.taskId)?.slug ?? "task", note: "done" })),
     ...failedEvents.map((e) => ({
       ok: false,
       text: name(e.taskId)?.slug ?? "task",
       note: String(e.data["reason"] ?? "failed"),
+    })),
+    ...deniedEvents.map((e) => ({
+      ok: false,
+      text: `denied ${String(e.data["name"])}`,
+      note: name(e.taskId)?.slug ?? "",
     })),
   ].slice(0, 5);
   const failed = overview.tasks.filter((t) => t.state === "failed");

@@ -124,7 +124,7 @@ export class LiveSource {
     if (!client || this.refreshing) return;
     this.refreshing = true;
     try {
-      const [overview, config, log, done, failed] = await Promise.all([
+      const [overview, config, log, done, failed, denied] = await Promise.all([
         client.call<Overview>("overview"),
         client.call<LiveConfig>("config.get"),
         client.call<{ events: never[] }>("log.query", {
@@ -142,6 +142,11 @@ export class LiveSource {
           tail: true,
           limit: DONE_TAIL,
         }),
+        client.call<{ events: never[] }>("log.query", {
+          types: ["run.denied"],
+          tail: true,
+          limit: DONE_TAIL,
+        }),
       ]);
       const midnight = new Date().setHours(0, 0, 0, 0);
       this.tasks = new Map(overview.tasks.map((t) => [t.id, t]));
@@ -155,7 +160,7 @@ export class LiveSource {
           detail,
           homeState: this.home,
           rawConfig: config as unknown as Record<string, unknown>,
-          sinceEvents: [...(done.events as never[]), ...failed.events],
+          sinceEvents: [...(done.events as never[]), ...failed.events, ...denied.events],
         }),
       );
     } catch {

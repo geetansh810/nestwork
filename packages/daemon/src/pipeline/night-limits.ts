@@ -1,0 +1,41 @@
+import type { Config } from "@nestwork/core";
+
+/** Tools a night run never gets: nobody is there to judge what a web page says or where a request goes. */
+export const NIGHT_DENIED_TOOLS = ["WebFetch", "WebSearch"];
+
+/** Git commands that only read. Anything that changes the repo, or reaches the network, is not here. */
+export const READ_ONLY_GIT = [
+  "git status*",
+  "git diff*",
+  "git log*",
+  "git show*",
+  "git branch --list*",
+];
+
+const isOpenBash = (tool: string) =>
+  tool === "Bash" || tool === "Bash(*)" || /^Bash\(\*+\)$/.test(tool);
+
+export interface ToolRules {
+  allowed: string[];
+  disallowed: string[];
+}
+
+/**
+ * The step's own tools, cut down for an unattended run: no web tools, no open-ended
+ * Bash. A step that may run commands gets only the repo's gate commands and read-only
+ * git. Steps that ask for no Bash get none.
+ */
+export function nightTools(stepTools: readonly string[], gates: Config["gates"]): ToolRules {
+  const wantsBash = stepTools.some((t) => t === "Bash" || t.startsWith("Bash("));
+  const kept = stepTools.filter((t) => !NIGHT_DENIED_TOOLS.includes(t) && !t.startsWith("Bash"));
+  const commands = wantsBash
+    ? [
+        ...Object.values(gates)
+          .filter((c): c is string => Boolean(c))
+          .map((c) => `Bash(${c}*)`),
+        ...READ_ONLY_GIT.map((c) => `Bash(${c})`),
+      ]
+    : [];
+  const allowed = [...kept, ...commands].filter((t) => !isOpenBash(t));
+  return { allowed, disallowed: [...NIGHT_DENIED_TOOLS] };
+}
