@@ -453,6 +453,10 @@ Plan each milestone in detail (Opus) when phase 1's exit check passes; the outli
 
 **P4.04 as built:** golden tasks and a per-skill rework count. Owlly does not yet suggest or write fixes for a weak skill.
 
+**P4.05 as built:** chosen per pipeline step with `cli:`. Neither CLI can apply a per-tool allow list, so claude does night, issue and golden runs, limited roles and runs under a model restriction. Their sessions are not resumed, they get no journal search, and their usage limits are not paced.
+
+**P4.06 as built:** a VS Code tree view and status bar over the daemon's socket. Not packaged for the marketplace.
+
 ## 10. Testing strategy
 
 | Layer | How |

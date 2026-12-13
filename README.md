@@ -138,6 +138,35 @@ A policy only makes rules stricter. A pipeline without a required step is refuse
 
 The policy is applied on each developer's machine, by their own copy of Nestwork. It guards against mistakes, not against someone who edits their config to remove it.
 
+## Codex and Gemini
+
+A pipeline step can be done by Codex or Gemini CLI instead, for example to have a second model review the work. Install the CLI, sign in to it yourself, then add `cli:` to a step in `.nestwork/pipelines/<name>.yaml`:
+
+```yaml
+  - n: 8
+    name: code review
+    role: reviewer
+    model: opus
+    cli: codex # the only new line
+    promptFile: step-code-review.md
+```
+
+A Claude model name on such a step is ignored: the CLI uses its own default, or `codex.model` / `gemini.model` from the config, or a `model:` of its own on the step. Set `codex.binary` or `gemini.binary` in the config if it is not on your path.
+
+These CLIs have a sandbox rather than a list of allowed tools. Steps that edit nothing run read-only, and web search is off. Claude does the step instead, and the run says why, when it needs limits they cannot apply: night, issue and golden runs, roles that may only read or only edit tests, steps that only run the checks, and repos that restrict models. Gemini cannot run commands, so its reviews get the diff in the prompt.
+
+Tested with codex-cli 0.177.4 and gemini 0.73.0 against a stand-in model, not yet with a real account.
+
+## VS Code panel
+
+Shows the tasks of the running daemon, with approve, reject, pause and resume. After `pnpm build`:
+
+```bash
+code --extensionDevelopmentPath="$PWD/packages/vscode" /path/to/your/repo
+```
+
+Run `owl up` in that repo, then click the owl in the activity bar.
+
 ## Commands
 
 | Command | What it does |

@@ -1,0 +1,133 @@
+{
+  "name": "nestwork-vscode",
+  "displayName": "Nestwork",
+  "description": "See the agents Nestwork is running, and answer what waits on you.",
+  "publisher": "nestwork",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "license": "MIT",
+  "main": "dist/extension.cjs",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "nestwork",
+          "title": "Nestwork",
+          "icon": "media/owl.svg"
+        }
+      ]
+    },
+    "views": {
+      "nestwork": [
+        {
+          "id": "nestwork.tasks",
+          "name": "Tasks"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "nestwork.tasks",
+        "contents": "No Nestwork daemon answers for this folder.\nRun `owl up` in the repo.\n[Try again](command:nestwork.refresh)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "nestwork.refresh",
+        "title": "Nestwork: Refresh",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "nestwork.show",
+        "title": "Show"
+      },
+      {
+        "command": "nestwork.approve",
+        "title": "Approve",
+        "icon": "$(check)"
+      },
+      {
+        "command": "nestwork.reject",
+        "title": "Reject",
+        "icon": "$(close)"
+      },
+      {
+        "command": "nestwork.pause",
+        "title": "Pause",
+        "icon": "$(debug-pause)"
+      },
+      {
+        "command": "nestwork.resume",
+        "title": "Resume",
+        "icon": "$(debug-continue)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "nestwork.refresh",
+          "when": "view == nestwork.tasks",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "nestwork.approve",
+          "when": "viewItem == approval",
+          "group": "inline@1"
+        },
+        {
+          "command": "nestwork.reject",
+          "when": "viewItem == approval",
+          "group": "inline@2"
+        },
+        {
+          "command": "nestwork.pause",
+          "when": "viewItem == approval || viewItem == active",
+          "group": "inline@3"
+        },
+        {
+          "command": "nestwork.resume",
+          "when": "viewItem == paused",
+          "group": "inline@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "nestwork.show",
+          "when": "false"
+        },
+        {
+          "command": "nestwork.approve",
+          "when": "false"
+        },
+        {
+          "command": "nestwork.reject",
+          "when": "false"
+        },
+        {
+          "command": "nestwork.pause",
+          "when": "false"
+        },
+        {
+          "command": "nestwork.resume",
+          "when": "false"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/vscode": "~1.90.0"
+  }
+}

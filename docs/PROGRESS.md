@@ -121,11 +121,17 @@ Started before the phase 3 exit check was fully met, at the developer's request.
 - [x] P4.02 Work intake from GitHub, GitLab or Jira issues and CI failures
 - [x] P4.03 Approvals away from the desk
 - [x] P4.04 Golden tasks and skill health
-- [ ] P4.05 Codex and Gemini CLI adapters
-- [ ] P4.06 VS Code panel
+- [x] P4.05 Codex and Gemini CLI adapters
+- [x] P4.06 VS Code panel
 | 2026-12-13 | P4.02 | owl intake queues open GitHub issues with the intake label, once each; issue tasks get night tool limits, a plan gate and quoted text | GitHub only, by the developer's choice. Not tried against real GitHub: gh is not installed here, so tests use a stand-in. |
 | 2026-12-13 | P4.03 | owl notify sends approvals to your phone through ntfy with signed Approve and Reject buttons; replies are polled, nothing connects in | ntfy only, by the developer's choice. Tested against a stand-in server, not ntfy.sh or a phone. |
 | 2026-12-13 | P4.04 | owl golden reruns saved tasks from a fixed commit and compares results; owl health counts reworked tasks per skill | Not yet run with a real claude. Owlly does not suggest skill fixes. |
+| 2026-12-13 | P4.05 | A pipeline step can say `cli: codex` or `cli: gemini`; adapters for both, tested on output recorded from codex-cli 0.177.4 and gemini 0.73.0 | Recorded and run against a local stand-in model, never with a real sign-in. Night, issue and golden runs, limited roles and restricted model lists stay on claude. |
+| 2026-12-13 | P4.06 | VS Code extension in packages/vscode: tasks by state, approve, reject, pause, resume and a status bar count, over the daemon's RPC | VS Code is not installed here: the data and tree logic are tested and the bundle loads, but the panel has never been seen on screen. |
+
+## Phase 4 exit
+
+All six steps are built. Still to try for real: Codex and Gemini with your own sign-in, the panel inside VS Code, a golden run, ntfy to a phone and `owl intake` against GitHub. P3.06 (container sandbox) is the only step of phases 1 to 4 not built.
 
 ## Decisions made during the build
 
