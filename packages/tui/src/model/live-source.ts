@@ -31,7 +31,7 @@ function outputLine(e: {
   data: Record<string, unknown>;
 }): { text: string; ok?: boolean } | undefined {
   const d = e.data;
-  if (e.type === "run.message") return { text: String(d["text"] ?? "").split("\n")[0] ?? "" };
+  if (e.type === "run.message") return { text: String(d["text"] ?? "").trim() };
   if (d["phase"] === "call")
     return { text: `${String(d["name"])} ${JSON.stringify(d["input"] ?? "").slice(0, 80)}` };
   if (d["phase"] === "denied") return { text: `denied ${String(d["name"])}`, ok: false };

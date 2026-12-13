@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { demoModel } from "../demo/index.js";
 import { renderScreen } from "../testing.js";
 import { ApprovalModal } from "./ApprovalModal.js";
-import { DETAIL_KEYS, Detail, type DetailState } from "./Detail.js";
+import { DETAIL_KEYS, Detail, outputScrollMax, type DetailState } from "./Detail.js";
 import { Help, NewTask, OVERVIEW_HELP } from "./Overlays.js";
 import { Palette, buildPaletteItems, matchItems } from "./Palette.js";
 import { KeyBar } from "../components/Chrome.js";
@@ -191,5 +191,30 @@ describe("overlays", () => {
       { columns: 100, rows: 24 },
     );
     expect(out).toContain("what should Nestwork do?");
+  });
+});
+
+describe("long output on the agent screen", () => {
+  const long = `first line of the answer\n\t${"and a very long one ".repeat(30)}\nTHE END`;
+  const vm = demoModel();
+  if (vm.detail) vm.detail.output = [{ text: long }];
+  const at = (scroll: number) =>
+    renderScreen(<Detail vm={vm} state={{ ...diffState, tab: 1, scroll }} />, {
+      columns: 100,
+      rows: 16,
+    });
+
+  it("wraps inside the terminal and shows the end", () => {
+    const lines = at(0).split("\n");
+    expect(Math.max(...lines.map((l) => l.length))).toBeLessThanOrEqual(100);
+    expect(lines.length).toBeLessThanOrEqual(15);
+    expect(at(0)).toContain("THE END");
+    expect(at(0)).not.toContain("first line");
+  });
+
+  it("scrolls back to the start", () => {
+    const max = vm.detail ? outputScrollMax(vm.detail, 100, 16) : 0;
+    expect(max).toBeGreaterThan(0);
+    expect(at(max)).toContain("first line");
   });
 });

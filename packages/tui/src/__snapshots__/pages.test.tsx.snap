@@ -102,7 +102,7 @@ exports[`settings (screen 13) > 80 x 24 stacks the panels 1`] = `
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
-  1-6  pages  ↑↓ tab  move  ←→  change  enter  edit  r  reset to default  (O,O)lp"
+  1-6  pages  ↑↓ tab  move  ←→  change  enter  edit  ?  help              (O,O)"
 `;
 
 exports[`settings (screen 13) > 120 x 36 1`] = `

@@ -3,6 +3,7 @@ import { memo } from "react";
 import { useTheme } from "../theme/theme.js";
 import type { DiffLineVm } from "../model/types.js";
 import { T } from "./primitives.js";
+import { plain } from "../format.js";
 
 const NUMBER_WIDTH = 4;
 
@@ -11,7 +12,7 @@ const Line = memo(function Line({ line, width }: { line: DiffLineVm; width: numb
   if (line.kind === "@") {
     return (
       <Box width={width}>
-        <T role="muted" wrap="truncate-end">{`${" ".repeat(NUMBER_WIDTH)}  ${line.text}`}</T>
+        <T role="muted" wrap="truncate-end">{`${" ".repeat(NUMBER_WIDTH)}  ${plain(line.text)}`}</T>
       </Box>
     );
   }
@@ -24,7 +25,7 @@ const Line = memo(function Line({ line, width }: { line: DiffLineVm; width: numb
       <T role="muted">{`${number} `}</T>
       <T role={role}>{`${theme.ascii && gutter === "−" ? "-" : gutter} `}</T>
       <T role={role} wrap="truncate-end">
-        {line.text}
+        {plain(line.text)}
       </T>
     </Box>
   );

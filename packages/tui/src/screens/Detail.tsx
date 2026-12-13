@@ -5,8 +5,9 @@ import { Divider, StatusGlyph, T } from "../components/primitives.js";
 import { PipelineBar } from "../components/PipelineBar.js";
 import { Panel } from "../components/Panel.js";
 import { DiffView } from "../components/DiffView.js";
-import { fmtMinutes, fmtTokens } from "../format.js";
+import { fmtMinutes, fmtTokens, plain, wrapLine } from "../format.js";
 import { useLayout } from "../layout.js";
+import { TOKENS } from "../theme/tokens.js";
 import type { AgentVm, DetailVm, TaskVm, ViewModel } from "../model/types.js";
 import { useTheme } from "../theme/theme.js";
 
@@ -20,7 +21,7 @@ function JournalTab({ entries }: { entries: readonly JournalEntry[] }) {
         return (
           <Box key={entry.id}>
             <T role={mark.role}>{`${mark.glyph} `}</T>
-            <T wrap="truncate-end">{`${entry.kind}: ${entry.text}`}</T>
+            <T wrap="truncate-end">{`${entry.kind}: ${plain(entry.text).replaceAll("\n", " ")}`}</T>
           </Box>
         );
       })}
@@ -43,6 +44,12 @@ const TOP_ROWS = 3;
 const KEY_ROWS = 1;
 const FILES_ROWS = 6;
 const MAX_FILE_LINES = 3;
+/** The right panel's border and padding. */
+const PANEL_SIDES = 4;
+/** The right panel's border, tab row and rule. */
+const PANEL_HEAD_ROWS = 4;
+/** The crumb and the pass mark in front of an output line. */
+const OUTPUT_INDENT = 4;
 
 export const DETAIL_KEYS = [
   { k: "1-4", label: "tabs" },
@@ -289,24 +296,74 @@ function DiffTab({
   );
 }
 
-function OutputTab({ detail, height }: { detail: DetailVm | null; height: number }) {
+/** The sizes both the screen and its scroll keys work from. */
+function detailSize(width: number, height: number, narrow: boolean) {
+  const panelWidth = narrow ? width : width - LEFT_WIDTH - 1;
+  const bodyHeight = height - TOP_ROWS - KEY_ROWS;
+  return {
+    panelWidth,
+    bodyHeight,
+    textWidth: panelWidth - PANEL_SIDES,
+    textRows: Math.max(1, bodyHeight - PANEL_HEAD_ROWS),
+  };
+}
+
+interface OutputRow {
+  text: string;
+  ok?: boolean | undefined;
+  /** The first row of its message, which carries the marks. */
+  first: boolean;
+}
+
+/** Every message in full, broken into the rows it takes at this width. */
+function outputRows(lines: DetailVm["output"], width: number): OutputRow[] {
+  return lines.flatMap((line) =>
+    plain(line.text)
+      .split("\n")
+      .flatMap((part) => wrapLine(part, width - OUTPUT_INDENT))
+      .map((text, i) => ({ text, ok: line.ok, first: i === 0 })),
+  );
+}
+
+/** How many rows the output tab can be scrolled back from its end. */
+export function outputScrollMax(detail: DetailVm, width: number, height: number): number {
+  const narrow = width < TOKENS.layout.breakpoints.standard;
+  const size = detailSize(width, height, narrow);
+  return Math.max(0, outputRows(detail.output, size.textWidth).length - size.textRows);
+}
+
+/** Shows the newest rows; `back` rows of them are scrolled past. */
+function OutputTab({
+  detail,
+  height,
+  width,
+  back,
+}: {
+  detail: DetailVm | null;
+  height: number;
+  width: number;
+  back: number;
+}) {
   const theme = useTheme();
-  const lines = (detail?.output ?? []).slice(-Math.max(1, height - 2));
-  if (lines.length === 0) return <T role="muted">No output yet.</T>;
+  const all = outputRows(detail?.output ?? [], width);
+  if (all.length === 0) return <T role="muted">No output yet.</T>;
+  const end = Math.max(Math.min(height, all.length), all.length - back);
   return (
-    <Box flexDirection="column">
-      {lines.map((line, i) => (
-        <Box key={i}>
+    <Box flexDirection="column" height={height} overflow="hidden">
+      {all.slice(Math.max(0, end - height), end).map((row, i) => (
+        <Box key={i} height={1} flexShrink={0}>
           <Box marginRight={1}>
-            <T role="muted">{theme.symbol("crumb")}</T>
+            <T role="muted">{row.first ? theme.symbol("crumb") : " "}</T>
           </Box>
-          {line.ok === true ? <T role="ok">{`${theme.status("done").glyph} `}</T> : null}
+          {row.ok === true && row.first ? (
+            <T role="ok">{`${theme.status("done").glyph} `}</T>
+          ) : null}
           <T
-            {...(line.ok === true && { role: "ok" as const })}
-            {...(line.ok === false && { role: "failed" as const })}
+            {...(row.ok === true && { role: "ok" as const })}
+            {...(row.ok === false && { role: "failed" as const })}
             wrap="truncate-end"
           >
-            {line.text}
+            {row.text || " "}
           </T>
         </Box>
       ))}
@@ -343,24 +400,31 @@ export function Detail({ vm, state }: { vm: ViewModel; state: DetailState }) {
   if (!agent) return <T role="muted">No agent selected.</T>;
   const task = vm.tasks.find((t) => t.id === agent.task);
   const narrow = breakpoint === "narrow" || breakpoint === "minimal";
-  const topRows = TOP_ROWS;
-  const bodyHeight = height - topRows - KEY_ROWS;
+  const { panelWidth, bodyHeight, textWidth, textRows } = detailSize(width, height, narrow);
   const detail = vm.detail && vm.detail.agent === agent.name ? vm.detail : null;
-  const rightWidth = (narrow ? width : width - LEFT_WIDTH - 1) - 4;
+  const rightWidth = textWidth;
   return (
     <Box flexDirection="column" width={width} height={height - KEY_ROWS}>
       <TopLines vm={vm} agent={agent} task={task} />
       <Box columnGap={1} height={bodyHeight}>
         {narrow ? null : (
           <Panel title="agents" width={LEFT_WIDTH} height={bodyHeight}>
-            <AgentList vm={vm} selected={agent.name} />
-            <Context agent={agent} />
+            {/* A short terminal cuts the list off rather than squeezing its rows together. */}
+            <Box flexDirection="column" height={bodyHeight - 3} overflow="hidden">
+              <Box flexDirection="column" flexShrink={0}>
+                <AgentList vm={vm} selected={agent.name} />
+                <Context agent={agent} />
+              </Box>
+            </Box>
           </Panel>
         )}
-        <Panel title="" height={bodyHeight} flexGrow={1}>
+        {/* A set width: left to grow, one long line stretches the panel past the terminal. */}
+        <Panel title="" height={bodyHeight} width={panelWidth}>
           <Tabs active={state.tab} detail={detail} />
           <Divider width={rightWidth} />
-          {state.tab === 1 ? <OutputTab detail={detail} height={bodyHeight - 4} /> : null}
+          {state.tab === 1 ? (
+            <OutputTab detail={detail} height={textRows} width={textWidth} back={state.scroll} />
+          ) : null}
           {state.tab === 2 ? (
             detail ? (
               <DiffTab detail={detail} state={state} height={bodyHeight - 4} width={rightWidth} />
@@ -368,7 +432,9 @@ export function Detail({ vm, state }: { vm: ViewModel; state: DetailState }) {
               <T role="muted">Loading the diff…</T>
             )
           ) : null}
-          {state.tab === 3 ? <JournalTab entries={detail?.journal ?? []} /> : null}
+          {state.tab === 3 ? (
+            <JournalTab entries={(detail?.journal ?? []).slice(-textRows)} />
+          ) : null}
           {state.tab === 4 ? <UsageTab agent={agent} /> : null}
         </Panel>
       </Box>

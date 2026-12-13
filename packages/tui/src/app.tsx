@@ -11,7 +11,7 @@ import type { ViewModel } from "./model/types.js";
 import type { Command } from "./model/command.js";
 import { CHAT_REPLY, describeReply, looksLikeChat } from "./model/start.js";
 import { ApprovalModal } from "./screens/ApprovalModal.js";
-import { DETAIL_KEYS, Detail } from "./screens/Detail.js";
+import { DETAIL_KEYS, Detail, outputScrollMax } from "./screens/Detail.js";
 import {
   DETAIL_HELP,
   Help,
@@ -146,7 +146,7 @@ const PAGE_KEYS: Record<number, readonly { k: string; label: string; optional?: 
     k("↑↓ tab", "move"),
     k("←→", "change"),
     k("enter", "edit"),
-    k("r", "reset to default"),
+    k("r", "reset to default", true),
     k("?", "help"),
   ],
 };
@@ -625,6 +625,14 @@ export function App({
     changeSetting(module.path, valueOf(vm.config, settings.local, module.path) === false);
   };
 
+  /** +1 is down. Output starts at its end, so its scroll counts rows back from there. */
+  const scrollDetail = (down: 1 | -1) => {
+    if (ui.detail?.tab !== 1) return void dispatch({ type: "detailScroll", delta: down });
+    const max = vm.detail ? outputScrollMax(vm.detail, columns, rows) : 0;
+    if (down === -1 && ui.detail.scroll >= max) return;
+    dispatch({ type: "detailScroll", delta: down === 1 ? -1 : 1 });
+  };
+
   useInput((input, key) => {
     const modal = ui.modal;
 
@@ -726,8 +734,8 @@ export function App({
       const agents = vm.agents;
       if (key.escape) dispatch({ type: "closeDetail" });
       else if (/^[1-4]$/.test(input)) dispatch({ type: "detailTab", tab: Number(input) });
-      else if (input === "j" || key.downArrow) dispatch({ type: "detailScroll", delta: 1 });
-      else if (input === "k" || key.upArrow) dispatch({ type: "detailScroll", delta: -1 });
+      else if (input === "j" || key.downArrow) scrollDetail(1);
+      else if (input === "k" || key.upArrow) scrollDetail(-1);
       else if (input === "]") dispatch({ type: "detailFile", delta: 1, count: files });
       else if (input === "[") dispatch({ type: "detailFile", delta: -1, count: files });
       else if (key.tab && agents.length) {
